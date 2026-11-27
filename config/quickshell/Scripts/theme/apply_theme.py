@@ -10,7 +10,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import minflair_components as components
-
 from color_utils import blend_hex, get_brightness, resolve_color, sanitize_color
 from theme_appliers import (
     btop,
@@ -52,17 +51,8 @@ def apply_appliers(home, colors, is_enabled=None):
             apply(home, colors)
 
 
-def main():
-    home = os.environ.get("HOME", "")
-    cache_file = os.path.join(home, ".cache", "quickshell", "colorscheme.json")
-
-    if not os.path.exists(cache_file):
-        print("Colorscheme cache not found.")
-        return
-
-    with open(cache_file, "r") as f:
-        data = json.load(f)
-
+def build_colors(data):
+    """Resolve one scheme (active, dark or light) into concrete colors."""
     bg = sanitize_color(data.get("bg", "#000000"))
     opaqueBg = sanitize_color(data.get("opaqueBg", bg))
     fg = sanitize_color(data.get("fg", "#ffffff"))
@@ -104,7 +94,7 @@ def main():
         fallback=blend_hex(fg, bg, 0.10 if is_dark else 0.20),
     )
 
-    colors = {
+    return {
         "bg": bg,
         "opaqueBg": opaqueBg,
         "fg": fg,
@@ -120,6 +110,48 @@ def main():
         "shadow": shadow,
         "is_dark": is_dark,
     }
+
+
+def _read_json(path):
+    try:
+        with open(path, "r") as f:
+            value = json.load(f)
+        return value if isinstance(value, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def main():
+    home = os.environ.get("HOME", "")
+    cache_dir = os.path.join(home, ".cache", "quickshell")
+    cache_file = os.path.join(cache_dir, "colorscheme.json")
+
+    if not os.path.exists(cache_file):
+        print("Colorscheme cache not found.")
+        return
+
+    with open(cache_file, "r") as f:
+        data = json.load(f)
+
+    colors = build_colors(data)
+
+    # GTK parses its user stylesheet only once per process, so it needs both
+    # variants at the same time to keep light/dark switching working. Old
+    # caches without the pair can still use the wallpaper variants, which are
+    # written by the generator; otherwise fall back to the active scheme.
+    dark_data = data.get("darkScheme")
+    light_data = data.get("lightScheme")
+    if data.get("generateFromWallpaper"):
+        if not isinstance(dark_data, dict):
+            dark_data = _read_json(
+                os.path.join(cache_dir, "wallpaper_colorscheme_dark.json")
+            )
+        if not isinstance(light_data, dict):
+            light_data = _read_json(
+                os.path.join(cache_dir, "wallpaper_colorscheme_light.json")
+            )
+    colors["dark"] = build_colors(dark_data if isinstance(dark_data, dict) else data)
+    colors["light"] = build_colors(light_data if isinstance(light_data, dict) else data)
 
     try:
         apply_appliers(home, colors)
