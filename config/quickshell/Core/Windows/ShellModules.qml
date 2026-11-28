@@ -1,16 +1,20 @@
 import QtQuick
 import qs.Core.Components
+import qs.Core.Services
 import qs.Modules.Clipboard
 import qs.Modules.KeybindsCheatSheet
 import qs.Modules.Launcher
 import qs.Modules.LockScreen
 import qs.Modules.PackageManager
+import qs.Modules.PackageManager.Components
 import qs.Modules.Pomodoro
 import qs.Modules.Settings
 import qs.Modules.WallpaperSelector
 
 Item {
     id: root
+
+    required property NotificationService notificationService
 
     // Bar & media sockets
     WidgetLoader {
@@ -105,11 +109,32 @@ Item {
     }
 
     WidgetLoader {
+        id: packageManagerLoader
+
         widgetId: "packagemanager"
         exclusive: false
 
+        PackageInstallSession {
+            id: packageInstallSession
+
+            windowOpen: packageManagerLoader.item ? packageManagerLoader.item.isOpen : false
+            inForeground: packageManagerLoader.item ? packageManagerLoader.item.inForeground : false
+            onBackgroundResult: (outcome) => {
+                const detail = outcome.status.replace(/\.$/, "") === outcome.title ? "" : outcome.status;
+                root.notificationService.notify(outcome.title, detail, "box", "Package Manager", undefined, () => {
+                    packageInstallSession.viewedResult = outcome;
+                    packageInstallSession.showConsole = true;
+                    AppState.openWidget("packagemanager");
+                    if (packageManagerLoader.item)
+                        packageManagerLoader.item.activateWindow();
+
+                });
+            }
+        }
+
         sourceComponent: Component {
             PackageManager {
+                installSession: packageInstallSession
             }
 
         }

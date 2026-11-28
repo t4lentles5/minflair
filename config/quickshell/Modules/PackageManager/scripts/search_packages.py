@@ -95,6 +95,12 @@ def search_packages(query: str) -> list[dict]:
         if result.returncode != 0:
             return []
 
+        installed_names = set(
+            subprocess.run(
+                ["pacman", "-Qq"], capture_output=True, text=True, check=True
+            ).stdout.split()
+        )
+
         lines = result.stdout.strip().split("\n")
         packages = []
         i = 0
@@ -114,7 +120,7 @@ def search_packages(query: str) -> list[dict]:
 
             rest_parts = rest.split()
             version = rest_parts[0] if rest_parts else ""
-            installed = "(Installed)" in header or "(Installed:" in header
+            installed = name in installed_names
             source = "AUR" if repo == "aur" else "pacman"
 
             packages.append(

@@ -25,7 +25,7 @@ AppHeader {
             return "Searching packages...";
 
         if (managerRoot.actionMode === "update")
-            return managerRoot.allResults.length > 0 ? (managerRoot.allResults.length + " updates available") : "All packages up to date";
+            return managerRoot.allResults.length > 0 ? (managerRoot.allResults.length + " updates available · Select AUR packages to include") : "All packages up to date";
 
         if (managerRoot.searchText.length > 0)
             return managerRoot.resultsModel.count + " packages found";

@@ -192,6 +192,7 @@ Item {
 
                 // Checkbox
                 Rectangle {
+                    visible: rootRef.actionMode !== "update" || delegateRoot.source === "AUR"
                     width: Constants.size2Xl
                     height: Constants.size2Xl
                     radius: Constants.size2Xs + 2

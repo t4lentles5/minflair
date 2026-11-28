@@ -2,6 +2,7 @@ import QtQml
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 import Quickshell
 import Quickshell.Widgets
 import qs.Core
@@ -13,9 +14,13 @@ import qs.Modules.PackageManager.Components
 AppWindow {
     id: root
 
+    required property PackageInstallSession installSession
+    readonly property bool inForeground: isOpen && !minimized && installConsole.Window.window !== null && installConsole.Window.window.active
     property alias searchText: controller.searchText
     property alias allResults: controller.allResults
     property alias installingPkg: controller.installingPkg
+    readonly property alias canExecuteSelection: controller.canExecuteSelection
+    readonly property alias selectionAction: controller.selectionAction
     property alias actionMode: controller.actionMode
     property alias selectedPackages: controller.selectedPackages
     property alias selectedPackageObjects: controller.selectedPackageObjects
@@ -32,6 +37,14 @@ AppWindow {
     readonly property alias pageTransitionRef: pageTransition
     readonly property alias contentCompRef: contentComp
     readonly property alias focusTimerRef: focusTimer
+
+    function activateWindow() {
+        minimized = false;
+        const window = installConsole.Window.window;
+        if (window)
+            window.requestActivate();
+
+    }
 
     function stopSearchTimers() {
         controller.stopSearchTimers();
@@ -128,9 +141,20 @@ AppWindow {
 
     }
     onWindowReadyForFocus: {
-        if (contentComp)
+        if (installConsole.visible)
+            installConsole.focusTerminal();
+        else if (contentComp)
             contentComp.focusListView();
+    }
 
+    Connections {
+        function onFinished() {
+            controller.installingPkg = "";
+            detailsOverlay.visible = false;
+            controller.doSearch(controller.searchText);
+        }
+
+        target: root.installSession
     }
 
     PackageManagerController {
@@ -146,13 +170,15 @@ AppWindow {
         interval: 50
         repeat: false
         onTriggered: {
-            if (contentComp)
+            if (installConsole.visible)
+                installConsole.focusTerminal();
+            else if (contentComp)
                 contentComp.focusListView();
-
         }
     }
 
     Shortcut {
+        enabled: !installConsole.visible
         sequence: "/"
         onActivated: {
             if (!searchField.textField.activeFocus && !detailsOverlay.visible)
@@ -162,6 +188,7 @@ AppWindow {
     }
 
     Shortcut {
+        enabled: !installConsole.visible
         sequence: "Ctrl+I"
         onActivated: {
             let listV = contentComp ? contentComp.getListView() : null;
@@ -174,6 +201,7 @@ AppWindow {
     }
 
     Shortcut {
+        enabled: !installConsole.visible
         sequence: "Ctrl+Tab"
         onActivated: {
             let modes = ["install", "remove", "update"];
@@ -186,6 +214,7 @@ AppWindow {
     }
 
     Shortcut {
+        enabled: !installConsole.visible
         sequence: "Ctrl+Shift+Tab"
         onActivated: {
             let modes = ["install", "remove", "update"];
@@ -205,6 +234,7 @@ AppWindow {
         PackageManagerSidebar {
             id: sidebar
 
+            enabled: !installConsole.visible
             managerRoot: root
         }
 
@@ -217,6 +247,7 @@ AppWindow {
             ColumnLayout {
                 id: mainContentCol
 
+                enabled: !installConsole.visible
                 anchors.fill: parent
                 spacing: 0
 
@@ -253,10 +284,24 @@ AppWindow {
             PackageDetailsOverlay {
                 id: detailsOverlay
 
+                enabled: !installConsole.visible
                 anchors.fill: parent
                 visible: false
                 managerRoot: root
                 z: 100
+            }
+
+            PackageInstallConsole {
+                id: installConsole
+
+                anchors.fill: parent
+                session: root.installSession
+                z: 101
+                onVisibleChanged: {
+                    if (!visible)
+                        root.triggerDelayedFocus();
+
+                }
             }
 
         }

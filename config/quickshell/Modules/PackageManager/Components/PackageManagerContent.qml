@@ -189,7 +189,7 @@ ColumnLayout {
                     height: Constants.size5Xl
                     radius: height / 2
                     color: Theme.accent
-                    visible: managerRoot.selectedPackages.length > 0
+                    visible: managerRoot.canExecuteSelection
                     opacity: visible ? 1 : 0
                     scale: execTap.pressed ? 0.95 : (visible ? 1 : 0.8)
                     z: 10
@@ -201,7 +201,7 @@ ColumnLayout {
                         spacing: Constants.sizeSm
 
                         ThemedText {
-                            text: managerRoot.selectedPackages.length + " selected"
+                            text: managerRoot.actionMode === "update" ? "Official + " + managerRoot.selectedPackages.length + " AUR" : managerRoot.selectedPackages.length + " selected"
                             font.bold: true
                             color: Theme.bg
                             customSize: Constants.sizeSm
@@ -219,14 +219,26 @@ ColumnLayout {
                             spacing: Constants.size2Xs
 
                             SvgIcon {
-                                icon: managerRoot.actionMode === "install" ? "download" : managerRoot.actionMode === "update" ? "update" : "trash"
+                                visible: managerRoot.selectionAction !== "mixed"
+                                icon: managerRoot.selectionAction === "install" ? "download" : managerRoot.selectionAction === "update" ? "update" : "trash"
                                 iconSize: Constants.sizeLg
                                 iconColor: Theme.bg
                                 flat: true
                             }
 
                             ThemedText {
-                                text: managerRoot.actionMode === "install" ? "Install" : managerRoot.actionMode === "update" ? "Update" : "Remove"
+                                text: {
+                                    switch (managerRoot.selectionAction) {
+                                    case "install":
+                                        return "Install";
+                                    case "update":
+                                        return "Update system";
+                                    case "remove":
+                                        return "Remove";
+                                    default:
+                                        return "Select installed or uninstalled packages";
+                                    }
+                                }
                                 font.bold: true
                                 color: Theme.bg
                                 customSize: Constants.sizeSm
@@ -260,6 +272,7 @@ ColumnLayout {
                     TapHandler {
                         id: execTap
 
+                        enabled: managerRoot.selectionAction !== "mixed"
                         onTapped: managerRoot.executeBatch()
                     }
 

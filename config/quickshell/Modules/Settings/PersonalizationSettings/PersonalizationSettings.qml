@@ -22,16 +22,15 @@ AppContainer {
         SettingsService.applyFont(appearanceRoot.currentFontName, appearanceRoot.currentFontSize);
     }
 
-    // The terminal font only reaches Kitty when the components that carry it
-    // are enabled, so the reason is shown when it will not be applied.
+    // The integrated console reads the setting directly. Kitty uses font sync.
     function kittyFontDescription() {
         if (!ComponentService.isEnabled("font-sync"))
-            return "Not applied: the font synchronization component is disabled";
+            return "Used by the integrated console. Enable font synchronization to also apply it to Kitty";
 
         if (!ComponentService.isEnabled("kitty"))
-            return "Not applied: the kitty component is disabled";
+            return "Used by the integrated console. Enable the Kitty component to apply it there too";
 
-        return "Font used by the terminal";
+        return "Font used by Kitty and the integrated console";
     }
 
     function applyDarkMode(isDark) {
