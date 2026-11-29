@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-11-29
+
 ### Added
 
+- **Integrated Package Manager console**: install, remove and update packages with `yay` or `paru` and follow the live output in Quickshell. Package transactions request graphical authorization through Polkit. Operations can continue when the Package Manager is closed, and the completion notification opens the result.
 - **AUR packaging**: `minflair`, `minflair-bin` and `minflair-git` are ready under `packaging/aur` and install the CLI plus the configuration source under `/usr/share/minflair`. Publication is pending AUR registration; until then the packages can be built from the repository with `makepkg -si`.
 - **Release workflow**: tags now produce static musl binaries for x86_64 (and aarch64 when the hosted runner is available), deterministic runtime and source tarballs, and a `SHA256SUMS` file.
 - **Packaged install guide**: `docs/AUR.md` covers building the packages locally, updates, migration from `bootstrap.sh`, uninstall and troubleshooting.
@@ -16,10 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Package updates**: the Package Manager updates the official repositories with a full system upgrade and lets you choose which AUR updates to install.
+- **Font settings**: the default size used when syncing the system font drops from 11 to 10 points. The monospace font selected in Appearance is used by the integrated console and can also be synced to Kitty.
 - The animated WebP previews are re-encoded to 960 px, with the hero loop trimmed to its first 12 seconds, so the assets drop from 84 MB to 12 MB while keeping their duration and infinite loop.
 
 ### Fixed
 
+- **GTK theme refresh**: Minflair now passes both palette variants to the GTK applier and updates the native GNOME accent for libadwaita. Theme changes requested during an active apply run are queued for another pass.
 - **A quoted sudoers rule disabled `sudo` for the whole machine**: the battery rule wrapped the command path in double quotes, but sudoers has no quoting, so `sudo` read the quote as part of the path and refused to run every command with `expected a fully-qualified path name`. The rule now points at a fixed path with no quoting, and the CLI checks it with `visudo` before it replaces the installed one.
 - **A rule broken by an older release repairs itself**: `minflair install`, `minflair update`, `install.sh` and `update.sh` now detect a sudoers syntax error, and when it is the battery rule this project owns they remove it through `pkexec` before asking for the password, so `sudo` works again without a manual root console.
 - **The passwordless battery rule pointed into the home directory**: the script the rule allowed was writable by the user, so editing it was a way to run anything as root. The installer now copies the script to `/usr/local/bin/minflair-battery-limit` as `root:root` and points the rule there. `install.sh` and `update.sh` do the same.
