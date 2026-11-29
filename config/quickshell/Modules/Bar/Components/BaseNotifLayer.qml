@@ -274,6 +274,10 @@ Item {
         onClicked: (mouse) => {
             if (root.openProgress > 0) {
             } else if (root.notifProgress > 0) {
+                const data = (root.activeSlot === "A" ? root.notifDataA : root.notifDataB) || root.currentNotifData;
+                if (mouse.button === Qt.LeftButton && data && data.openAction)
+                    data.openAction();
+
                 closeNotificationImmediately();
             }
         }

@@ -20,6 +20,27 @@ Item {
     property string selectedCategory: "featured"
     property string currentSearchQuery: ""
     property bool isSearching: false
+    readonly property bool canExecuteSelection: selectedPackages.length > 0 || (actionMode === "update" && allResults.some((pkg) => {
+        return pkg.source !== "AUR";
+    }))
+    readonly property string selectionAction: {
+        if (actionMode !== "install" || selectedPackages.length === 0)
+            return actionMode;
+
+        let installed = 0;
+        for (const name of selectedPackages) {
+            const pkg = allResults.find((result) => {
+                return result.name === name;
+            }) || selectedPackageObjects[name];
+            if (pkg && pkg.installed)
+                installed++;
+
+        }
+        if (installed === selectedPackages.length)
+            return "remove";
+
+        return installed > 0 ? "mixed" : "install";
+    }
     readonly property var categoryList: ["featured", "internet", "development", "multimedia", "gaming", "utilities", "office"]
     readonly property alias resultsModel: resultsModel
 
@@ -214,6 +235,11 @@ Item {
     }
 
     function toggleSelect(pkgName) {
+        if (controller.actionMode === "update" && !controller.allResults.some((pkg) => {
+            return pkg.name === pkgName && pkg.source === "AUR";
+        }))
+            return ;
+
         let arr = controller.selectedPackages.slice();
         let objs = Object.assign({
         }, controller.selectedPackageObjects);
@@ -263,44 +289,41 @@ Item {
     }
 
     function executeBatch() {
-        if (controller.selectedPackages.length === 0)
+        if (managerRoot.installSession.running || !controller.canExecuteSelection)
             return ;
 
-        if (controller.actionMode === "remove") {
-            removeProc.running = false;
-            removeProc.command = ["kitty", "--class", "kitty-floating", "--hold", "-e", SettingsService.aurHelper, "-Rns"].concat(controller.selectedPackages);
-            removeProc.startDetached();
-        } else if (controller.actionMode === "update") {
-            installProc.running = false;
-            installProc.command = ["kitty", "--class", "kitty-floating", "--hold", "-e", SettingsService.aurHelper, "-Syu"].concat(controller.selectedPackages);
-            UpdateService.isSystemUpdating = true;
-            installProc.startDetached();
-        } else {
-            installProc.running = false;
-            installProc.command = ["kitty", "--class", "kitty-floating", "--hold", "-e", SettingsService.aurHelper, "-S"].concat(controller.selectedPackages);
-            installProc.startDetached();
-        }
+        const action = controller.selectionAction;
+        if (action === "mixed")
+            return ;
+
+        managerRoot.installSession.start(action, controller.selectedPackages);
         controller.selectedPackages = [];
-        focusKittyTimer.start();
-        managerRoot.isOpen = false;
+        controller.selectedPackageObjects = ({
+        });
+        controller.updateModel();
     }
 
     function installPackage(name) {
+        const pkg = controller.allResults.find((result) => {
+            return result.name === name;
+        }) || controller.currentDetailPkg;
+        if (pkg && pkg.name === name && pkg.installed) {
+            removePackage(name);
+            return ;
+        }
+        if (managerRoot.installSession.running)
+            return ;
+
         controller.installingPkg = name;
-        installProc.running = false;
-        installProc.command = ["kitty", "--class", "kitty-floating", "--hold", "-e", SettingsService.aurHelper, "-S", name];
-        installProc.startDetached();
-        focusKittyTimer.start();
-        managerRoot.isOpen = false;
+        managerRoot.installSession.start("install", [name]);
     }
 
     function removePackage(name) {
+        if (managerRoot.installSession.running)
+            return ;
+
         controller.installingPkg = name;
-        removeProc.running = false;
-        removeProc.command = ["kitty", "--class", "kitty-floating", "--hold", "-e", SettingsService.aurHelper, "-Rns", name];
-        removeProc.startDetached();
-        focusKittyTimer.start();
-        managerRoot.isOpen = false;
+        managerRoot.installSession.start("remove", [name]);
     }
 
     function handleKeyPress(event, fromSearch) {
@@ -371,9 +394,9 @@ Item {
                 return ;
             }
             let idx = listV.currentIndex >= 0 ? listV.currentIndex : 0;
-            if (controller.selectedPackages.length === 0 && resultsModel.count > idx) {
+            if (controller.actionMode !== "update" && controller.selectedPackages.length === 0 && resultsModel.count > idx) {
                 let pkg = resultsModel.get(idx);
-                controller.selectedPackages = [pkg.name];
+                controller.toggleSelect(pkg.name);
             }
             controller.executeBatch();
             event.accepted = true;
@@ -442,18 +465,6 @@ Item {
     }
 
     Timer {
-        id: focusKittyTimer
-
-        interval: 300
-        repeat: false
-        onTriggered: {
-            focusKittyProc.running = false;
-            focusKittyProc.command = ["hyprctl", "dispatch", "focuswindow", "class:kitty-floating"];
-            focusKittyProc.startDetached();
-        }
-    }
-
-    Timer {
         id: debounceTimer
 
         interval: 700
@@ -488,6 +499,9 @@ Item {
                         });
                         for (let i = 0; i < controller.allResults.length; i++) {
                             let pkg = controller.allResults[i];
+                            if (pkg.source !== "AUR")
+                                continue;
+
                             arr.push(pkg.name);
                             objs[pkg.name] = {
                                 "name": pkg.name,
@@ -518,22 +532,6 @@ Item {
             }
         }
 
-    }
-
-    Process {
-        id: installProc
-
-        onExited: (code) => {
-            UpdateService.isSystemUpdating = false;
-        }
-    }
-
-    Process {
-        id: removeProc
-    }
-
-    Process {
-        id: focusKittyProc
     }
 
     Process {

@@ -97,6 +97,8 @@ Item {
         Item {
             id: notifSlotHolder
 
+            readonly property var notification: (notificationService && notificationService.activeList && notificationService.activeList.count > 0) ? notificationService.activeList.get(0).notifData : null
+
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             width: (AppState.hasActiveNotification && AppState.activeNotificationWidth > 0) ? AppState.activeNotificationWidth : parent.width
@@ -108,7 +110,7 @@ Item {
 
             NotificationsModule.NotificationDelegateContent {
                 anchors.fill: parent
-                notifData: (notificationService && notificationService.activeList && notificationService.activeList.count > 0) ? notificationService.activeList.get(0).notifData : null
+                notifData: notifSlotHolder.notification
             }
 
         }
@@ -138,6 +140,13 @@ Item {
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.AllButtons
+            onClicked: (mouse) => {
+                const data = notifSlotHolder.notification;
+                if (mouse.button === Qt.LeftButton && notifSlotHolder.opacity > 0.001 && data && data.openAction) {
+                    data.openAction();
+                    data.popup = false;
+                }
+            }
         }
 
         Item {

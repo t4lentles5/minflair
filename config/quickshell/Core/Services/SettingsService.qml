@@ -61,7 +61,7 @@ Item {
 
     function applyFont(font, size) {
         let f = font !== undefined ? font : fontFamily;
-        let s = size !== undefined ? size : Math.round(11 * fontScale);
+        let s = size !== undefined ? size : Math.round(10 * fontScale);
         applyFontProc.command = ["python3", Quickshell.shellDir + "/Scripts/theme/apply_font.py", f, s.toString()];
         applyFontProc.running = false;
         applyFontProc.running = true;
@@ -142,13 +142,13 @@ Item {
     onFontFamilyChanged: {
         if (settingsLoaded) {
             saveSettings();
-            applyFont(fontFamily, Math.round(11 * fontScale));
+            applyFont(fontFamily, Math.round(10 * fontScale));
         }
     }
     onFontScaleChanged: {
         if (settingsLoaded) {
             saveSettings();
-            applyFont(fontFamily, Math.round(11 * fontScale));
+            applyFont(fontFamily, Math.round(10 * fontScale));
         }
     }
     onKittyFontFamilyChanged: {
@@ -432,7 +432,7 @@ fi"];
                             settingsService.cursorSize = prefs.cursorSize;
 
                         applyCursor(settingsService.cursorTheme, settingsService.cursorSize);
-                        applyFont(settingsService.fontFamily, Math.round(11 * settingsService.fontScale));
+                        applyFont(settingsService.fontFamily, Math.round(10 * settingsService.fontScale));
                         applyKittyFont(settingsService.kittyFontFamily);
                         if (prefs.barStyle !== undefined) {
                             if (prefs.barStyle === "island")
@@ -465,14 +465,14 @@ fi"];
                     // An empty file is handled like a missing one, so the
                     // cursor theme and the fonts are applied either way.
                     settingsService.applyCursor(settingsService.cursorTheme, settingsService.cursorSize);
-                    settingsService.applyFont(settingsService.fontFamily, Math.round(11 * settingsService.fontScale));
+                    settingsService.applyFont(settingsService.fontFamily, Math.round(10 * settingsService.fontScale));
                     settingsService.applyKittyFont(settingsService.kittyFontFamily);
                 }
             } else {
                 SystemInfoService.applyProfile("balanced");
                 settingsService.saveSettings();
                 settingsService.applyCursor(settingsService.cursorTheme, settingsService.cursorSize);
-                settingsService.applyFont(settingsService.fontFamily, Math.round(11 * settingsService.fontScale));
+                settingsService.applyFont(settingsService.fontFamily, Math.round(10 * settingsService.fontScale));
                 settingsService.applyKittyFont(settingsService.kittyFontFamily);
             }
             settingsService.settingsLoaded = true;
@@ -496,7 +496,7 @@ fi"];
         command: ["python3", Quickshell.shellDir + "/Scripts/aur_helper.py"]
 
         stdout: SplitParser {
-            onRead: data => {
+            onRead: (data) => {
                 let value = data.trim();
                 if (value === "yay" || value === "paru")
                     settingsService.aurHelper = value;

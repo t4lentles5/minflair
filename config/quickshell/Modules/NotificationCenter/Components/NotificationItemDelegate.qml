@@ -68,7 +68,12 @@ Rectangle {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             enabled: !delegateRoot.isDeletingAnim
-            onClicked: delegateRoot.startDeleteAnimation()
+            onClicked: {
+                if (delegateRoot.notifData && delegateRoot.notifData.openAction)
+                    delegateRoot.notifData.openAction();
+                else
+                    delegateRoot.startDeleteAnimation();
+            }
         }
 
         RowLayout {

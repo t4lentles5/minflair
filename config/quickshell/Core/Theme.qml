@@ -26,6 +26,8 @@ QtObject {
         }
     }]
     property string currentScheme: "Default"
+    property var schemeDark: themes[0].dark
+    property var schemeLight: themes[0].light
     property real bgOpacity: 1
     property color _rawBg: themes[0].dark.bg
     property color opaqueBg: _rawBg
@@ -62,15 +64,47 @@ QtObject {
     property Process generatorProc
     property Process applyThemeProc
     property Connections wpConn
+    property bool themeApplyPending: false
 
     signal themeApplied()
 
-    function applyScheme(scheme) {
+    function requestThemeApply() {
+        if (applyThemeProc.running) {
+            themeApplyPending = true;
+            return ;
+        }
+        applyThemeProc.running = true;
+    }
+
+    function applyScheme(scheme, darkScheme, lightScheme) {
         currentScheme = scheme.name;
         _rawBg = scheme.bg;
         fg = scheme.fg;
         accent = scheme.accent;
         accentComplementary = scheme.accentComplementary;
+        // The GTK applier needs both variants: they are written as light/dark
+        // media blocks so running GTK apps can still switch appearance without
+        // a restart, even though their user stylesheet is only parsed once.
+        if (darkScheme && lightScheme) {
+            schemeDark = darkScheme;
+            schemeLight = lightScheme;
+        } else {
+            let baseName = scheme.name.replace(/ Light$/, "");
+            let found = null;
+            for (let i = 0; i < themes.length; i++) {
+                if (themes[i].name === baseName) {
+                    found = themes[i];
+                    break;
+                }
+            }
+            if (found) {
+                schemeDark = found.dark;
+                schemeLight = found.light;
+            } else {
+                schemeDark = scheme;
+                schemeLight = scheme;
+            }
+        }
         saveScheme();
     }
 
@@ -89,14 +123,16 @@ QtObject {
             "accent": activeScheme.accent,
             "accentComplementary": activeScheme.accentComplementary,
             "shadow": activeScheme.shadow || "#000000"
-        });
+        }, wallpaperColors.dark, wallpaperColors.light);
     }
 
     function selectWallpaperVariant(index) {
         if (!generateFromWallpaper)
             return ;
+
         if (index < 0 || index >= wallpaperVariants.length)
             return ;
+
         if (index === wallpaperVariant)
             return ;
 
@@ -110,7 +146,6 @@ QtObject {
             "light": variant.light
         };
         applyWallpaperTheme(wallpaperIsDark);
-
         // Keep the cached dark/light pair in sync so the choice survives a
         // restart. The active colorscheme.json is written by saveScheme above.
         variantSelectProc.running = false;
@@ -136,7 +171,9 @@ QtObject {
             "bgTertiary": "" + bgTertiary,
             "bgAccent": "" + bgAccent,
             "bgAccentComplementary": "" + bgAccentComplementary,
-            "shadow": "" + shadow
+            "shadow": "" + shadow,
+            "darkScheme": schemeDark,
+            "lightScheme": schemeLight
         };
         let json = JSON.stringify(obj);
         // The JSON payload travels inside a quoted heredoc and $HOME is expanded by
@@ -259,11 +296,9 @@ QtObject {
 
     saver: Process {
         onExited: function(exitCode) {
-            if (exitCode === 0) {
-                applyThemeProc.running = false;
-                applyThemeProc.command = ["python3", Quickshell.shellDir + "/Scripts/theme/apply_theme.py"];
-                applyThemeProc.running = true;
-            }
+            if (exitCode === 0)
+                root.requestThemeApply();
+
         }
     }
 
@@ -297,9 +332,13 @@ QtObject {
                     if (colors.accentComplementary)
                         root.accentComplementary = colors.accentComplementary;
 
-                    applyThemeProc.running = false;
-                    applyThemeProc.command = ["python3", Quickshell.shellDir + "/Scripts/theme/apply_theme.py"];
-                    applyThemeProc.running = true;
+                    if (colors.darkScheme)
+                        root.schemeDark = colors.darkScheme;
+
+                    if (colors.lightScheme)
+                        root.schemeLight = colors.lightScheme;
+
+                    root.requestThemeApply();
                 } catch (e) {
                     root.applyScheme(root.themes[0].dark);
                 }
@@ -368,7 +407,12 @@ QtObject {
     }
 
     applyThemeProc: Process {
+        command: ["python3", Quickshell.shellDir + "/Scripts/theme/apply_theme.py"]
         onExited: function(exitCode) {
+            if (root.themeApplyPending) {
+                root.themeApplyPending = false;
+                Qt.callLater(root.requestThemeApply);
+            }
             if (exitCode === 0)
                 root.themeApplied();
 

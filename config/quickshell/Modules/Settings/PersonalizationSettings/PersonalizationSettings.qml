@@ -15,34 +15,34 @@ AppContainer {
     property var availableFonts: ["Geist"]
     property var availableMonoFonts: []
     property string currentFontName: SettingsService.fontFamily || "Geist"
-    property int currentFontSize: Math.round(11 * SettingsService.fontScale) || 11
+    property int currentFontSize: Math.round(10 * SettingsService.fontScale) || 10
 
     function applyFont() {
         SettingsService.fontFamily = appearanceRoot.currentFontName;
         SettingsService.applyFont(appearanceRoot.currentFontName, appearanceRoot.currentFontSize);
     }
 
-    // The terminal font only reaches Kitty when the components that carry it
-    // are enabled, so the reason is shown when it will not be applied.
+    // The integrated console reads the setting directly. Kitty uses font sync.
     function kittyFontDescription() {
         if (!ComponentService.isEnabled("font-sync"))
-            return "Not applied: the font synchronization component is disabled";
+            return "Used by the integrated console. Enable font synchronization to also apply it to Kitty";
 
         if (!ComponentService.isEnabled("kitty"))
-            return "Not applied: the kitty component is disabled";
+            return "Used by the integrated console. Enable the Kitty component to apply it there too";
 
-        return "Font used by the terminal";
+        return "Font used by Kitty and the integrated console";
     }
 
-    onShowingDarkChanged: {
+    function applyDarkMode(isDark) {
         if (!Theme.generateFromWallpaper) {
             let t = Theme.themes[0];
-            let scheme = showingDark ? t.dark : t.light;
+            let scheme = isDark ? t.dark : t.light;
             Theme.applyScheme(scheme);
         } else {
-            Theme.applyWallpaperTheme(showingDark);
+            Theme.applyWallpaperTheme(isDark);
         }
     }
+
     Component.onCompleted: {
         showingDark = ColorUtils.isDark(Theme.bg);
         if (appearanceRoot.availableFonts.indexOf(appearanceRoot.currentFontName) === -1) {
@@ -68,7 +68,7 @@ AppContainer {
         }
 
         function onFontScaleChanged() {
-            appearanceRoot.currentFontSize = Math.round(11 * SettingsService.fontScale) || 11;
+            appearanceRoot.currentFontSize = Math.round(10 * SettingsService.fontScale) || 10;
         }
 
         target: SettingsService
@@ -158,26 +158,25 @@ AppContainer {
             description: "Generate color scheme from current wallpaper"
             bindTarget: Theme
             bindProperty: "generateFromWallpaper"
-            onCheckedChanged: {
-                // The toggle writes generateFromWallpaper itself, so only the
-                // side effect of regenerating the scheme is left to do.
-                if (checked === Theme.generateFromWallpaper) {
-                    if (checked) {
-                        if (WallpaperManager.currentWallpaperPath !== "")
-                            Theme.generateTheme(WallpaperManager.currentWallpaperPath);
+            onToggled: (checked) => {
+                // Use onToggled instead of onCheckedChanged so opening the page
+                // (when Binding syncs checked from Theme) never re-runs theme generation.
+                Theme.generateFromWallpaper = checked;
+                if (checked) {
+                    if (WallpaperManager.currentWallpaperPath !== "")
+                        Theme.generateTheme(WallpaperManager.currentWallpaperPath);
 
-                    } else {
-                        let t = Theme.themes[0];
-                        let baseName = Theme.currentScheme.replace(" Light", "");
-                        for (let i = 0; i < Theme.themes.length; i++) {
-                            if (Theme.themes[i].name === baseName) {
-                                t = Theme.themes[i];
-                                break;
-                            }
+                } else {
+                    let t = Theme.themes[0];
+                    let baseName = Theme.currentScheme.replace(" Light", "");
+                    for (let i = 0; i < Theme.themes.length; i++) {
+                        if (Theme.themes[i].name === baseName) {
+                            t = Theme.themes[i];
+                            break;
                         }
-                        let scheme = appearanceRoot.showingDark ? t.dark : t.light;
-                        Theme.applyScheme(scheme);
                     }
+                    let scheme = appearanceRoot.showingDark ? t.dark : t.light;
+                    Theme.applyScheme(scheme);
                 }
             }
         }
@@ -228,6 +227,10 @@ AppContainer {
             description: "Use dark variant of the selected theme"
             bindTarget: appearanceRoot
             bindProperty: "showingDark"
+            onToggled: (checked) => {
+                appearanceRoot.showingDark = checked;
+                appearanceRoot.applyDarkMode(checked);
+            }
         }
 
     }
@@ -322,7 +325,7 @@ AppContainer {
             suffix: "x"
             decimals: 2
             onMoved: (val) => {
-                let newSize = Math.round(11 * val);
+                let newSize = Math.round(10 * val);
                 if (appearanceRoot.currentFontSize !== newSize) {
                     appearanceRoot.currentFontSize = newSize;
                     SettingsService.fontScale = val;

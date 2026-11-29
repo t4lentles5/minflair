@@ -7,7 +7,9 @@ pragma Singleton
 Item {
     id: updateService
 
-    property bool isSystemUpdating: false
+    property bool packageOperationRunning: false
+    property bool pacmanLocked: false
+    readonly property bool isSystemUpdating: packageOperationRunning || pacmanLocked
     property bool packageManagerChecksEnabled: true
     property int packageManagerCheckInterval: 3.6e+06
     property string pacmanUpdatesCount: "..."
@@ -71,7 +73,7 @@ Item {
 
         command: ["test", "-f", "/var/lib/pacman/db.lck"]
         onExited: (code) => {
-            updateService.isSystemUpdating = (code === 0);
+            updateService.pacmanLocked = (code === 0);
         }
     }
 

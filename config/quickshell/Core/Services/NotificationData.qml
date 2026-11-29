@@ -8,6 +8,7 @@ QtObject {
     id: root
 
     property Notification notification
+    property var openAction: null
     property string notificationId
     property string summary: ""
     property string body: ""
@@ -35,28 +36,6 @@ QtObject {
         return false;
     }
     property NumberAnimation progressAnim
-
-    progressAnim: NumberAnimation {
-        target: root
-        property: "progress"
-        from: 1
-        to: 0
-        duration: {
-            if (root.summary === "Power Menu")
-                return 10000;
-
-            if (root.summary === "Volume" || root.summary === "Brightness" || root.summary === "Microphone")
-                return 1500;
-
-            return 5000;
-        }
-        onFinished: {
-            if (!root.isLocked)
-                root.popup = false;
-
-        }
-    }
-
     readonly property Connections
     conn: Connections {
         function onClosed() {
@@ -161,4 +140,26 @@ QtObject {
         }
         startProgress();
     }
+
+    progressAnim: NumberAnimation {
+        target: root
+        property: "progress"
+        from: 1
+        to: 0
+        duration: {
+            if (root.summary === "Power Menu")
+                return 10000;
+
+            if (root.summary === "Volume" || root.summary === "Brightness" || root.summary === "Microphone")
+                return 1500;
+
+            return 5000;
+        }
+        onFinished: {
+            if (!root.isLocked)
+                root.popup = false;
+
+        }
+    }
+
 }

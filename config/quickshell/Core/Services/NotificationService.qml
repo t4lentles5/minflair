@@ -34,7 +34,7 @@ Item {
         pruneActiveNotifications();
     }
 
-    function notify(summary, body, icon = "", appName = "System", urgency = NotificationUrgency.Normal) {
+    function notify(summary, body, icon = "", appName = "System", urgency = NotificationUrgency.Normal, openAction = null) {
         let timestamp = new Date().getTime();
         let nd = notificationDataComponent.createObject(root, {
             "notificationId": timestamp.toString(),
@@ -43,6 +43,7 @@ Item {
             "appName": appName,
             "appIcon": icon,
             "urgency": urgency,
+            "openAction": openAction,
             "timestamp": timestamp,
             "isDnd": root.dndEnabled
         });
