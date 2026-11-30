@@ -1,4 +1,5 @@
 hyprland
+niri
 kitty
 openssh
 polkit-kde-agent

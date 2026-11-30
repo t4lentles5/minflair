@@ -133,8 +133,10 @@ source. If you previously installed with `bootstrap.sh`, remove
 | `Enter` | Review the selection and continue |
 | `q` | Cancel without changing anything |
 
-Core components (`quickshell` and `hyprland`) are always enabled and cannot be
-toggled. On wide terminals the selector shows a description panel next to the
+Quickshell is always enabled. Select Hyprland, Niri, or both with `Space`.
+Both are enabled on a fresh install. For a Niri desktop use
+`minflair install --exclude hyprland --include niri`. For Hyprland use
+`minflair install --exclude niri --include hyprland`. On wide terminals the selector shows a description panel next to the
 list. `Enter` opens a review screen with the components that will be installed
 and skipped in separate panels; preferences are saved only after you confirm.
 

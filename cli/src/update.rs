@@ -154,7 +154,7 @@ pub fn run(root: &Path, args: UpdateArgs) -> Result<u8> {
         return Ok(0);
     }
 
-    reload_desktop(&ctx);
+    reload_desktop(&ctx, install::enabled(&manifest, &disabled, "hyprland"));
 
     ui::finish("Update complete");
     ui::ok(&format!("Backup saved at: {}", ctx.backup_dir.display()));
@@ -546,7 +546,14 @@ fn reapply_theme(ctx: &Ctx) {
     }
 }
 
-fn reload_desktop(ctx: &Ctx) {
+fn reload_desktop(ctx: &Ctx, hyprland_enabled: bool) {
+    if env::var_os("NIRI_SOCKET").is_some() {
+        ctx.info("Niri reloads its configuration automatically.");
+        return;
+    }
+    if !hyprland_enabled {
+        return;
+    }
     if env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_none() {
         ctx.warn("Hyprland session not detected; restart Quickshell manually.");
         return;

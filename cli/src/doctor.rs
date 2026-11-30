@@ -238,15 +238,7 @@ fn check_os() -> Check {
 
 fn check_tools() -> Check {
     const REQUIRED: &[&str] = &["git", "pacman", "sudo"];
-    const OPTIONAL: &[&str] = &[
-        "python3",
-        "curl",
-        "hyprctl",
-        "qs",
-        "systemctl",
-        "pgrep",
-        "id",
-    ];
+    const OPTIONAL: &[&str] = &["python3", "curl", "qs", "systemctl", "pgrep", "id"];
 
     let missing_required: Vec<&str> = REQUIRED
         .iter()
@@ -388,23 +380,20 @@ fn check_repository(root: &Path, checks: &mut Vec<Check>) -> (BTreeSet<String>, 
         }
     };
 
-    let missing_core: Vec<&str> = ["quickshell", "hyprland"]
-        .into_iter()
-        .filter(|id| manifest.get(id).is_none())
-        .collect();
-    if missing_core.is_empty() {
-        checks.push(Check::new(
-            "core components",
-            Status::Ok,
-            "quickshell and hyprland present",
-        ));
-    } else {
-        checks.push(Check::new(
-            "core components",
-            Status::Fail,
-            format!("missing: {}", missing_core.join(", ")),
-        ));
-    }
+    checks.push(
+        if manifest
+            .get("quickshell")
+            .is_some_and(|component| component.core)
+        {
+            Check::new("core components", Status::Ok, "quickshell present")
+        } else {
+            Check::new(
+                "core components",
+                Status::Fail,
+                "missing core component: quickshell",
+            )
+        },
+    );
 
     let path_warnings = manifest.validate(root);
     checks.push(if path_warnings.is_empty() {
@@ -613,20 +602,26 @@ fn check_desktop(disabled: &BTreeSet<String>, checks: &mut Vec<Check>) {
         }
     }
 
-    let session = env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some();
+    let session = if env::var_os("NIRI_SOCKET").is_some() {
+        Some("Niri")
+    } else if env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some() {
+        Some("Hyprland")
+    } else {
+        None
+    };
     let quickshell = process::output("pgrep", &["-x", "qs"])
         .map(|output| output.status.success())
         .unwrap_or(false);
-    let status = if session && quickshell {
+    let status = if session.is_some() && quickshell {
         Status::Ok
     } else {
         Status::Warn
     };
     let detail = match (session, quickshell) {
-        (true, true) => "Hyprland session with Quickshell running".to_string(),
-        (true, false) => "Hyprland session, but Quickshell is not running".to_string(),
-        (false, true) => "Quickshell running outside a Hyprland session".to_string(),
-        (false, false) => "not inside a Hyprland session".to_string(),
+        (Some(name), true) => format!("{name} session with Quickshell running"),
+        (Some(name), false) => format!("{name} session, but Quickshell is not running"),
+        (None, true) => "Quickshell running outside a detected compositor session".to_string(),
+        (None, false) => "no Hyprland or Niri session detected".to_string(),
     };
     checks.push(Check::new("session", status, detail));
 }

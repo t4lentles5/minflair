@@ -11,6 +11,7 @@ options=('!debug')
 optdepends=(
   'quickshell: shell runtime'
   'hyprland: Wayland compositor'
+  'niri: Optional Niri compositor'
 )
 provides=('minflair')
 conflicts=('minflair' 'minflair-git')

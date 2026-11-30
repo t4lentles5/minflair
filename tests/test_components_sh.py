@@ -170,7 +170,7 @@ class BashComponentTests(unittest.TestCase):
             "components_summary", prefs="kitty\nnvim\n"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Enabled (18):", result.stdout)
+        self.assertIn("Enabled (19):", result.stdout)
         self.assertIn("Quickshell shell", result.stdout)
         self.assertIn("Skipped (2):", result.stdout)
         self.assertIn("Kitty terminal", result.stdout)
@@ -202,7 +202,7 @@ class BashComponentTests(unittest.TestCase):
         self.assertNotIn("hyprctl reload", result.stdout.splitlines())
 
         all_reloads = self.run_bash("component_reloads --all", prefs="")
-        self.assertIn("hyprctl reload", all_reloads.stdout.splitlines())
+        self.assertNotIn("hyprctl reload", all_reloads.stdout.splitlines())
 
     def test_unknown_preference_is_a_warning(self):
         result = self.run_bash("components_validate", prefs="does-not-exist\n")

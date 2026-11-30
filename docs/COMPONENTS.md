@@ -10,8 +10,7 @@ integrate one application or one system behaviour:
 - the reload command used after an update.
 
 Components are opt-out. A component is enabled unless its id appears in the
-user's preferences file. `quickshell` and `hyprland` are core and can never be
-disabled.
+user's preferences file. Only `quickshell` is core. Hyprland and Niri can each be toggled independently.
 
 ## Manifest
 
@@ -199,8 +198,6 @@ The manifest is the single source of truth. Do not add component lists to
 
 ## Current limitations
 
-- `quickshell` and `hyprland` are core. A "shell only, keep my Hyprland"
-  mode is not supported yet.
 - Exclusions are per application, not per file. Keeping only some keybinds or
   one bar module is not supported.
 - Disabling a component does not remove files that were already deployed.
