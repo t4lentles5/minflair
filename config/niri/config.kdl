@@ -273,6 +273,7 @@ spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
 spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
 spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
 spawn-at-startup "qs" "--no-duplicate"
+spawn-sh-at-startup r#"exec swayidle -w -C "${XDG_CONFIG_HOME:-$HOME/.config}/niri/swayidle.conf""#
 
 // To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
 // spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"
@@ -371,7 +372,9 @@ binds {
     Mod+D repeat=false hotkey-overlay-title="Open the Minflair Launcher" { spawn "qs" "ipc" "call" "widgets" "toggle" "launcher"; }
     Ctrl+Alt+V repeat=false hotkey-overlay-title="Open Clipboard History" { spawn "qs" "ipc" "call" "widgets" "toggle" "clipboard"; }
     Ctrl+Alt+W repeat=false hotkey-overlay-title="Open the Wallpaper Selector" { spawn "qs" "ipc" "call" "widgets" "toggle" "wallpaper"; }
-    Super+Alt+L hotkey-overlay-title="Lock the Screen: swaylock" { spawn "swaylock"; }
+    Super+Alt+L repeat=false hotkey-overlay-title="Lock the Screen" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/Scripts/system/lock-session.sh""#; }
+    Ctrl+Alt+X repeat=false hotkey-overlay-title="Open the Power Menu" { spawn "qs" "ipc" "call" "widgets" "toggle" "powerMenu"; }
+    Mod+Shift+S repeat=false hotkey-overlay-title="Open the Capture Menu" { spawn "qs" "ipc" "call" "widgets" "toggle" "screenshot"; }
 
     // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.
     // Note: the entire command goes as a single argument. It's passed verbatim to `sh -c`.
