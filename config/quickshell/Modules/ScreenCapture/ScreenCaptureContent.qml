@@ -45,6 +45,11 @@ Item {
             "shotMode": "ocr",
             "actionType": "shot"
         }];
+        if (CompositorService.isNiri)
+            return items.filter((item) => {
+            return ["full", "area", "window"].includes(item.shotMode);
+        });
+
         if (RecorderService.running) {
             items.push({
                 "label": "Stop Record",
@@ -84,8 +89,8 @@ Item {
 
     function runShot(mode) {
         let scriptPath = Quickshell.shellDir + "/Modules/ScreenCapture/scripts/screenshot.sh";
-        Quickshell.execDetached(["bash", scriptPath, mode]);
         root.hideWidget();
+        Quickshell.execDetached(["bash", scriptPath, mode]);
     }
 
     function resetScreenCapture() {

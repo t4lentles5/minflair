@@ -57,6 +57,7 @@ AppSidebar {
     SidebarNavItem {
         iconName: "monitor"
         labelText: "Windows & Display"
+        visible: !CompositorService.isNiri
         isActive: sidebarRoot.activeTab === 3
         onRowClicked: sidebarRoot.tabClicked(3)
     }
@@ -71,6 +72,7 @@ AppSidebar {
     SidebarNavItem {
         iconName: "cursor"
         labelText: "Mouse & Touchpad"
+        visible: !CompositorService.isNiri
         isActive: sidebarRoot.activeTab === 5
         onRowClicked: sidebarRoot.tabClicked(5)
     }
@@ -78,7 +80,7 @@ AppSidebar {
     // Keyboard & Clipboard (Tab 6)
     SidebarNavItem {
         iconName: "keyboard"
-        labelText: "Keyboard & Clipboard"
+        labelText: CompositorService.isNiri ? "Clipboard" : "Keyboard & Clipboard"
         isActive: sidebarRoot.activeTab === 6
         onRowClicked: sidebarRoot.tabClicked(6)
     }

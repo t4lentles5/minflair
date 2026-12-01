@@ -1,5 +1,20 @@
 #!/bin/bash
 
+MODE="${1:-full}"
+
+if [[ -n "${NIRI_SOCKET:-}" ]]; then
+  case "$MODE" in
+  full) action=screenshot-screen ;;
+  area | select) action=screenshot ;;
+  window) action=screenshot-window ;;
+  *) exit 1 ;;
+  esac
+
+  # Let the capture menu release focus and finish closing.
+  sleep 0.4
+  exec niri msg action "$action"
+fi
+
 # Export essential environment variables for Wayland/Hyprland
 export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
 if [ -z "$WAYLAND_DISPLAY" ]; then
@@ -13,7 +28,6 @@ if [ -z "$WAYLAND_DISPLAY" ]; then
 fi
 export XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-Hyprland}
 
-MODE="${1:-full}"
 DIR="${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
 TIMESTAMP=$(date +%Y-%m-%d-%H%M%S)
 FILENAME="$DIR/Shot-${TIMESTAMP}.png"

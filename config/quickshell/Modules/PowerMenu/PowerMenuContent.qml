@@ -11,23 +11,24 @@ Item {
     id: root
 
     property var widget: null
+    readonly property string lockScript: Quickshell.shellDir + "/Scripts/system/lock-session.sh"
     property var menuModel: [{
         "id": "lock",
         "label": "Lock",
         "icon": "lock",
-        "command": ["sh", "-c", "sleep 0.3; socat - UNIX-CONNECT:/tmp/quickshell_lockScreen"],
+        "command": CompositorService.isNiri ? ["bash", lockScript] : ["sh", "-c", "sleep 0.3; socat - UNIX-CONNECT:/tmp/quickshell_lockScreen"],
         "confirm": false
     }, {
         "id": "suspend",
         "label": "Suspend",
         "icon": "moon",
-        "command": ["sh", "-c", "mpc -q pause; amixer set Master mute; systemctl suspend"],
+        "command": CompositorService.isNiri ? ["sh", "-c", 'bash "$1" && systemctl suspend', "minflair-suspend", lockScript] : ["sh", "-c", "mpc -q pause; amixer set Master mute; systemctl suspend"],
         "confirm": true
     }, {
         "id": "logout",
         "label": "Logout",
         "icon": "logout",
-        "command": ["sh", "-c", "if command -v uwsm >/dev/null 2>&1 && uwsm check is-active 2>/dev/null; then uwsm stop; else hyprctl dispatch 'hl.dsp.exit()' || loginctl terminate-user \"\"; fi"],
+        "command": CompositorService.isNiri ? ["niri", "msg", "action", "quit", "--skip-confirmation"] : ["sh", "-c", "if command -v uwsm >/dev/null 2>&1 && uwsm check is-active 2>/dev/null; then uwsm stop; else hyprctl dispatch 'hl.dsp.exit()' || loginctl terminate-user \"\"; fi"],
         "confirm": true
     }, {
         "id": "reboot",

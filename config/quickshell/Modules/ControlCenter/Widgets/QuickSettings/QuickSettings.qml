@@ -118,6 +118,7 @@ Item {
                     NightLightControl {
                         id: nightLightBtn
 
+                        visible: !CompositorService.isNiri
                         Layout.fillWidth: true
                     }
 

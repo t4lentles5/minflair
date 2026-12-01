@@ -22,7 +22,7 @@ AppWindow {
 
     property var pageComponents: [personalizationComp, barSettingsComp, effectsComp, windowComp, integrationsComp, mouseComp, inputAndClipboardComp, systemInfoComp, wallpaperComp]
     property int activeTab: 0
-    readonly property var navOrder: [0, 8, 1, 2, 3, 5, 6, 4, 7]
+    readonly property var navOrder: CompositorService.isNiri ? [0, 8, 1, 2, 6, 4, 7] : [0, 8, 1, 2, 3, 5, 6, 4, 7]
     readonly property var tabMetadata: ({
         "0": {
             "title": "Appearance",
@@ -55,8 +55,8 @@ AppWindow {
             "category": "INPUT & HARDWARE"
         },
         "6": {
-            "title": "Keyboard & Clipboard",
-            "subtitle": "Keyboard layouts, repeat delay, and clipboard history",
+            "title": CompositorService.isNiri ? "Clipboard" : "Keyboard & Clipboard",
+            "subtitle": CompositorService.isNiri ? "Clipboard history" : "Keyboard layouts, repeat delay, and clipboard history",
             "category": "INPUT & HARDWARE"
         },
         "7": {
@@ -78,7 +78,7 @@ AppWindow {
     onIsOpenChanged: {
         if (isOpen) {
             if (AppState.pendingSettingsTab !== -1) {
-                activeTab = AppState.pendingSettingsTab;
+                activeTab = navOrder.includes(AppState.pendingSettingsTab) ? AppState.pendingSettingsTab : navOrder[0];
                 AppState.pendingSettingsTab = -1;
             } else {
                 activeTab = 0;

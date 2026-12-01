@@ -39,6 +39,7 @@ AppContainer {
 
     AppGroup {
         title: "Compositor Effects"
+        visible: !CompositorService.isNiri
         icon: "hyprland"
 
         SettingSpinBox {

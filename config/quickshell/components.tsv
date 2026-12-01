@@ -12,7 +12,7 @@ btop	btop	terminal	0		btop	btop			btop theme
 cava	Cava	terminal	0	config/cava	cava				Cava configuration
 fastfetch	Fastfetch	terminal	0	config/fastfetch	fastfetch				Fastfetch configuration
 hyprland	Hyprland	desktop	0	config/hypr	hyprland,hypridle,hyprpicker,hyprsunset,xdg-desktop-portal-hyprland	hyprland			Hyprland configuration, colors and keybinds
-niri	Niri	desktop	0	config/niri	niri				Niri compositor configuration and keybinds
+niri	Niri	desktop	0	config/niri	niri,swayidle,swaylock				Niri compositor configuration and keybinds
 gtk	GTK theme	desktop	0	config/gtk-3.0,config/gtk-4.0	nwg-look,papirus-icon-theme,tela-circle-icon-theme-dracula-git	gtk	gtk		GTK theme, icons and font
 qt	Qt theme	desktop	0	config/qt5ct,config/qt6ct	qt5ct,qt6ct	qt	qt		Qt5/Qt6 theme and font
 sddm	SDDM login screen	desktop	0		sddm	sddm	sddm		SDDM theme and font

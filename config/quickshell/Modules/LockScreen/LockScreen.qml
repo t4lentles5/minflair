@@ -10,16 +10,24 @@ Item {
 
     property string typedPassword: ""
 
+    function lockSession() {
+        if (lockManager.locked)
+            return ;
+
+        ipcController.reset();
+        lockManager.locked = true;
+    }
+
     LockScreenIpcController {
         id: ipcController
 
+        sessionSecure: lockManager.secure
+        onLockRequested: root.lockSession()
         onToggleLockRequested: {
-            if (!lockManager.locked) {
-                ipcController.reset();
-                lockManager.locked = true;
-            } else {
+            if (!lockManager.locked)
+                root.lockSession();
+            else
                 lockManager.locked = false;
-            }
         }
         onUnlockRequested: lockManager.locked = false
     }

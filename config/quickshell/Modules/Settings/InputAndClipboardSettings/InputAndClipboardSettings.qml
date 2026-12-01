@@ -42,6 +42,7 @@ AppContainer {
 
     AppGroup {
         title: "Keyboard Layouts"
+        visible: !CompositorService.isNiri
         icon: "keyboard"
         showDividers: false
         // Each row draws its own divider, so the gap between rows matches the
