@@ -267,7 +267,11 @@ layout {
 // which may be more convenient to use.
 // See the binds section below for more spawn examples.
 
-// Start the Minflair bar and widgets.
+// Start the services used by the Minflair desktop.
+spawn-at-startup "awww-daemon"
+spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
+spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
+spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
 spawn-at-startup "qs" "--no-duplicate"
 
 // To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
@@ -365,6 +369,8 @@ binds {
     Mod+T hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
     Mod+A repeat=false hotkey-overlay-title="Open the Minflair Launcher" { spawn "qs" "ipc" "call" "widgets" "toggle" "launcher"; }
     Mod+D repeat=false hotkey-overlay-title="Open the Minflair Launcher" { spawn "qs" "ipc" "call" "widgets" "toggle" "launcher"; }
+    Ctrl+Alt+V repeat=false hotkey-overlay-title="Open Clipboard History" { spawn "qs" "ipc" "call" "widgets" "toggle" "clipboard"; }
+    Ctrl+Alt+W repeat=false hotkey-overlay-title="Open the Wallpaper Selector" { spawn "qs" "ipc" "call" "widgets" "toggle" "wallpaper"; }
     Super+Alt+L hotkey-overlay-title="Lock the Screen: swaylock" { spawn "swaylock"; }
 
     // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.

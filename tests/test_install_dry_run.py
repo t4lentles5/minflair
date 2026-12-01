@@ -74,6 +74,21 @@ class InstallerDryRunTests(unittest.TestCase):
         self.assertTrue(result.stdout.isascii())
         self.assertTrue(result.stderr.isascii())
 
+    def test_niri_only_install_keeps_shared_desktop_packages(self):
+        result = self.run_script("install.sh", "--include", "niri", "--exclude", "hyprland")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("would copy config/niri", result.stdout)
+        self.assertNotIn("would copy config/hypr ", result.stdout)
+
+        packages = next(
+            line.split()
+            for line in result.stdout.splitlines()
+            if line.startswith("[dry-run] sudo pacman")
+        )
+        for package in ("niri", "awww", "wl-clipboard", "cliphist", "polkit-gnome"):
+            self.assertIn(package, packages)
+        self.assertNotIn("hyprland", packages)
+
     def test_no_packages_skips_package_commands(self):
         result = self.run_script("install.sh", "--no-packages")
         self.assertEqual(result.returncode, 0, result.stderr)
