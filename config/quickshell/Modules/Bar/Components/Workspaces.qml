@@ -16,6 +16,7 @@ Item {
     property int dotSpacing: compact ? 5 : 6
     readonly property int dotHeight: compact ? 6 : 8
     readonly property int activePillWidth: compact ? 18 : 24
+    readonly property bool usesNumberedWorkspaces: CompositorService.isHyprland
     readonly property string outputName: QsWindow.window?.screen?.name ?? ""
     readonly property var workspaces: CompositorService.workspacesForOutput(outputName)
     readonly property var activeWsId: CompositorService.activeWorkspaceForOutput(outputName)
@@ -25,12 +26,20 @@ Item {
     readonly property int visibleWorkspaceCount: Math.min(SettingsService.numberOfWorkspaces, Math.max(Math.max(activeWsId, maxOccupiedWsId) + 1, 5))
 
     function handleWheel(wheel) {
-        if (activeWsId === null)
+        if (activeWsId === null || wheel.angleDelta.y === 0)
             return;
 
-        const targetId = activeWsId + (wheel.angleDelta.y > 0 ? -1 : 1);
-        if (targetId >= 1 && targetId <= 10)
-            CompositorService.focusWorkspace(targetId);
+        const direction = wheel.angleDelta.y > 0 ? -1 : 1;
+        if (usesNumberedWorkspaces) {
+            const targetId = activeWsId + direction;
+            if (targetId >= 1 && targetId <= 10)
+                CompositorService.focusWorkspace(targetId);
+        } else {
+            const activeIndex = workspaces.findIndex(workspace => workspace.id === activeWsId);
+            const target = workspaces[activeIndex + direction];
+            if (activeIndex >= 0 && target)
+                CompositorService.focusWorkspace(target.id);
+        }
     }
 
     implicitHeight: customHeight
@@ -75,15 +84,18 @@ Item {
         spacing: root.dotSpacing
 
         Repeater {
-            model: CompositorService.isHyprland ? SettingsService.numberOfWorkspaces : 0
+            model: root.usesNumberedWorkspaces ? SettingsService.numberOfWorkspaces : root.workspaces.length
 
             Item {
                 id: wsSlot
 
-                readonly property int wsId: index + 1
-                readonly property bool isVisibleSlot: wsId <= root.visibleWorkspaceCount
+                readonly property var workspace: root.usesNumberedWorkspaces
+                    ? root.workspaces.find(entry => entry.position === index + 1)
+                    : root.workspaces[index]
+                readonly property var wsId: root.usesNumberedWorkspaces ? index + 1 : workspace?.id
+                readonly property bool isVisibleSlot: !root.usesNumberedWorkspaces || wsId <= root.visibleWorkspaceCount
                 readonly property bool isActive: root.activeWsId === wsId
-                readonly property bool hasWindows: root.workspaces.some(workspace => workspace.position === wsId && workspace.hasWindows)
+                readonly property bool hasWindows: workspace?.hasWindows ?? false
                 readonly property bool isHovered: mouseAreaH.containsMouse
 
                 visible: opacity > 0.001

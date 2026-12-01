@@ -1,3 +1,4 @@
+import os
 import sys
 import tempfile
 import unittest
@@ -77,6 +78,7 @@ class CursorThemeNameTests(unittest.TestCase):
             self.assertNotIn("\n", apply_cursor.lua_string(value))
             self.assertNotIn("\r", apply_cursor.lua_string(value))
 
+    @mock.patch.dict(os.environ, {"NIRI_SOCKET": ""})
     def test_envs_lua_survives_a_hostile_theme_name(self):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
@@ -153,6 +155,7 @@ class FontGatingTests(unittest.TestCase):
         mocks["update_qt"].assert_not_called()
         mocks["update_quickshell"].assert_called_once_with(home, "Geist")
 
+    @mock.patch.dict(os.environ, {"NIRI_SOCKET": ""})
     def test_all_enabled_updates_every_target(self):
         home = Path("/tmp/home")
         with self._patch_updates() as mocks:
