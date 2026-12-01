@@ -175,7 +175,7 @@ PanelWindow {
     Item {
         id: innerContentHolder
 
-        parent: styleLoader.item ? styleLoader.item.contentSlot : root
+        parent: styleLoader.item ? styleLoader.item.contentSlot : root.contentItem
         anchors.fill: parent
         visible: styleLoader.item !== null
         // Forward keys to the focused item
@@ -186,6 +186,15 @@ PanelWindow {
                 root.isOpen = false;
 
         }
+    }
+
+    Component {
+        id: floatingComponent
+
+        FloatingOverlayStyle {
+            widget: root
+        }
+
     }
 
     Component {

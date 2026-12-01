@@ -31,10 +31,14 @@ PanelWindow {
         root.activeBarStyle = SettingsService.barStyle;
     }
 
-    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.layer: CompositorService.isNiri && needsFocus ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.keyboardFocus: needsFocus ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    focusable: needsFocus
+    WlrLayershell.keyboardFocus: {
+        if (!needsFocus)
+            return WlrKeyboardFocus.None;
+
+        return CompositorService.isHyprland ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive;
+    }
     color: "transparent"
     Component.onCompleted: {
         activeBarStyle = SettingsService.barStyle;
@@ -70,7 +74,7 @@ PanelWindow {
         id: slurpCheckProcess
 
         command: ["sh", "-c", "pidof slurp"]
-        onExited: {
+        onExited: (exitCode) => {
             if (exitCode !== 0) {
                 if (AppState.activeWidget !== "")
                     AppState.activeWidget = "";

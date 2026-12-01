@@ -12,11 +12,7 @@ Item {
     property bool enabled: true
     property bool exclusive: true
     property bool _isInternalActive: false
-    readonly property bool isBarOverlayHandled: AppState.isBarOverlayWidget(widgetId)
-    readonly property bool isIslandHandled: !DisplayProfileService.gameModeActive && SettingsService.barIslandMode && isBarOverlayHandled
-    readonly property bool isConvexHandled: !DisplayProfileService.gameModeActive && SettingsService.barConvexMode && isBarOverlayHandled
-    readonly property bool isGamingHandled: DisplayProfileService.gameModeActive && isBarOverlayHandled
-    readonly property bool shouldLoadWindow: enabled && !isIslandHandled && !isConvexHandled && !isGamingHandled
+    readonly property bool shouldLoadWindow: enabled && !AppState.isBarOverlayWidget(widgetId)
     readonly property bool _isActive: shouldLoadWindow && (exclusive ? AppState.isWidgetOpen(widgetId) : _isInternalActive)
     property bool _isClosing: false
     property bool _pendingOpen: false
@@ -80,6 +76,9 @@ Item {
         }
 
         function onOpenWidget(id) {
+            // Loading a heavy QML window while the island collapses makes
+            // the close animation stutter. Open it once the animation ends.
+
             if (root.widgetId === "" || id !== root.widgetId)
                 return ;
 
@@ -87,8 +86,6 @@ Item {
                 return ;
 
             if (AppState.islandClosing)
-                // Loading a heavy QML window while the island collapses makes
-                // the close animation stutter. Open it once the animation ends.
                 root._pendingOpen = true;
             else
                 root._isInternalActive = true;

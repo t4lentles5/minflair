@@ -123,10 +123,9 @@ PanelWindow {
         focusTimer.restart();
     }
 
-    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.layer: CompositorService.isNiri && needsFocus ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: needsFocus ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    focusable: needsFocus
     color: "transparent"
     visible: SettingsService.settingsLoaded
     onIsLauncherChanged: {
