@@ -1,5 +1,7 @@
 hyprland
 niri
+swayidle
+swaylock
 kitty
 openssh
 polkit-kde-agent

@@ -43,9 +43,7 @@ class InstallerDryRunTests(unittest.TestCase):
             self.assertIn("--dry-run", result.stdout)
 
     def test_install_dry_run_skips_disabled_components(self):
-        result = self.run_script(
-            "install.sh", "--exclude", "kitty,nvim,starship"
-        )
+        result = self.run_script("install.sh", "--exclude", "kitty,nvim,starship")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("would copy config/quickshell", result.stdout)
         self.assertNotIn("would copy config/kitty", result.stdout)
@@ -75,7 +73,9 @@ class InstallerDryRunTests(unittest.TestCase):
         self.assertTrue(result.stderr.isascii())
 
     def test_niri_only_install_keeps_shared_desktop_packages(self):
-        result = self.run_script("install.sh", "--include", "niri", "--exclude", "hyprland")
+        result = self.run_script(
+            "install.sh", "--include", "niri", "--exclude", "hyprland"
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("would copy config/niri", result.stdout)
         self.assertNotIn("would copy config/hypr ", result.stdout)
@@ -85,7 +85,15 @@ class InstallerDryRunTests(unittest.TestCase):
             for line in result.stdout.splitlines()
             if line.startswith("[dry-run] sudo pacman")
         )
-        for package in ("niri", "awww", "wl-clipboard", "cliphist", "polkit-gnome"):
+        for package in (
+            "niri",
+            "awww",
+            "wl-clipboard",
+            "cliphist",
+            "polkit-gnome",
+            "swayidle",
+            "swaylock",
+        ):
             self.assertIn(package, packages)
         self.assertNotIn("hyprland", packages)
 
@@ -103,9 +111,7 @@ class InstallerDryRunTests(unittest.TestCase):
         self.assertIn("would save AUR helper: paru", result.stdout)
         self.assertIn("would install paru if it is missing", result.stdout)
         self.assertIn("[dry-run] paru -S", result.stdout)
-        self.assertFalse(
-            (self.home / ".config" / "minflair" / "aur-helper").exists()
-        )
+        self.assertFalse((self.home / ".config" / "minflair" / "aur-helper").exists())
 
     def test_update_requires_an_existing_install(self):
         result = self.run_script("update.sh")
