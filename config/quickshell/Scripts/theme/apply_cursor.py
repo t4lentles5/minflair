@@ -3,6 +3,7 @@ import sys
 
 sys.dont_write_bytecode = True
 
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -56,6 +57,9 @@ def apply_cursor(theme_name, size, home=None, is_enabled=None):
     content = f"[Icon Theme]\nInherits={theme_name}\n"
     index_theme_path.write_text(content, encoding="utf-8")
 
+    if os.environ.get("NIRI_SOCKET") or not is_enabled("hyprland"):
+        return
+
     # 3. Update ~/.config/hypr/envs.lua for persistence across reboots
     envs_lua = home / ".config" / "hypr" / "envs.lua"
     if envs_lua.is_file():
@@ -68,22 +72,22 @@ def apply_cursor(theme_name, size, home=None, is_enabled=None):
             size_literal = lua_string(size)
             content = re.sub(
                 r'hl\.env\("XCURSOR_THEME", ".*?"\)',
-                lambda _: f"hl.env(\"XCURSOR_THEME\", {theme_literal})",
+                lambda _: f'hl.env("XCURSOR_THEME", {theme_literal})',
                 content,
             )
             content = re.sub(
                 r'hl\.env\("HYPRCURSOR_THEME", ".*?"\)',
-                lambda _: f"hl.env(\"HYPRCURSOR_THEME\", {theme_literal})",
+                lambda _: f'hl.env("HYPRCURSOR_THEME", {theme_literal})',
                 content,
             )
             content = re.sub(
                 r'hl\.env\("XCURSOR_SIZE", ".*?"\)',
-                lambda _: f"hl.env(\"XCURSOR_SIZE\", {size_literal})",
+                lambda _: f'hl.env("XCURSOR_SIZE", {size_literal})',
                 content,
             )
             content = re.sub(
                 r'hl\.env\("HYPRCURSOR_SIZE", ".*?"\)',
-                lambda _: f"hl.env(\"HYPRCURSOR_SIZE\", {size_literal})",
+                lambda _: f'hl.env("HYPRCURSOR_SIZE", {size_literal})',
                 content,
             )
             envs_lua.write_text(content, encoding="utf-8")

@@ -24,6 +24,9 @@ Item {
     }
 
     function applyNightLight(state) {
+        if (!CompositorService.isHyprland)
+            return ;
+
         if (state) {
             nightLightProc.command = ["hyprsunset", "-t", displayProfileService.nightLightTemperature.toString()];
             nightLightProc.running = false;
@@ -47,6 +50,9 @@ Item {
         gameModePwrProc.running = false;
         gameModePwrProc.running = true;
         displayProfileService.caffeineActive = enable;
+        if (!CompositorService.isHyprland)
+            return ;
+
         if (enable) {
             let evalLua = "hl.config({ animations = { enabled = false }, decoration = { rounding = 0, blur = { enabled = false }, shadow = { enabled = false } }, render = { direct_scanout = 1 }, misc = { vrr = 1 } })";
             hyprGameProc.command = ["hyprctl", "eval", evalLua];

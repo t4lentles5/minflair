@@ -278,29 +278,30 @@ def get_gpus() -> str:
 def get_displays() -> str:
     """Detects active display resolutions and refresh rates from Hyprland or DRM."""
     displays = []
-    # 1. Hyprland monitors
-    try:
-        mon_proc = subprocess.run(
-            ["hyprctl", "monitors", "-j"],
-            capture_output=True,
-            text=True,
-            errors="ignore",
-        )
-        if mon_proc.returncode == 0:
-            mons = json.loads(mon_proc.stdout)
-            for m in mons:
-                w = m.get("width", 0)
-                h = m.get("height", 0)
-                rr = int(m.get("refreshRate", 60))
-                model = m.get("model", "").strip()
-                name = m.get("name", "")
-                label = model if (model and model.lower() != "unknown") else name
-                if label:
-                    displays.append(f"{label} ({w}x{h} @ {rr}Hz)")
-                else:
-                    displays.append(f"{w}x{h} @ {rr}Hz")
-    except Exception:
-        pass
+    if not os.environ.get("NIRI_SOCKET"):
+        # 1. Hyprland monitors
+        try:
+            mon_proc = subprocess.run(
+                ["hyprctl", "monitors", "-j"],
+                capture_output=True,
+                text=True,
+                errors="ignore",
+            )
+            if mon_proc.returncode == 0:
+                mons = json.loads(mon_proc.stdout)
+                for m in mons:
+                    w = m.get("width", 0)
+                    h = m.get("height", 0)
+                    rr = int(m.get("refreshRate", 60))
+                    model = m.get("model", "").strip()
+                    name = m.get("name", "")
+                    label = model if (model and model.lower() != "unknown") else name
+                    if label:
+                        displays.append(f"{label} ({w}x{h} @ {rr}Hz)")
+                    else:
+                        displays.append(f"{w}x{h} @ {rr}Hz")
+        except Exception:
+            pass
 
     if displays:
         return ", ".join(displays)

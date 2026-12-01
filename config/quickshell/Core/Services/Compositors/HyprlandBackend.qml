@@ -1,0 +1,60 @@
+import QtQuick
+import Quickshell.Hyprland
+
+Item {
+    signal rawEvent(var event)
+
+    readonly property bool focusedWorkspaceHasFullscreen: !!Hyprland.focusedWorkspace?.hasFullscreen
+    readonly property var workspaces: {
+        const byId = new Map();
+        for (const workspace of Hyprland.workspaces.values) {
+            if (workspace && workspace.id > 0) {
+                byId.set(workspace.id, {
+                    id: workspace.id,
+                    position: workspace.id,
+                    hasWindows: (workspace.toplevels?.values.length ?? 0) > 0
+                });
+            }
+        }
+        for (const window of Hyprland.toplevels.values) {
+            const id = window?.workspace?.id;
+            if (id > 0)
+                byId.set(id, { id: id, position: id, hasWindows: true });
+        }
+        return Array.from(byId.values());
+    }
+
+    // The existing Hyprland bar displays global workspace numbers on every output.
+    function workspacesForOutput(output) {
+        return workspaces;
+    }
+
+    function activeWorkspaceForOutput(output) {
+        return Hyprland.focusedWorkspace?.id ?? 1;
+    }
+
+    function focusWorkspace(id) {
+        Hyprland.dispatch("hl.dsp.focus({workspace=" + id + "})");
+    }
+
+    function launchShell(command) {
+        const request = Hyprland.usingLua ? "hl.dsp.exec_cmd(" + JSON.stringify(command) + ")" : "exec " + command;
+        Hyprland.dispatch(request);
+    }
+
+    Connections {
+        target: Hyprland
+
+        function onRawEvent(event) {
+            rawEvent(event);
+            if (["openwindow", "closewindow", "movewindowv2", "createworkspacev2", "destroyworkspacev2"].includes(event.name))
+                refreshDebounce.restart();
+        }
+    }
+
+    Timer {
+        id: refreshDebounce
+        interval: 100
+        onTriggered: Hyprland.refreshWorkspaces()
+    }
+}

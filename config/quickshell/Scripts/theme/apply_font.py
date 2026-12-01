@@ -5,6 +5,7 @@ sys.dont_write_bytecode = True
 
 import configparser
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -39,9 +40,7 @@ def update_gtk(home: Path, full_font: str) -> None:
                 new_lines.append(f"gtk-font-name={full_font}\n")
             ini_path.write_text("".join(new_lines), encoding="utf-8")
         except Exception as exc:
-            print(
-                f"Warning: Failed to update {ini_path}: {exc}", file=sys.stderr
-            )
+            print(f"Warning: Failed to update {ini_path}: {exc}", file=sys.stderr)
 
 
 def update_qt(home: Path, font_name: str, font_size: str) -> None:
@@ -62,9 +61,7 @@ def update_qt(home: Path, font_name: str, font_size: str) -> None:
             with open(qtct_conf, "w", encoding="utf-8") as configfile:
                 config.write(configfile)
         except Exception as exc:
-            print(
-                f"Warning: Failed to update {qtct_conf}: {exc}", file=sys.stderr
-            )
+            print(f"Warning: Failed to update {qtct_conf}: {exc}", file=sys.stderr)
 
 
 def update_hyprland(font_name: str, font_size: str) -> None:
@@ -135,7 +132,9 @@ def update_kitty_font(home: Path, font_family: str) -> None:
         kitty_conf.write_text(new_content, encoding="utf-8")
         subprocess.run(["killall", "-USR1", "kitty"], stderr=subprocess.DEVNULL)
     except Exception as exc:
-        print(f"Warning: Failed to update the Kitty font family: {exc}", file=sys.stderr)
+        print(
+            f"Warning: Failed to update the Kitty font family: {exc}", file=sys.stderr
+        )
 
 
 def update_sddm(font_name: str) -> None:
@@ -196,7 +195,7 @@ def apply_font(font_name, font_size, home=None, is_enabled=None):
             update_gtk(home, f"{font_name} {font_size}")
         if is_enabled("qt"):
             update_qt(home, font_name, font_size)
-        if is_enabled("hyprland"):
+        if not os.environ.get("NIRI_SOCKET") and is_enabled("hyprland"):
             update_hyprland(font_name, font_size)
         if is_enabled("kitty"):
             update_kitty(home, font_size)

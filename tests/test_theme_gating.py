@@ -45,17 +45,13 @@ class ThemeGatingTests(unittest.TestCase):
             "nvim": recorder(calls, "nvim"),
         }
         with mock.patch.object(apply_theme, "APPLIERS", appliers):
-            apply_theme.apply_appliers(
-                Path("/tmp"), {}, is_enabled=lambda _cid: False
-            )
+            apply_theme.apply_appliers(Path("/tmp"), {}, is_enabled=lambda _cid: False)
         self.assertEqual(calls, [])
 
     def test_appliers_are_mapped_in_the_manifest(self):
         manifest = components.load_manifest(MANIFEST)
         mapped = {
-            applier
-            for component in manifest.values()
-            for applier in component.theme
+            applier for component in manifest.values() for applier in component.theme
         }
         self.assertTrue(set(apply_theme.APPLIERS).issubset(mapped))
 
@@ -109,7 +105,7 @@ class CursorThemeNameTests(unittest.TestCase):
                 self.assertTrue(line.endswith(")"), line)
                 unescaped = line.replace('\\"', "").replace("\\\\", "")
                 self.assertEqual(unescaped.count('"') % 2, 0, line)
-            self.assertIn(r'Bad\"Name\\With', content)
+            self.assertIn(r"Bad\"Name\\With", content)
 
 
 class FontGatingTests(unittest.TestCase):
@@ -267,19 +263,38 @@ class CursorGatingTests(unittest.TestCase):
             self.assertFalse((home / ".icons").exists())
 
     def test_enabled_cursor_updates_settings(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            home = Path(tmp)
-            with mock.patch.object(apply_cursor.subprocess, "run") as run:
-                apply_cursor.apply_cursor(
-                    "Bibata",
-                    "24",
-                    home=home,
-                    is_enabled=lambda cid: cid == "cursor",
-                )
-            self.assertTrue(
-                (home / ".icons" / "default" / "index.theme").is_file()
-            )
-            self.assertGreaterEqual(run.call_count, 3)
+        for niri_socket, hyprland_enabled, expect_hyprctl in (
+            ("", True, True),
+            ("", False, False),
+            ("/run/niri.sock", True, False),
+        ):
+            with self.subTest(
+                niri_socket=niri_socket, hyprland_enabled=hyprland_enabled
+            ):
+                with tempfile.TemporaryDirectory() as tmp:
+                    home = Path(tmp)
+                    with (
+                        mock.patch.dict(
+                            apply_cursor.os.environ, {"NIRI_SOCKET": niri_socket}
+                        ),
+                        mock.patch.object(apply_cursor.subprocess, "run") as run,
+                    ):
+                        apply_cursor.apply_cursor(
+                            "Bibata",
+                            "24",
+                            home=home,
+                            is_enabled=lambda cid: cid == "cursor"
+                            or (cid == "hyprland" and hyprland_enabled),
+                        )
+                    self.assertTrue(
+                        (home / ".icons" / "default" / "index.theme").is_file()
+                    )
+                    commands = [call.args[0][0] for call in run.call_args_list]
+                    self.assertEqual(
+                        commands,
+                        ["gsettings", "gsettings"]
+                        + (["hyprctl"] if expect_hyprctl else []),
+                    )
 
 
 class SddmCacheGatingTests(unittest.TestCase):

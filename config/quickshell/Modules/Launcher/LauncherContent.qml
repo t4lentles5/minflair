@@ -3,7 +3,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Widgets
 import qs.Core
@@ -242,17 +241,6 @@ Item {
         return "'" + String(text).replace(/'/g, "'\\''") + "'";
     }
 
-    // Launch through the compositor, exactly like the Hyprland keybinds do.
-    // A child started by the shell itself can die together with the closing
-    // window, which is why terminal apps never showed up before.
-    function launchShell(command) {
-        if (!command)
-            return ;
-
-        let request = Hyprland.usingLua ? "hl.dsp.exec_cmd(" + JSON.stringify(command) + ")" : "exec " + command;
-        Hyprland.dispatch(request);
-    }
-
     function launchApp(exec, terminal) {
         if (!exec)
             return ;
@@ -262,7 +250,7 @@ Item {
             command = "kitty -e " + command;
 
         closeLauncher();
-        launchShell(command);
+        CompositorService.launchShell(command);
     }
 
     function copyToClipboard(text) {
@@ -291,7 +279,7 @@ Item {
         let quoted = shellQuote(url);
         let exec = browserExec();
         if (!exec) {
-            launchShell("xdg-open " + quoted);
+            CompositorService.launchShell("xdg-open " + quoted);
             return ;
         }
         let command = exec;
@@ -301,7 +289,7 @@ Item {
             command = command + " " + quoted;
         // Drop any other field code the desktop entry may carry (%f, %i...).
         command = command.replace(/%[a-zA-Z]/g, "").trim();
-        launchShell(command);
+        CompositorService.launchShell(command);
     }
 
     function activateResult(index) {
@@ -320,7 +308,7 @@ Item {
             openUrl(item.url);
         } else if (item.type === "run") {
             closeLauncher();
-            launchShell("kitty --hold -e sh -c " + shellQuote(item.command));
+            CompositorService.launchShell("kitty --hold -e sh -c " + shellQuote(item.command));
         } else {
             launchApp(item.exec, item.terminal);
         }

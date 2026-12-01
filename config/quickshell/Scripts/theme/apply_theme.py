@@ -47,6 +47,8 @@ def apply_appliers(home, colors, is_enabled=None):
     if is_enabled is None:
         is_enabled = components.enabled
     for component_id, apply in APPLIERS.items():
+        if component_id == "hyprland" and os.environ.get("NIRI_SOCKET"):
+            continue
         if is_enabled(component_id):
             apply(home, colors)
 

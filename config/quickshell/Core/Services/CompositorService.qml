@@ -1,0 +1,43 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+
+Item {
+    readonly property bool isNiri: !!Quickshell.env("NIRI_SOCKET")
+    readonly property bool isHyprland: !isNiri && !!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
+    readonly property var backend: backendLoader.item
+    readonly property bool focusedWorkspaceHasFullscreen: !!backend?.focusedWorkspaceHasFullscreen
+    signal hyprlandEvent(var event)
+
+    function workspacesForOutput(output) {
+        return backend?.workspacesForOutput(output) ?? [];
+    }
+
+    function activeWorkspaceForOutput(output) {
+        return backend?.activeWorkspaceForOutput(output) ?? null;
+    }
+
+    function focusWorkspace(id) {
+        backend?.focusWorkspace(id);
+    }
+
+    function launchShell(command) {
+        if (command)
+            backend?.launchShell(command);
+    }
+
+    Loader {
+        id: backendLoader
+        active: isHyprland || isNiri
+        source: isNiri ? "Compositors/NiriBackend.qml" : "Compositors/HyprlandBackend.qml"
+    }
+
+    Connections {
+        target: isHyprland ? backend : null
+
+        function onRawEvent(event) {
+            hyprlandEvent(event);
+        }
+    }
+}
