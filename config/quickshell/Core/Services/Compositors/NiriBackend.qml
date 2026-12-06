@@ -1,12 +1,23 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 
 Item {
     id: root
 
-    readonly property bool focusedWorkspaceHasFullscreen: false
+    readonly property var activeToplevel: ToplevelManager.activeToplevel
+    readonly property bool focusedWorkspaceHasFullscreen: !!activeToplevel?.activated && !!activeToplevel?.fullscreen
     property var workspaces: []
+
+    function fullscreenOnOutput(output) {
+        if (!focusedWorkspaceHasFullscreen)
+            return false;
+        const screens = activeToplevel.screens;
+        return screens.length > 0
+            ? screens.some(screen => screen.name === output)
+            : workspaces.find(workspace => workspace.is_focused)?.output === output;
+    }
 
     function workspacesForOutput(output) {
         const outputName = output || workspaces.find(workspace => workspace.is_focused)?.output;
@@ -80,6 +91,7 @@ Item {
         }
 
         onExited: {
+            // Niri sends a fresh WorkspacesChanged snapshot on every connection.
             root.workspaces = [];
             reconnect.restart();
         }

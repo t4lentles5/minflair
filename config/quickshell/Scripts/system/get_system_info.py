@@ -357,7 +357,19 @@ def get_system_specs():
     data["shell"] = Path(shell_env).name if shell_env else "zsh"
 
     # Window Manager / Compositor
-    data["wm"] = "Hyprland (Wayland)"
+    if os.environ.get("NIRI_SOCKET"):
+        data["wm"] = "Niri (Wayland)"
+    elif os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        data["wm"] = "Hyprland (Wayland)"
+    else:
+        desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").strip()
+        session_type = os.environ.get("XDG_SESSION_TYPE", "").lower()
+        if desktop.lower() in ("niri", "hyprland"):
+            data["wm"] = f"{desktop.capitalize()} (Wayland)"
+        elif desktop and session_type in ("wayland", "x11"):
+            data["wm"] = f"{desktop} ({'Wayland' if session_type == 'wayland' else 'X11'})"
+        else:
+            data["wm"] = desktop or "Unknown"
 
     # Installed Packages Count
     n_pacman = 0

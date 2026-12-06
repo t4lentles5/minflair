@@ -23,7 +23,9 @@ PanelWindow {
     property int barHeight: BarStyleConfig.barHeight("convex")
     property real animatedBarHeight: barHeight
     property int bezelSize: Constants.sizeXs
-    property bool hasFullscreen: CompositorService.focusedWorkspaceHasFullscreen && HyprlandService.isTrueFullscreen
+    property bool hasFullscreen: CompositorService.isNiri
+        ? CompositorService.fullscreenOnOutput(screen?.name)
+        : CompositorService.focusedWorkspaceHasFullscreen && HyprlandService.isTrueFullscreen
     property real fsTransitionProg: hasFullscreen ? 0 : 1
     readonly property bool needsFocus: root.isConvexMode && AppState.isFocusWidgetOpen && convexPanels.hasAnyDrawerOpen
 

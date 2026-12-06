@@ -40,6 +40,15 @@ AppContainer {
         return map;
     }
 
+    Loader {
+        active: CompositorService.isNiri
+        visible: active
+        Layout.fillWidth: true
+        sourceComponent: NiriSettings {
+            section: "keyboard"
+        }
+    }
+
     AppGroup {
         title: "Keyboard Layouts"
         visible: !CompositorService.isNiri

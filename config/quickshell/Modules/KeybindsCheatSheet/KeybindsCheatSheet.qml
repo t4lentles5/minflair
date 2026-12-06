@@ -13,6 +13,7 @@ AppWindow {
     id: root
 
     property var keybindData: []
+    property string keybindError: ""
     property string searchText: ""
     property string selectedCategory: "All"
     readonly property alias searchField: keybindsHeader.searchField
@@ -148,6 +149,7 @@ AppWindow {
 
     function loadKeybinds() {
         keybindData = [];
+        keybindError = "";
         keybindProcess.running = true;
     }
 
@@ -288,18 +290,28 @@ AppWindow {
 
         command: ["python3", Quickshell.shellDir + "/Modules/KeybindsCheatSheet/scripts/" + (CompositorService.isNiri ? "parse_niri_keybinds.py" : "parse_keybinds.py")]
         onExited: function(exitCode) {
-            if (exitCode === 0) {
-                try {
-                    let rawData = JSON.parse(keybindOutput.text);
-                    root.keybindData = processKeybindData(rawData);
-                } catch (e) {
-                    console.error("Error parsing keybinds: " + e);
-                }
+            if (exitCode !== 0) {
+                root.keybindError = "Could not load keyboard shortcuts.";
+                console.error(keybindStderr.text.trim() || root.keybindError);
+                return;
+            }
+            try {
+                const rawData = JSON.parse(keybindOutput.text);
+                root.keybindData = root.processKeybindData(rawData);
+                if (!root.categories.includes(root.selectedCategory))
+                    root.selectCategory("All");
+            } catch (error) {
+                root.keybindError = "Could not read keyboard shortcuts.";
+                console.error(root.keybindError + " " + error);
             }
         }
 
         stdout: StdioCollector {
             id: keybindOutput
+        }
+
+        stderr: StdioCollector {
+            id: keybindStderr
         }
 
     }
@@ -327,6 +339,14 @@ AppWindow {
                 id: keybindsHeader
 
                 keybindsRoot: root
+            }
+
+            ThemedText {
+                Layout.fillWidth: true
+                Layout.margins: Constants.sizeLg
+                text: root.keybindError
+                visible: text !== ""
+                wrapMode: Text.Wrap
             }
 
             Item {

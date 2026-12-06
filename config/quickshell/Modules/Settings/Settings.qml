@@ -22,7 +22,7 @@ AppWindow {
 
     property var pageComponents: [personalizationComp, barSettingsComp, effectsComp, windowComp, integrationsComp, mouseComp, inputAndClipboardComp, systemInfoComp, wallpaperComp]
     property int activeTab: 0
-    readonly property var navOrder: CompositorService.isNiri ? [0, 8, 1, 2, 6, 4, 7] : [0, 8, 1, 2, 3, 5, 6, 4, 7]
+    readonly property var navOrder: CompositorService.isNiri ? [0, 8, 1, 2, 3, 6, 4, 7] : [0, 8, 1, 2, 3, 5, 6, 4, 7]
     readonly property var tabMetadata: ({
         "0": {
             "title": "Appearance",
@@ -36,12 +36,12 @@ AppWindow {
         },
         "2": {
             "title": "Visual Effects",
-            "subtitle": "Blur, opacity, window animations, and shadow effects",
+            "subtitle": CompositorService.isNiri ? "Window animations, opacity, and shadows" : "Blur, opacity, window animations, and shadow effects",
             "category": "DESKTOP"
         },
         "3": {
             "title": "Windows & Display",
-            "subtitle": "Window rules, borders, gaps, and monitor arrangements",
+            "subtitle": CompositorService.isNiri ? "Window borders, gaps, and monitor settings" : "Window rules, borders, gaps, and monitor arrangements",
             "category": "DESKTOP"
         },
         "4": {
@@ -55,8 +55,8 @@ AppWindow {
             "category": "INPUT & HARDWARE"
         },
         "6": {
-            "title": CompositorService.isNiri ? "Clipboard" : "Keyboard & Clipboard",
-            "subtitle": CompositorService.isNiri ? "Clipboard history" : "Keyboard layouts, repeat delay, and clipboard history",
+            "title": "Keyboard & Clipboard",
+            "subtitle": "Keyboard layouts, repeat delay, and clipboard history",
             "category": "INPUT & HARDWARE"
         },
         "7": {
@@ -189,6 +189,28 @@ AppWindow {
     Component {
         id: effectsComp
 
+        Loader {
+            anchors.fill: parent
+            sourceComponent: CompositorService.isNiri ? niriEffectsComp : hyprEffectsComp
+        }
+
+    }
+
+    Component {
+        id: niriEffectsComp
+
+        AppContainer {
+            NiriSettings {
+                section: "effects"
+            }
+
+        }
+
+    }
+
+    Component {
+        id: hyprEffectsComp
+
         EffectsSettings {
             anchors.fill: parent
         }
@@ -197,6 +219,28 @@ AppWindow {
 
     Component {
         id: windowComp
+
+        Loader {
+            anchors.fill: parent
+            sourceComponent: CompositorService.isNiri ? niriWindowsComp : hyprWindowsComp
+        }
+
+    }
+
+    Component {
+        id: niriWindowsComp
+
+        AppContainer {
+            NiriSettings {
+                section: "windows"
+            }
+
+        }
+
+    }
+
+    Component {
+        id: hyprWindowsComp
 
         WindowSettings {
             anchors.fill: parent

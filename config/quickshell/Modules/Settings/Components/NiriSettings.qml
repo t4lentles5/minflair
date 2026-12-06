@@ -1,0 +1,288 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import qs.Core
+import qs.Core.Components
+
+ColumnLayout {
+    id: root
+
+    required property string section
+    property var values: null
+    property string error: ""
+    property string selectedOutput: ""
+    readonly property var outputs: values?.outputs ?? []
+    readonly property var currentOutput: outputs.find(output => output.name === selectedOutput)
+    readonly property var modes: (currentOutput?.modes ?? []).map(mode =>
+        mode.width + "x" + mode.height + "@" + (mode.refresh_rate / 1000).toFixed(3))
+    readonly property bool ready: values !== null && !operation.running
+    readonly property bool editableOutput: !!currentOutput?.logical && !currentOutput?.customRule
+
+    Layout.fillWidth: true
+    spacing: Constants.sizeLg
+    Component.onCompleted: run()
+
+    function run(change) {
+        if (operation.running)
+            return;
+        error = "";
+        let command = ["python3", Quickshell.shellDir + "/Scripts/system/niri_settings.py"];
+        if (change)
+            command.push(JSON.stringify(change));
+        operation.command = command;
+        operation.running = true;
+    }
+
+    function apply(key, value, output) {
+        run({key: key, value: value, output: output});
+    }
+
+    Process {
+        id: operation
+
+        stdout: StdioCollector {
+            id: response
+        }
+
+        onExited: code => {
+            try {
+                if (code !== 0)
+                    throw new Error("Could not run the Niri settings helper.");
+                const result = JSON.parse(response.text);
+                if (result.error)
+                    throw new Error(result.error);
+                root.values = result;
+                if (!root.currentOutput)
+                    root.selectedOutput = root.outputs[0]?.name ?? "";
+                if (operation.command.length > 2 && root.section === "windows")
+                    refreshDisplays.restart();
+            } catch (failure) {
+                root.error = failure.message;
+            }
+        }
+    }
+
+    Timer {
+        id: refreshDisplays
+
+        interval: 500
+        onTriggered: root.run()
+    }
+
+    ThemedText {
+        Layout.fillWidth: true
+        visible: root.error !== "" || root.values === null
+        text: root.error || "Reading Niri settings…"
+        wrapMode: Text.Wrap
+        textFormat: Text.PlainText
+    }
+
+    ThemedButton {
+        visible: root.values === null && root.error !== ""
+        text: "Retry"
+        onClicked: root.run()
+    }
+
+    AppGroup {
+        title: "Displays"
+        icon: "monitor"
+        visible: root.section === "windows" && root.values !== null
+        enabled: root.ready
+
+        ThemedSelect {
+            label: "Display"
+            model: root.outputs.map(output => output.name)
+            currentIndex: model.indexOf(root.selectedOutput)
+            fallbackText: "No displays"
+            onActivated: index => root.selectedOutput = model[index]
+        }
+
+        ThemedText {
+            Layout.fillWidth: true
+            visible: text !== ""
+            text: root.values?.displayError || (root.currentOutput?.customRule
+                ? "This display is managed by an output rule in your Niri configuration."
+                : root.currentOutput && !root.currentOutput.logical ? "This display is disabled." : "")
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+        }
+
+        ThemedSelect {
+            label: "Resolution and refresh rate"
+            model: root.modes
+            comboWidth: 220
+            currentIndex: root.currentOutput?.current_mode ?? -1
+            enabled: root.editableOutput
+            onActivated: index => root.apply("mode", model[index], root.selectedOutput)
+        }
+
+        SettingSpinBox {
+            label: "Scale"
+            from: 0.5
+            to: 10
+            stepSize: 0.25
+            decimals: 2
+            value: root.currentOutput?.logical?.scale ?? 1
+            enabled: root.editableOutput
+            onMoved: value => root.apply("scale", value, root.selectedOutput)
+        }
+
+        RowLayout {
+            enabled: root.editableOutput
+            spacing: Constants.sizeSm
+
+            ThemedTextField {
+                id: positionX
+
+                label: "X position"
+                text: String(root.currentOutput?.logical?.x ?? 0)
+                showSubmitHint: false
+            }
+
+            ThemedTextField {
+                id: positionY
+
+                label: "Y position"
+                text: String(root.currentOutput?.logical?.y ?? 0)
+                showSubmitHint: false
+            }
+
+            ThemedButton {
+                text: "Apply position"
+                disabled: !/^-?\d+$/.test(positionX.text) || !/^-?\d+$/.test(positionY.text)
+                onClicked: root.apply("position", [Number(positionX.text), Number(positionY.text)], root.selectedOutput)
+            }
+        }
+
+        ThemedButton {
+            text: "Refresh displays"
+            onClicked: root.run()
+        }
+    }
+
+    AppGroup {
+        title: "Window layout"
+        icon: "window"
+        visible: root.section === "windows" && root.values !== null
+        enabled: root.ready
+
+        SettingSpinBox {
+            label: "Window gap"
+            to: 100
+            suffix: " px"
+            value: root.values?.gaps ?? 16
+            onMoved: value => root.apply("gaps", value)
+        }
+
+        SettingSpinBox {
+            label: "Corner radius"
+            to: 100
+            suffix: " px"
+            value: root.values?.rounding ?? 0
+            onMoved: value => root.apply("rounding", value)
+        }
+
+        ThemedSelect {
+            label: "Window borders"
+            model: ["Off", "On"]
+            currentIndex: root.values?.borderEnabled ? 1 : 0
+            onActivated: index => root.apply("borderEnabled", index === 1)
+        }
+
+        SettingSpinBox {
+            label: "Border width"
+            to: 20
+            suffix: " px"
+            value: root.values?.border ?? 4
+            enabled: !!root.values?.borderEnabled
+            onMoved: value => root.apply("border", value)
+        }
+    }
+
+    AppGroup {
+        title: "Window effects"
+        icon: "sparkles"
+        visible: root.section === "effects" && root.values !== null
+        enabled: root.ready
+
+        ThemedSelect {
+            label: "Animations"
+            model: ["Off", "On"]
+            currentIndex: root.values?.animations ? 1 : 0
+            onActivated: index => root.apply("animations", index === 1)
+        }
+
+        SettingSpinBox {
+            label: "Animation duration"
+            description: "Values below 1 speed up animations"
+            from: 0.1
+            to: 10
+            stepSize: 0.1
+            decimals: 1
+            suffix: "×"
+            value: root.values?.slowdown ?? 1
+            enabled: !!root.values?.animations
+            onMoved: value => root.apply("slowdown", value)
+        }
+
+        SettingSpinBox {
+            label: "Window opacity"
+            from: 20
+            to: 100
+            suffix: "%"
+            value: (root.values?.opacity ?? 1) * 100
+            onMoved: value => root.apply("opacity", value / 100)
+        }
+
+        ThemedSelect {
+            label: "Window shadows"
+            model: ["Off", "On"]
+            currentIndex: root.values?.shadow ? 1 : 0
+            onActivated: index => root.apply("shadow", index === 1)
+        }
+    }
+
+    AppGroup {
+        title: "Keyboard"
+        icon: "keyboard"
+        visible: root.section === "keyboard" && root.values !== null
+        enabled: root.ready
+
+        ThemedTextField {
+            label: "XKB layouts"
+            placeholderText: "System default · e.g. us,latam"
+            enabled: !root.values?.customKeymap
+            text: root.values?.layouts ?? ""
+            onEditingFinished: {
+                const layouts = text.replace(/\s+/g, "");
+                if (layouts && layouts !== root.values?.layouts)
+                    root.apply("layouts", layouts);
+            }
+        }
+
+        ThemedText {
+            Layout.fillWidth: true
+            visible: !!root.values?.customKeymap
+            text: "Your Niri configuration uses an XKB keymap file."
+            wrapMode: Text.Wrap
+        }
+
+        SettingSpinBox {
+            label: "Repeat delay"
+            to: 2000
+            stepSize: 25
+            suffix: " ms"
+            value: root.values?.repeatDelay ?? 600
+            onMoved: value => root.apply("repeatDelay", value)
+        }
+
+        SettingSpinBox {
+            label: "Repeat rate"
+            to: 100
+            suffix: " / s"
+            value: root.values?.repeatRate ?? 25
+            onMoved: value => root.apply("repeatRate", value)
+        }
+    }
+}

@@ -18,6 +18,10 @@ Item {
         return backend?.activeWorkspaceForOutput(output) ?? null;
     }
 
+    function fullscreenOnOutput(output) {
+        return isNiri && (output ? !!backend?.fullscreenOnOutput(output) : focusedWorkspaceHasFullscreen);
+    }
+
     function focusWorkspace(id) {
         backend?.focusWorkspace(id);
     }

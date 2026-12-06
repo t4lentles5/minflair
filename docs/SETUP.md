@@ -105,6 +105,21 @@ Niri uses columns and tabs for grouping. Hyprland's split toggle,
 pseudotiling, pinning, group locking and minimize scratchpad have no
 direct equivalent in this configuration.
 
+### Niri settings in Quickshell
+
+- **Windows & Display** reads connected displays from Niri. It can save
+  resolution, refresh rate, scale, and position for displays without a
+  custom `output` rule. It also controls gaps, corner radius, and borders.
+- **Visual Effects** controls animations, opacity, and shadows. Blur stays
+  compositor-specific. Niri 26.04 reports windowed fullscreen through the
+  same Wayland flag as fullscreen, so the Convex bar treats both as fullscreen.
+- **Keyboard & Clipboard** supports XKB layout codes such as `us,latam`,
+  repeat delay, and repeat rate. A custom XKB keymap file still takes precedence.
+
+On the first save, Minflair adds an include for `minflair-settings.kdl`
+beside the active Niri configuration. It validates changes before saving.
+Place any window rules that should take precedence after that include.
+
 ## 7. Battery charge limit (laptops)
 
 The Control Center includes an 80% charge limit toggle to prolong battery
