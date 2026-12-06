@@ -120,6 +120,20 @@ On the first save, Minflair adds an include for `minflair-settings.kdl`
 beside the active Niri configuration. It validates changes before saving.
 Place any window rules that should take precedence after that include.
 
+### Capture and recording in Niri
+
+Open the capture menu with `Mod+Shift+S`. The delayed options wait three
+seconds before taking the screenshot or opening Niri's area selector.
+Extract Text copies OCR output in English and Spanish to the clipboard.
+
+**Record Full** opens the system capture portal when GPU Screen Recorder
+and the GNOME portal are installed. On existing installations without
+these packages, it records the focused monitor with `wf-recorder`.
+**Record Area** lets you draw a region within a monitor
+using `slurp`. Stop either recording from the capture menu or the recording
+indicator in the bar. Recordings with desktop audio are saved as MKV in
+`$XDG_VIDEOS_DIR/Recordings` or `~/Videos/Recordings`.
+
 ## 7. Battery charge limit (laptops)
 
 The Control Center includes an 80% charge limit toggle to prolong battery

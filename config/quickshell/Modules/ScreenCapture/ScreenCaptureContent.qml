@@ -45,14 +45,9 @@ Item {
             "shotMode": "ocr",
             "actionType": "shot"
         }];
-        if (CompositorService.isNiri)
-            return items.filter((item) => {
-            return ["full", "area", "window"].includes(item.shotMode);
-        });
-
-        if (RecorderService.running) {
+        if (RecorderService.running || RecorderService.pending) {
             items.push({
-                "label": "Stop Record",
+                "label": RecorderService.niriState === "stopping" ? "Finishing" : (RecorderService.running ? "Stop Record" : "Cancel Record"),
                 "icon": "player-stop",
                 "shotMode": "stop_record",
                 "actionType": "record"

@@ -1,5 +1,7 @@
 hyprland
 niri
+xdg-desktop-portal-gnome
+gpu-screen-recorder
 swayidle
 swaylock
 kitty

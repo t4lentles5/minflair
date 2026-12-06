@@ -7,6 +7,9 @@ Singleton {
     id: root
 
     property bool running: false
+    property string niriState: "idle"
+    readonly property bool pending: CompositorService.isNiri && (niriState === "starting" || niriState === "stopping")
+    readonly property var niriCommand: ["python3", Quickshell.shellDir + "/Modules/ScreenCapture/scripts/record_niri.py"]
     property int durationInSeconds: 0
 
     function formattedTime() {
@@ -19,9 +22,33 @@ Singleton {
         if (args === undefined)
             args = [];
 
-        let cmd = [Quickshell.shellDir + "/Modules/ScreenCapture/scripts/record.sh"].concat(args);
-        Quickshell.execDetached(cmd);
+        if (CompositorService.isNiri) {
+            if (niriState === "stopping")
+                return ;
+
+            if (niriState !== "idle") {
+                Quickshell.execDetached(niriCommand.concat("stop"));
+                niriState = "stopping";
+            } else {
+                let cmd = niriCommand.concat(args.includes("-r") ? "area" : "full");
+                if (args.includes("-s"))
+                    cmd.push("--audio");
+
+                Quickshell.execDetached(cmd);
+                niriState = "starting";
+            }
+        } else {
+            let cmd = [Quickshell.shellDir + "/Modules/ScreenCapture/scripts/record.sh"].concat(args);
+            Quickshell.execDetached(cmd);
+        }
         checkDelay.restart();
+    }
+
+    function checkRecording() {
+        const checker = CompositorService.isNiri ? niriCheck : checkProc;
+        if (!checker.running)
+            checker.running = true;
+
     }
 
     onRunningChanged: {
@@ -45,15 +72,11 @@ Singleton {
     Timer {
         id: checkTimer
 
-        interval: root.running ? 1000 : 5000
+        interval: root.running || root.pending ? 1000 : 5000
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: {
-            if (!checkProc.running)
-                checkProc.running = true;
-
-        }
+        onTriggered: root.checkRecording()
     }
 
     Timer {
@@ -61,11 +84,7 @@ Singleton {
 
         interval: 300
         repeat: false
-        onTriggered: {
-            if (!checkProc.running)
-                checkProc.running = true;
-
-        }
+        onTriggered: root.checkRecording()
     }
 
     Process {
@@ -75,6 +94,24 @@ Singleton {
         onExited: (code) => {
             root.running = (code === 0);
         }
+    }
+
+    Process {
+        id: niriCheck
+
+        command: root.niriCommand.concat("status")
+        onExited: (code) => {
+            const state = code === 0 ? niriStatus.text.trim() : "idle";
+            root.niriState = state || "idle";
+            if (state !== "stopping")
+                root.running = state === "recording";
+
+        }
+
+        stdout: StdioCollector {
+            id: niriStatus
+        }
+
     }
 
 }
