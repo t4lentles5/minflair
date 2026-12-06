@@ -313,6 +313,13 @@ animations {
 // Find more information on the wiki:
 // https://niri-wm.github.io/niri/Configuration:-Window-Rules
 
+window-rule {
+    match app-id="^kitty-floating$"
+    open-floating true
+    default-column-width { fixed 1000; }
+    default-window-height { fixed 600; }
+}
+
 // Work around WezTerm's initial configure bug
 // by setting an empty default-column-width.
 window-rule {
@@ -368,13 +375,32 @@ binds {
 
     // Suggested binds for running programs: terminal, app launcher, screen locker.
     Mod+T hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
-    Mod+A repeat=false hotkey-overlay-title="Open the Minflair Launcher" { spawn "qs" "ipc" "call" "widgets" "toggle" "launcher"; }
     Mod+D repeat=false hotkey-overlay-title="Open the Minflair Launcher" { spawn "qs" "ipc" "call" "widgets" "toggle" "launcher"; }
     Ctrl+Alt+V repeat=false hotkey-overlay-title="Open Clipboard History" { spawn "qs" "ipc" "call" "widgets" "toggle" "clipboard"; }
     Ctrl+Alt+W repeat=false hotkey-overlay-title="Open the Wallpaper Selector" { spawn "qs" "ipc" "call" "widgets" "toggle" "wallpaper"; }
     Super+Alt+L repeat=false hotkey-overlay-title="Lock the Screen" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/Scripts/system/lock-session.sh""#; }
     Ctrl+Alt+X repeat=false hotkey-overlay-title="Open the Power Menu" { spawn "qs" "ipc" "call" "widgets" "toggle" "powerMenu"; }
     Mod+Shift+S repeat=false hotkey-overlay-title="Open the Capture Menu" { spawn "qs" "ipc" "call" "widgets" "toggle" "screenshot"; }
+
+    // Additional Minflair shortcuts.
+    Mod+Shift+Return hotkey-overlay-title="Open a Floating Terminal" { spawn "kitty" "--class" "kitty-floating"; }
+    Mod+E hotkey-overlay-title="Open the File Manager" { spawn "nautilus"; }
+    Mod+B hotkey-overlay-title="Open the Browser" {
+        spawn-sh "for browser in brave firefox chromium google-chrome-stable; do if command -v \"$browser\" >/dev/null 2>&1; then exec \"$browser\"; fi; done";
+    }
+    Mod+Shift+C repeat=false hotkey-overlay-title="Pick a Color" { spawn "hyprpicker" "-a"; }
+    Mod+Alt+R repeat=false hotkey-overlay-title="Restart Quickshell" { spawn-sh "qs kill; exec qs --no-duplicate"; }
+    Mod+Alt+K repeat=false hotkey-overlay-title="Open the Minflair Keybinds Cheat Sheet" { spawn "qs" "ipc" "call" "widgets" "toggle" "minflair_keybinds"; }
+
+    Ctrl+Alt+S repeat=false hotkey-overlay-title="Open Control Center" { spawn "qs" "ipc" "call" "widgets" "toggle" "controlCenter"; }
+    Ctrl+Alt+D repeat=false hotkey-overlay-title="Open Dashboard" { spawn "qs" "ipc" "call" "widgets" "toggle" "dashboard"; }
+    Ctrl+Alt+M repeat=false hotkey-overlay-title="Open Music" { spawn "qs" "ipc" "call" "widgets" "toggle" "music"; }
+    Ctrl+Alt+N repeat=false hotkey-overlay-title="Open Notification Center" { spawn "qs" "ipc" "call" "widgets" "toggle" "notificationsCenter"; }
+    Ctrl+Alt+F repeat=false hotkey-overlay-title="Open System Usage" { spawn "qs" "ipc" "call" "widgets" "toggle" "systemUsage"; }
+    Ctrl+Alt+C repeat=false hotkey-overlay-title="Open Calendar" { spawn "qs" "ipc" "call" "widgets" "toggle" "calendar"; }
+    Mod+S repeat=false hotkey-overlay-title="Open Minflair Settings" { spawn "qs" "ipc" "call" "widgets" "toggle" "minflair_settings"; }
+    Ctrl+Alt+P repeat=false hotkey-overlay-title="Open Package Manager" { spawn "qs" "ipc" "call" "widgets" "toggle" "packagemanager"; }
+    Ctrl+Alt+T repeat=false hotkey-overlay-title="Open Pomodoro" { spawn "qs" "ipc" "call" "widgets" "toggle" "pomodoro"; }
 
     // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.
     // Note: the entire command goes as a single argument. It's passed verbatim to `sh -c`.
@@ -427,6 +453,9 @@ binds {
     Mod+Ctrl+J     { move-window-down; }
     Mod+Ctrl+K     { move-window-up; }
     Mod+Ctrl+L     { move-column-right; }
+
+    Mod+Alt+Shift+Left  hotkey-overlay-title="Swap Window Left" { swap-window-left; }
+    Mod+Alt+Shift+Right hotkey-overlay-title="Swap Window Right" { swap-window-right; }
 
     // Alternative commands that move across workspaces when reaching
     // the first or last window in a column.
@@ -533,6 +562,7 @@ binds {
     Mod+7 { focus-workspace 7; }
     Mod+8 { focus-workspace 8; }
     Mod+9 { focus-workspace 9; }
+    Mod+0 hotkey-overlay-title="Focus Workspace 10" { focus-workspace 10; }
     Mod+Ctrl+1 { move-column-to-workspace 1; }
     Mod+Ctrl+2 { move-column-to-workspace 2; }
     Mod+Ctrl+3 { move-column-to-workspace 3; }
@@ -542,12 +572,21 @@ binds {
     Mod+Ctrl+7 { move-column-to-workspace 7; }
     Mod+Ctrl+8 { move-column-to-workspace 8; }
     Mod+Ctrl+9 { move-column-to-workspace 9; }
+    Mod+Ctrl+0 hotkey-overlay-title="Move Column to Workspace 10" { move-column-to-workspace 10; }
 
-    // Alternatively, there are commands to move just a single window:
-    // Mod+Ctrl+1 { move-window-to-workspace 1; }
+    // Shift moves the focused window, while Ctrl moves the whole column.
+    Mod+Shift+1 hotkey-overlay-title="Move Window to Workspace 1" { move-window-to-workspace 1; }
+    Mod+Shift+2 hotkey-overlay-title="Move Window to Workspace 2" { move-window-to-workspace 2; }
+    Mod+Shift+3 hotkey-overlay-title="Move Window to Workspace 3" { move-window-to-workspace 3; }
+    Mod+Shift+4 hotkey-overlay-title="Move Window to Workspace 4" { move-window-to-workspace 4; }
+    Mod+Shift+5 hotkey-overlay-title="Move Window to Workspace 5" { move-window-to-workspace 5; }
+    Mod+Shift+6 hotkey-overlay-title="Move Window to Workspace 6" { move-window-to-workspace 6; }
+    Mod+Shift+7 hotkey-overlay-title="Move Window to Workspace 7" { move-window-to-workspace 7; }
+    Mod+Shift+8 hotkey-overlay-title="Move Window to Workspace 8" { move-window-to-workspace 8; }
+    Mod+Shift+9 hotkey-overlay-title="Move Window to Workspace 9" { move-window-to-workspace 9; }
+    Mod+Shift+0 hotkey-overlay-title="Move Window to Workspace 10" { move-window-to-workspace 10; }
 
-    // Switches focus between the current and the previous workspace.
-    // Mod+Tab { focus-workspace-previous; }
+    Mod+Alt+Tab repeat=false hotkey-overlay-title="Focus Previously Visited Workspace" { focus-workspace-previous; }
 
     // The following binds move the focused window in and out of a column.
     // If the window is alone, they will consume it into the nearby column to the side.
@@ -582,6 +621,7 @@ binds {
     Mod+Ctrl+F { expand-column-to-available-width; }
 
     Mod+C { center-column; }
+    Mod+Alt+C hotkey-overlay-title="Center Window" { center-window; }
 
     // Center all fully visible columns on screen.
     Mod+Ctrl+C { center-visible-columns; }
@@ -609,13 +649,10 @@ binds {
     // Windows in this column will appear as vertical tabs,
     // rather than stacked on top of each other.
     Mod+W { toggle-column-tabbed-display; }
+    Mod+Alt+G repeat=false hotkey-overlay-title="Focus Next Window in Column" { focus-window-down-or-top; }
 
-    // Actions to switch layouts.
-    // Note: if you uncomment these, make sure you do NOT have
-    // a matching layout switch hotkey configured in xkb options above.
-    // Having both at once on the same hotkey will break the switching,
-    // since it will switch twice upon pressing the hotkey (once by xkb, once by niri).
-    // Mod+Space       { switch-layout "next"; }
+    // Avoid assigning Mod+Space in the XKB options as well.
+    Mod+Space repeat=false hotkey-overlay-title="Switch Keyboard Layout" { switch-layout "next"; }
     // Mod+Shift+Space { switch-layout "prev"; }
 
     Print { screenshot; }

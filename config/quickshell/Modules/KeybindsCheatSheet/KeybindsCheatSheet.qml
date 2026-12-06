@@ -5,40 +5,41 @@ import Quickshell
 import Quickshell.Io
 import qs.Core
 import qs.Core.Components
+import qs.Core.Services
 import qs.Core.Windows
 import qs.Modules.KeybindsCheatSheet.Components
 
 AppWindow {
     id: root
 
-    property var hyprlandData: []
+    property var keybindData: []
     property string searchText: ""
     property string selectedCategory: "All"
     readonly property alias searchField: keybindsHeader.searchField
     property var categories: {
         let cats = ["All"];
-        for (let i = 0; i < hyprlandData.length; i++) {
-            if (cats.indexOf(hyprlandData[i].section) === -1)
-                cats.push(hyprlandData[i].section);
+        for (let i = 0; i < keybindData.length; i++) {
+            if (cats.indexOf(keybindData[i].section) === -1)
+                cats.push(keybindData[i].section);
 
         }
         return cats;
     }
     property int totalKeybinds: {
         let count = 0;
-        for (let i = 0; i < hyprlandData.length; i++) {
-            count += hyprlandData[i].bindCount || 0;
+        for (let i = 0; i < keybindData.length; i++) {
+            count += keybindData[i].bindCount || 0;
         }
         return count;
     }
     property var computedBinds: {
-        if (hyprlandData.length === 0)
+        if (keybindData.length === 0)
             return [];
 
         let matches = [];
         let lowerSearch = searchText.toLowerCase();
-        for (let i = 0; i < hyprlandData.length; i++) {
-            let cat = hyprlandData[i];
+        for (let i = 0; i < keybindData.length; i++) {
+            let cat = keybindData[i];
             if (selectedCategory !== "All" && cat.section !== selectedCategory)
                 continue;
 
@@ -102,9 +103,9 @@ AppWindow {
     }
 
     function categoryBindCount(catName) {
-        for (let i = 0; i < hyprlandData.length; i++) {
-            if (hyprlandData[i].section === catName)
-                return hyprlandData[i].bindCount || 0;
+        for (let i = 0; i < keybindData.length; i++) {
+            if (keybindData[i].section === catName)
+                return keybindData[i].bindCount || 0;
 
         }
         return 0;
@@ -146,8 +147,8 @@ AppWindow {
     }
 
     function loadKeybinds() {
-        hyprlandData = [];
-        hyprProc.running = true;
+        keybindData = [];
+        keybindProcess.running = true;
     }
 
     function processKeybindData(rawData) {
@@ -283,22 +284,22 @@ AppWindow {
     }
 
     Process {
-        id: hyprProc
+        id: keybindProcess
 
-        command: ["python3", Quickshell.shellDir + "/Modules/KeybindsCheatSheet/scripts/parse_keybinds.py"]
+        command: ["python3", Quickshell.shellDir + "/Modules/KeybindsCheatSheet/scripts/" + (CompositorService.isNiri ? "parse_niri_keybinds.py" : "parse_keybinds.py")]
         onExited: function(exitCode) {
             if (exitCode === 0) {
                 try {
-                    let rawData = JSON.parse(hyprOutput.text);
-                    root.hyprlandData = processKeybindData(rawData);
+                    let rawData = JSON.parse(keybindOutput.text);
+                    root.keybindData = processKeybindData(rawData);
                 } catch (e) {
-                    console.error("Error parsing Hyprland keybinds: " + e);
+                    console.error("Error parsing keybinds: " + e);
                 }
             }
         }
 
         stdout: StdioCollector {
-            id: hyprOutput
+            id: keybindOutput
         }
 
     }

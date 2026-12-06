@@ -64,6 +64,47 @@ install the corresponding package:
 sudo pacman -S tesseract-data-fra
 ```
 
+## Niri keyboard shortcuts
+
+Press `Mod+Alt+K` to open the Minflair Keybinds Cheat Sheet. It lists
+shortcuts from your Niri configuration, including files loaded with
+`include`. Set `NIRI_CONFIG` before starting the session if you use a
+custom config path. Open Niri's own shortcut overlay with
+`Mod+Shift+/`. In a regular Niri session, `Mod` is usually Super.
+
+| Action                                                | Shortcut                                                               |
+| ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| Terminal / floating terminal                          | `Mod+T` / `Mod+Shift+Enter`                                            |
+| File manager / browser                                | `Mod+E` / `Mod+B`                                                      |
+| Launcher / clipboard history                          | `Mod+D` / `Ctrl+Alt+V`                                                 |
+| Control Center / Notification Center                  | `Ctrl+Alt+S` / `Ctrl+Alt+N`                                            |
+| Dashboard / system usage                              | `Ctrl+Alt+D` / `Ctrl+Alt+F`                                            |
+| Music / calendar / Pomodoro                           | `Ctrl+Alt+M` / `Ctrl+Alt+C` / `Ctrl+Alt+T`                             |
+| Wallpaper picker / color picker                       | `Ctrl+Alt+W` / `Mod+Shift+C`                                           |
+| Capture menu / power menu                             | `Mod+Shift+S` / `Ctrl+Alt+X`                                           |
+| Minflair settings / package manager                   | `Mod+S` / `Ctrl+Alt+P`                                                 |
+| Lock session / exit Niri                              | `Super+Alt+L` / `Mod+Shift+E`                                          |
+| Restart Quickshell / switch keyboard layout           | `Mod+Alt+R` / `Mod+Space`                                              |
+| Focus / move within the layout                        | `Mod+arrow` / `Mod+Ctrl+arrow`                                         |
+| Toggle floating / center window / center column       | `Mod+V` / `Mod+Alt+C` / `Mod+C`                                        |
+| Maximize column / maximize window / fullscreen        | `Mod+F` / `Mod+M` / `Mod+Shift+F`                                      |
+| Resize width / resize height                          | `Mod+-` or `Mod+=` / `Mod+Shift+-` or `Mod+Shift+=`                    |
+| Swap windows between columns                          | `Mod+Alt+Shift+Left` or `Mod+Alt+Shift+Right`                          |
+| Focus workspace / send a single window                | `Mod+1…0` / `Mod+Shift+1…0`                                            |
+| Send an entire column                                 | `Mod+Ctrl+1…0`                                                         |
+| Previous / next workspace                             | `Mod+PageUp` / `Mod+PageDown` (also `Mod+I` / `Mod+U`, or `Mod+wheel`) |
+| Toggle column tabs / add or remove window from column | `Mod+W` / `Mod+[` or `Mod+]`                                           |
+| Return to the last visited workspace                  | `Mod+Alt+Tab`                                                          |
+| Cycle through windows in a column                     | `Mod+Alt+G`                                                            |
+
+Workspace numbers are positions on the current monitor. `0` refers to
+position 10. If that position does not exist, Niri uses the last workspace.
+Configure multiple keyboard layouts to use `Mod+Space`.
+
+Niri uses columns and tabs for grouping. Hyprland's split toggle,
+pseudotiling, pinning, group locking and minimize scratchpad have no
+direct equivalent in this configuration.
+
 ## 7. Battery charge limit (laptops)
 
 The Control Center includes an 80% charge limit toggle to prolong battery
