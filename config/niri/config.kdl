@@ -272,6 +272,9 @@ spawn-at-startup "awww-daemon"
 spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
 spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
 spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
+spawn-at-startup "systemctl" "--user" "--no-block" "start" "gnome-keyring-daemon.service"
+// Use the generated XDG autostart unit so Niri's session startup cannot launch a second applet.
+spawn-sh-at-startup r#"systemctl --user start 'app-nm\x2dapplet@autostart.service' || { pgrep -u "$(id -u)" -x nm-applet >/dev/null || exec nm-applet --indicator; }"#
 spawn-at-startup "qs" "--no-duplicate"
 spawn-sh-at-startup r#"exec swayidle -w -C "${XDG_CONFIG_HOME:-$HOME/.config}/niri/swayidle.conf""#
 
@@ -407,27 +410,21 @@ binds {
     // For example, this is a standard bind to toggle the screen reader (orca).
     Super+Alt+S allow-when-locked=true hotkey-overlay-title=null { spawn-sh "pkill orca || exec orca"; }
 
-    // Example volume keys mappings for PipeWire & WirePlumber.
-    // The allow-when-locked=true property makes them work even when the session is locked.
-    // Using spawn-sh allows to pass multiple arguments together with the command.
-    // "-l 1.0" limits the volume to 100%.
-    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.0"; }
-    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1-"; }
-    XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
-    XF86AudioMicMute     allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
-
-    // Example media keys mapping using playerctl.
-    // This will work with any MPRIS-enabled media player.
-    XF86AudioPlay        allow-when-locked=true { spawn-sh "playerctl play-pause"; }
-    XF86AudioStop        allow-when-locked=true { spawn-sh "playerctl stop"; }
-    XF86AudioPrev        allow-when-locked=true { spawn-sh "playerctl previous"; }
-    XF86AudioNext        allow-when-locked=true { spawn-sh "playerctl next"; }
-
-    // Example brightness key mappings for brightnessctl.
-    // You can use regular spawn with multiple arguments too (to avoid going through "sh"),
-    // but you need to manually put each argument in separate "" quotes.
-    XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "+10%"; }
-    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "--class=backlight" "set" "10%-"; }
+    // Hardware keys also work on the lock screen.
+    XF86AudioRaiseVolume allow-when-locked=true hotkey-overlay-title="Raise Volume" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/hardware-keys.sh" volume-up"#; }
+    XF86AudioLowerVolume allow-when-locked=true hotkey-overlay-title="Lower Volume" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/hardware-keys.sh" volume-down"#; }
+    XF86AudioMute allow-when-locked=true repeat=false hotkey-overlay-title="Mute Speakers" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/hardware-keys.sh" volume-mute"#; }
+    XF86AudioMicMute allow-when-locked=true repeat=false hotkey-overlay-title="Mute Microphone" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/hardware-keys.sh" mic-mute"#; }
+    XF86AudioPlay allow-when-locked=true repeat=false hotkey-overlay-title="Play or Pause" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/hardware-keys.sh" play-pause"#; }
+    XF86AudioStop allow-when-locked=true repeat=false hotkey-overlay-title="Stop Playback" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/hardware-keys.sh" stop"#; }
+    XF86AudioPrev allow-when-locked=true repeat=false hotkey-overlay-title="Previous Track" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/hardware-keys.sh" previous"#; }
+    XF86AudioNext allow-when-locked=true repeat=false hotkey-overlay-title="Next Track" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/hardware-keys.sh" next"#; }
+    XF86MonBrightnessUp allow-when-locked=true hotkey-overlay-title="Raise Brightness" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/hardware-keys.sh" brightness-up"#; }
+    XF86MonBrightnessDown allow-when-locked=true hotkey-overlay-title="Lower Brightness" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/hardware-keys.sh" brightness-down"#; }
+    XF86TouchpadToggle allow-when-locked=true repeat=false hotkey-overlay-title="Toggle Touchpad" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/hardware-keys.sh" touchpad toggle"#; }
+    XF86TouchpadOn allow-when-locked=true repeat=false hotkey-overlay-title="Enable Touchpad" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/hardware-keys.sh" touchpad on"#; }
+    XF86TouchpadOff allow-when-locked=true repeat=false hotkey-overlay-title="Disable Touchpad" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/hardware-keys.sh" touchpad off"#; }
+    Mod+Ctrl+T allow-when-locked=true repeat=false hotkey-overlay-title="Toggle Touchpad" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/hardware-keys.sh" touchpad toggle"#; }
 
     // Open/close the Overview: a zoomed-out view of workspaces and windows.
     // You can also move the mouse into the top-left hot corner,

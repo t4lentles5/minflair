@@ -120,6 +120,17 @@ On the first save, Minflair adds an include for `minflair-settings.kdl`
 beside the active Niri configuration. It validates changes before saving.
 Place any window rules that should take precedence after that include.
 
+### Niri session and hardware keys
+
+`swayidle` locks the session after 10 minutes of inactivity, powers off
+monitors after 15, and requests suspension after 20 once the lock is
+secure. Monitors wake when activity resumes or the system wakes.
+
+Volume, microphone, brightness, and media keys show Minflair feedback
+when Quickshell is running. `Mod+Ctrl+T` toggles the touchpad. The
+off state is saved in `minflair-settings.kdl`; turning it back on
+restores your own touchpad settings.
+
 ### Capture and recording in Niri
 
 Open the capture menu with `Mod+Shift+S`. The delayed options wait three

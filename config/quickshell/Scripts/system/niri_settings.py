@@ -61,6 +61,11 @@ def xkb_options(nodes):
     return {name: args[0] for name, args, _, _ in blocks[-1] if args} if blocks else {}
 
 
+def touchpad_disabled(nodes):
+    blocks = [children for name, _, _, children in matching(nodes, ("input",)) if name == "touchpad"]
+    return bool(blocks) and any(name == "off" for name, _, _, _ in blocks[-1])
+
+
 def arguments(nodes, path):
     parents = matching(nodes, path[:-1])
     return [args for name, args, _, _ in parents if name == path[-1] and args]
@@ -145,6 +150,15 @@ def number(value, minimum, maximum):
 
 def update_override(settings, request, custom_nodes):
     key, value = request["key"], request["value"]
+    if key == "touchpad":
+        if value not in ("on", "off", "toggle"):
+            raise ValueError("Expected touchpad on, off, or toggle.")
+        disabled = touchpad_disabled(custom_nodes) or settings.get("touchpadDisabled", False)
+        if value == "off" or (value == "toggle" and not disabled):
+            settings["touchpadDisabled"] = True
+        else:
+            settings.pop("touchpadDisabled", None)
+        return
     if key in OPTIONS:
         _, _, minimum, maximum = OPTIONS[key]
         value = number(value, minimum, maximum)
@@ -236,6 +250,10 @@ def render(settings, custom_nodes):
                 )
     if settings.get("rounding", 0) > 0:
         put(("window-rule", "clip-to-geometry"), "clip-to-geometry true")
+    if settings.get("touchpadDisabled"):
+        # Niri replaces touchpad blocks as a unit. Removing this override
+        # restores the user's original block when the touchpad is enabled.
+        put(("input", "touchpad", "off"), "off")
     for name, output in settings.get("outputs", {}).items():
         section = "output " + json.dumps(name, ensure_ascii=False)
         if "mode" in output:
@@ -282,7 +300,10 @@ def save(path, fragment, request):
             json.loads(previous.splitlines()[0][len(HEADER) :]) if previous else {}
         )
         custom_nodes = list(read_nodes(path, skip=fragment))
+        original_settings = settings.copy()
         update_override(settings, request, custom_nodes)
+        if request["key"] == "touchpad" and settings == original_settings:
+            return
         mode = path.stat().st_mode & 0o777
         new_fragment = staged_file(path, render(settings, custom_nodes), 0o600)
         new_config = None
@@ -333,9 +354,13 @@ if __name__ == "__main__":
     try:
         path = config_path().resolve()
         fragment = path.with_name(FRAGMENT)
-        if len(sys.argv) > 1:
-            save(path, fragment, json.loads(sys.argv[1]))
-        print(json.dumps(describe(path, fragment)))
+        if sys.argv[1:2] == ["--touchpad"]:
+            save(path, fragment, {"key": "touchpad", "value": sys.argv[2]})
+            print("Disabled" if touchpad_disabled(list(read_nodes(path))) else "Enabled")
+        else:
+            if len(sys.argv) > 1:
+                save(path, fragment, json.loads(sys.argv[1]))
+            print(json.dumps(describe(path, fragment)))
     except (
         OSError,
         ValueError,
@@ -344,4 +369,7 @@ if __name__ == "__main__":
         IndexError,
         subprocess.TimeoutExpired,
     ) as error:
+        if sys.argv[1:2] == ["--touchpad"]:
+            print(error, file=sys.stderr)
+            sys.exit(1)
         print(json.dumps({"error": str(error)}))
