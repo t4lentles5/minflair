@@ -391,7 +391,7 @@ binds {
     Mod+B hotkey-overlay-title="Open the Browser" {
         spawn-sh "for browser in brave firefox chromium google-chrome-stable; do if command -v \"$browser\" >/dev/null 2>&1; then exec \"$browser\"; fi; done";
     }
-    Mod+Shift+C repeat=false hotkey-overlay-title="Pick a Color" { spawn "hyprpicker" "-a"; }
+    Mod+Shift+C repeat=false hotkey-overlay-title="Pick a Color" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/pick-color.sh""#; }
     Mod+Alt+R repeat=false hotkey-overlay-title="Restart Quickshell" { spawn-sh "qs kill; exec qs --no-duplicate"; }
     Mod+Alt+K repeat=false hotkey-overlay-title="Open the Minflair Keybinds Cheat Sheet" { spawn "qs" "ipc" "call" "widgets" "toggle" "minflair_keybinds"; }
 
