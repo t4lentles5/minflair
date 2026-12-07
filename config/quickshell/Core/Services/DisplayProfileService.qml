@@ -24,17 +24,25 @@ Item {
     }
 
     function applyNightLight(state) {
-        if (!CompositorService.isHyprland)
+        if (!CompositorService.isHyprland && !CompositorService.isNiri)
             return ;
 
         if (state) {
-            nightLightProc.command = ["hyprsunset", "-t", displayProfileService.nightLightTemperature.toString()];
+            const temperature = displayProfileService.nightLightTemperature;
+            if (CompositorService.isNiri)
+                // wlsunset requires distinct temperatures. A 1 K difference
+                // keeps the manual effect effectively constant all day.
+                nightLightProc.command = ["sh", "-c", 'exec wlsunset -t "$1" -T "$2" -S 06:00 -s 18:00', "minflair-night-light", String(temperature), String(temperature + 1)];
+            else
+                nightLightProc.command = ["hyprsunset", "-t", String(temperature)];
             nightLightProc.running = false;
             nightLightProc.running = true;
         } else {
             nightLightProc.running = false;
-            pkillSunsetProc.running = false;
-            pkillSunsetProc.running = true;
+            if (CompositorService.isHyprland) {
+                pkillSunsetProc.running = false;
+                pkillSunsetProc.running = true;
+            }
         }
     }
 
@@ -159,6 +167,22 @@ Item {
 
     Process {
         id: nightLightProc
+
+        onExited: (code, status) => {
+            if (CompositorService.isNiri && status === 0 && code !== 0 && displayProfileService.nightLightActive) {
+                console.warn("Night Light: wlsunset exited with code " + code);
+                displayProfileService.nightLightActive = false;
+            }
+        }
+
+        stderr: SplitParser {
+            onRead: (line) => {
+                if (CompositorService.isNiri && line.includes("failed"))
+                    console.warn("Night Light: " + line);
+
+            }
+        }
+
     }
 
     Process {
