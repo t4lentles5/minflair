@@ -2,7 +2,7 @@
 
 # Minflair
 
-**A modular, aesthetic Hyprland desktop environment for Arch Linux, powered by Quickshell and dynamic system-wide theming.**
+**A modular desktop environment for Arch Linux with Hyprland and Niri support, powered by Quickshell and dynamic system-wide theming.**
 
 <a href="#gallery">
   <img src="https://img.shields.io/badge/📸_Gallery-Explore_Styles_%26_Widgets-7f65cc?style=for-the-badge&logoColor=white" alt="View Gallery" />
@@ -20,6 +20,7 @@
 
 ## ✨ Features
 
+- **Hyprland and Niri** — Choose either compositor or install both. Minflair adapts the bar, workspaces, settings, shortcuts, and capture tools to the active session. See the [2.5.0 release notes](CHANGELOG.md#250---2026-12-08).
 - **Unique shell styles** — Switch between **Convex** (organic curved frames) and **Island** (a floating pill bar with expandable widgets).
 - **Adaptive wallpaper theming** — Your bar, terminals, Neovim, GTK, Qt, SDDM, Obsidian and supported apps follow the active wallpaper in real time. On colorful wallpapers you can pick which of the dominant colors drives the accent.
 - **Unified OSD and hardware controls** — Volume, microphone, brightness, keyboard locks, touchpad toggles and power alerts, integrated into the active bar style.
@@ -27,8 +28,8 @@
 - **Music, notifications and calendar** — Media controls with a live visualizer, grouped notifications and a calendar shared by both shell styles.
 - **Smart launcher and clipboard** — App search with an inline calculator, web search prefixes, quick commands and clipboard history.
 - **Pomodoro and system monitor** — Focus cycles with notifications, plus live CPU, GPU, RAM and storage metrics.
-- **Gaming mode** — Strips animations, blur and borders while enabling VRR and low latency.
-- **Package manager and lock screen** — A graphical Arch/AUR package store and a wallpaper-matched lock screen with PAM authentication.
+- **Gaming mode** — A lightweight bar and gaming power profile, with compositor tuning for VRR and visual effects on Hyprland.
+- **Package manager and lock screen** — A graphical Arch/AUR package store, a wallpaper-matched lock screen on Hyprland, and swaylock on Niri.
 - **Developer-ready terminal** — Zsh, Starship, fast directory jumping, LazyGit, kitty layouts and a theme-synced Neovim setup.
 - **Battery health protection** — Optional 80% charge limit for supported laptops.
 
@@ -89,23 +90,39 @@ To audit the script or pin a version:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/t4lentles5/minflair/main/bootstrap.sh \
   -o /tmp/minflair-bootstrap.sh
-MINFLAIR_REF=v2.3.0 bash /tmp/minflair-bootstrap.sh
+MINFLAIR_REF=v2.5.0 bash /tmp/minflair-bootstrap.sh
 ```
 
 `MINFLAIR_DIR`, `MINFLAIR_BIN_DIR`, `MINFLAIR_REPO_URL` and `MINFLAIR_REF`
 override the clone directory, the CLI destination, the remote and the branch or
 tag. See [docs/ADVANCED.md](docs/ADVANCED.md#bootstrap-environment-variables).
 
+### Choose a compositor
+
+Both compositors are selected on a fresh install. Use the component selector
+to keep either one or both, then select the installed session at login. The
+following command selects Niri only.
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/t4lentles5/minflair/main/bootstrap.sh)" -- --include niri --exclude hyprland
+```
+
+For an existing git-based installation, use
+`minflair update --pull --include niri` to update and explicitly enable Niri.
+Keep Hyprland selected if you want both sessions. See the
+[Niri setup and shortcut guide](docs/SETUP.md#niri-keyboard-shortcuts).
+
 ### From a package
 
 The packages in [`packaging/aur`](packaging/aur) install the CLI and the
 configuration source under `/usr/share/minflair`. They are **not published on
-the AUR yet** because registrations are closed; until then, build the package
-from the repository:
+the AUR yet**. Publication is pending because the maintainer does not have
+an AUR account and new account registration is restricted. The following
+commands build `minflair-git` locally from `main`.
 
 ```bash
 git clone https://github.com/t4lentles5/minflair.git
-cd minflair/packaging/aur/minflair-bin   # or minflair / minflair-git
+cd minflair/packaging/aur/minflair-git
 makepkg -si
 ```
 
@@ -115,21 +132,11 @@ Then deploy the desktop configuration as your normal user:
 minflair install
 ```
 
-Once the packages are published, the same install is one command:
-
-```bash
-yay -S minflair       # builds the CLI from source
-# or
-yay -S minflair-bin   # prebuilt binary, no Rust toolchain needed
-# or
-yay -S minflair-git   # tracks main
-```
-
-AUR installs update with `sudo pacman -Syu`; local builds need `git pull` in the
-clone and `makepkg -si` again. In both cases, finish with `minflair update`. Do
-**not** pass `--pull`: the source is managed by pacman. If you previously used
-`bootstrap.sh`, remove the saved repository marker so the packaged copy is
-used:
+For local package updates, run `git pull --ff-only` in the clone, run
+`makepkg -si` again, then apply the configuration with `minflair update`.
+Pacman manages the source for packaged installs, so use `minflair update`
+without `--pull`. If you previously used `bootstrap.sh`, remove the saved
+repository marker so the packaged copy is used:
 
 ```bash
 rm -f ~/.config/minflair/repo
@@ -209,8 +216,8 @@ minflair doctor --json      # machine-readable report for automation
 ```
 
 `doctor` checks the Arch base, required tools, repository, manifest,
-preferences, AUR helper, themes, services and the active Hyprland/Quickshell
-session. It never changes anything.
+preferences, AUR helper, themes, services, and the active Niri or Hyprland
+session with Quickshell. It never changes anything.
 
 ---
 
@@ -228,9 +235,8 @@ rebuild. Omitting `--pull` (the default, also available as `--no-pull`) applies
 the source already in the repository.
 
 > [!NOTE]
-> If you installed from a package (AUR or a local `makepkg` build), update with
-> `sudo pacman -Syu` — or `git pull` and `makepkg -si` for a local build — and
-> then `minflair update`. Do not use `--pull`: the source is managed by pacman.
+> For a local `makepkg` build, pull the packaging repository, rebuild the
+> package, and run `minflair update` without `--pull`.
 > See [docs/AUR.md](docs/AUR.md).
 
 To update manually instead:
@@ -248,8 +254,8 @@ minflair update
 
 The updater backs up replaced files to `~/.minflair_backup/<timestamp>/`,
 copies the updated configuration, installs new dependencies, refreshes the
-`minflair-sddm` theme and reloads Hyprland and Quickshell. Both
-`minflair update` and `./update.sh` run the same native pipeline.
+`minflair-sddm` theme, and reloads Quickshell and the active Hyprland session
+where applicable. Niri reloads its configuration automatically.
 
 > [!NOTE]
 > The update overwrites configuration files with the repository versions.
@@ -301,7 +307,8 @@ A modern, floating pill bar with an expandable dynamic island center. Notificati
 
 ### 🎮 Gaming Mode
 
-An ultra-clean, zero-overhead bar dedicated to gaming sessions. Strips away all blur, animations, and rounded frames, activating tear-free variable refresh rate (VRR) and minimal latency for maximum performance.
+A compact bar for gaming sessions with a gaming power profile. On Hyprland,
+the profile also disables compositor effects and enables VRR.
 
 <img src="./assets/gaming.webp" alt="Gaming Mode Preview" />
 
@@ -338,7 +345,9 @@ Deep graphical customization built natively for Arch Linux:
 
 ### 🔒 Lock Screen
 
-A clean, wallpaper-matched lock screen featuring PAM authentication, smooth unlock transitions, and real-time battery and system status.
+On Hyprland, the wallpaper-matched lock screen features PAM authentication,
+unlock transitions, and real-time battery and system status. Niri uses
+swaylock with idle locking managed by swayidle.
 
 <img src="./assets/lockscreen.png" alt="Lock Screen Preview" />
 
@@ -368,7 +377,9 @@ All desktop styles share a cohesive, shared set of utilities:
 ## ⌨️ Keybinds
 
 > [!NOTE]
-> You don't need to memorize these! Press `SUPER + K` at any time to open the built-in **Keybinds Cheat Sheet** directly on your desktop.
+> Open the **Keybinds Cheat Sheet** with `Super+K` on Hyprland or
+> `Mod+Alt+K` on Niri. The table below lists Hyprland shortcuts. See the
+> [Niri shortcut table](docs/SETUP.md#niri-keyboard-shortcuts) for Niri.
 
 | Shortcut         | Action              |
 | :--------------- | :------------------ |

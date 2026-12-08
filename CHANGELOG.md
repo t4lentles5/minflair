@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-08
+
+### Added
+
+- **Niri support**. Choose Niri, Hyprland, or both in the installer. Quickshell detects the active compositor and uses its workspace, fullscreen, and app-launching integration.
+- **Niri settings in Quickshell**. Configure monitors, gaps, borders, window corner radius, animations, opacity, shadows, and keyboard layouts. Minflair validates changes before saving them to a separate KDL file included by the active Niri configuration.
+- **Niri session controls**. The Keybinds Cheat Sheet reads Niri shortcuts, including bindings from included files. The session also supports automatic locking with swayidle and swaylock, hardware-key feedback, a persistent touchpad toggle, Night Light, and the color picker.
+- **Screen capture on Niri**. Take delayed screenshots, extract English or Spanish text with OCR, and record a monitor or region from the capture menu. Full recording can use GPU Screen Recorder through the GNOME portal, with a fallback to wf-recorder.
+
+### Changed
+
+- **Compositor-aware installation and updates**. Hyprland and Niri can be selected independently. A Niri-only install keeps the shared desktop dependencies, and `minflair doctor` reports which compositor is running.
+- **Compositor-aware overlays**. The bar follows Niri's workspaces and fullscreen windows, and widgets such as the launcher and clipboard can take keyboard focus over fullscreen windows.
+
 ## [2.4.0] - 2026-11-29
 
 ### Added

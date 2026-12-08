@@ -58,7 +58,7 @@ audit the script or pin a version, download it first:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/t4lentles5/minflair/main/bootstrap.sh \
   -o /tmp/minflair-bootstrap.sh
-MINFLAIR_REF=v2.3.0 bash /tmp/minflair-bootstrap.sh
+MINFLAIR_REF=v2.5.0 bash /tmp/minflair-bootstrap.sh
 ```
 
 Useful overrides: `MINFLAIR_DIR` (clone directory), `MINFLAIR_BIN_DIR` (CLI
@@ -99,45 +99,46 @@ minflair install --aur-helper paru
 
 The packages in [`packaging/aur`](../packaging/aur) install the CLI in
 `/usr/bin` and the configuration source in `/usr/share/minflair`, which the CLI
-searches by default. They are **not published on the AUR yet** (registrations
-are closed), so build one from the repository:
+searches by default. Publication on the AUR is pending while new account
+registration is restricted. The following commands build `minflair-git`
+from `main` and deploy the configuration.
 
 ```bash
 git clone https://github.com/t4lentles5/minflair.git
-cd minflair/packaging/aur/minflair-bin   # or minflair / minflair-git
+cd minflair/packaging/aur/minflair-git
 makepkg -si
 minflair install
 ```
 
-`minflair-bin` needs no Rust toolchain; `minflair` and `minflair-git` build the
-CLI. Once the packages are published, `yay -S minflair` (or `minflair-bin`,
-`minflair-git`) does the same.
+`minflair-git` builds the CLI and requires the `rust` package. The stable
+recipes use the release recorded in their `PKGBUILD` files.
 
-Update with `sudo pacman -Syu` (or `git pull` and `makepkg -si` for a local
-build) and then `minflair update` without `--pull`, because pacman owns the
-source. If you previously installed with `bootstrap.sh`, remove
-`~/.config/minflair/repo` first so the packaged copy is used. See
+Update the local package with `git pull --ff-only` and `makepkg -si`, then
+run `minflair update` without `--pull`. If you previously installed with
+`bootstrap.sh`, remove `~/.config/minflair/repo` before deploying the
+configuration so the CLI uses the packaged copy. See
 [AUR.md](AUR.md) for migration, uninstall and troubleshooting.
 
 ### Selector controls
 
-| Key | Action |
-| --- | --- |
-| `Up` / `k` | Move up |
-| `Down` / `j` | Move down |
-| `Space` | Enable or disable the highlighted component |
-| `a` | Enable every optional component |
-| `n` | Disable every optional component |
-| `/` | Search by id or description |
-| `Esc` | Clear the search |
-| `Enter` | Review the selection and continue |
-| `q` | Cancel without changing anything |
+| Key          | Action                                      |
+| ------------ | ------------------------------------------- |
+| `Up` / `k`   | Move up                                     |
+| `Down` / `j` | Move down                                   |
+| `Space`      | Enable or disable the highlighted component |
+| `a`          | Enable every optional component             |
+| `n`          | Disable every optional component            |
+| `/`          | Search by id or description                 |
+| `Esc`        | Clear the search                            |
+| `Enter`      | Review the selection and continue           |
+| `q`          | Cancel without changing anything            |
 
 Quickshell is always enabled. Select Hyprland, Niri, or both with `Space`.
 Both are enabled on a fresh install. For a Niri desktop use
 `minflair install --exclude hyprland --include niri`. For Hyprland use
-`minflair install --exclude niri --include hyprland`. On wide terminals the selector shows a description panel next to the
-list. `Enter` opens a review screen with the components that will be installed
+`minflair install --exclude niri --include hyprland`. On wide terminals the
+selector shows a description panel next to the list. `Enter` opens a review
+screen with the components that will be installed
 and skipped in separate panels; preferences are saved only after you confirm.
 
 In the review screen, use `j`/`k` or `PgUp`/`PgDn` to scroll, `Enter` or `y` to
