@@ -325,6 +325,97 @@ window-rule {
     default-window-height { fixed 600; }
 }
 
+window-rule {
+    match app-id=r#"^io\.github\.tanaybhomia\.Whisp$"#
+    open-floating true
+    default-column-width { fixed 800; }
+    default-window-height { fixed 500; }
+}
+
+window-rule {
+    match app-id=r#"^org\.gnome\.Loupe$"#
+    open-floating true
+    default-column-width { fixed 1200; }
+    default-window-height { fixed 800; }
+}
+
+window-rule {
+    match app-id=r#"^(org\.pulseaudio\.pavucontrol|org\.gnome\.Calculator)$"#
+    open-floating true
+    default-column-width { fixed 920; }
+    default-window-height { fixed 450; }
+}
+
+window-rule {
+    match app-id="^blueman-manager$"
+    open-floating true
+    default-column-width { fixed 700; }
+    default-window-height { fixed 600; }
+}
+
+window-rule {
+    match app-id="^xdg-desktop-portal-gtk$"
+    match title="^(Open File|Save As|Save File)$"
+    match title="wants to (open|save)"
+    open-floating true
+    default-column-width { fixed 900; }
+    default-window-height { fixed 600; }
+}
+
+window-rule {
+    match app-id="^vlc$"
+    match title="^(Select a File|Choose wallpaper|Open Folder|Library|File Upload)$"
+    open-floating true
+}
+
+window-rule {
+    match app-id="(?i)^steam$" title="^(Friends List|Lista de amigos)"
+    open-floating true
+    default-column-width { fixed 420; }
+    default-window-height { fixed 750; }
+    geometry-corner-radius 16
+}
+
+window-rule {
+    match app-id="(?i)^steam$" title="^(Steam Settings|Parámetros.*|Settings)$"
+    open-floating true
+    default-column-width { fixed 950; }
+    default-window-height { fixed 680; }
+    geometry-corner-radius 16
+}
+
+window-rule {
+    match app-id="(?i)^steam$" title="^(notificationtoasts_.*|Steam - News|Special Offers|CD key.*|Steam Guard.*)$"
+    open-floating true
+    geometry-corner-radius 16
+}
+
+window-rule {
+    match app-id="(?i)^steam$" title="^$"
+    geometry-corner-radius 16
+}
+
+window-rule {
+    match title="^Minflair Settings$"
+    open-floating true
+    default-column-width { fixed 1200; }
+    default-window-height { fixed 750; }
+}
+
+window-rule {
+    match title="^Minflair (Keybinds Cheat Sheet|Pomodoro)$"
+    open-floating true
+    default-column-width { fixed 1100; }
+    default-window-height { fixed 700; }
+}
+
+window-rule {
+    match title="^Minflair Package Manager"
+    open-floating true
+    default-column-width { fixed 1300; }
+    default-window-height { fixed 800; }
+}
+
 // Work around WezTerm's initial configure bug
 // by setting an empty default-column-width.
 window-rule {
