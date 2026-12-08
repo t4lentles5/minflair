@@ -67,7 +67,7 @@ FloatingWindow {
 
         Behavior on opacity {
             NumberAnimation {
-                duration: HyprlandService.enableAnimations ? Constants.animFast : 0
+                duration: CompositorService.shellAnimationsEnabled ? Constants.animFast : 0
                 easing.type: Easing.OutQuad
             }
 

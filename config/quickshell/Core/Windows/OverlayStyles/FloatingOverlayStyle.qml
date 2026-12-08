@@ -38,7 +38,7 @@ Item {
         ThemedShadow {
             anchors.fill: floatingBg
             radius: floatingBg.radius
-            active: (widget ? widget.enableShadow : true) && HyprlandService.hyprShadow
+            active: (widget ? widget.enableShadow : true) && CompositorService.shellShadow
             opacity: 1
         }
 

@@ -112,7 +112,7 @@ PanelWindow {
         anchors.fill: parent
         opacity: root.isConvexMode ? 1 : 0
         visible: root.isConvexMode || opacity > 0.001
-        layer.enabled: HyprlandService.hyprShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver")
+        layer.enabled: CompositorService.shellShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver")
 
         ConvexPanels {
             id: convexPanels
@@ -194,7 +194,7 @@ PanelWindow {
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: Qt.rgba(Theme.shadow.r, Theme.shadow.g, Theme.shadow.b, Theme.isDark ? 1 : Math.min(1, Theme.shadow.a * 1.6))
-            blurMax: HyprlandService.hyprShadowRange
+            blurMax: CompositorService.shellShadowRange
             shadowBlur: 1
             shadowVerticalOffset: 0
             shadowHorizontalOffset: 0

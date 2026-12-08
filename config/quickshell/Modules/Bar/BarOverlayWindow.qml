@@ -362,7 +362,7 @@ PanelWindow {
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: Theme.shadow
-            blurMax: HyprlandService.hyprShadowRange * 2
+            blurMax: CompositorService.shellShadowRange * 2
             shadowBlur: 1
             shadowVerticalOffset: 0
             shadowHorizontalOffset: 0

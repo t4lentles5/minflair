@@ -6,6 +6,14 @@ import Quickshell
 Item {
     readonly property bool isNiri: !!Quickshell.env("NIRI_SOCKET")
     readonly property bool isHyprland: !isNiri && !!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
+    readonly property real shellAnimationSpeed: isNiri
+        ? SettingsService.niriShellAnimationSpeed
+        : HyprlandService.enableAnimations ? HyprlandService.animationSpeedFactor : 0
+    readonly property bool shellAnimationsEnabled: shellAnimationSpeed > 0
+        && (!isNiri || (!DisplayProfileService.gameModeActive && SystemInfoService.powerProfile !== "power-saver"))
+    readonly property bool shellShadow: isNiri ? SettingsService.niriShellShadow : HyprlandService.hyprShadow
+    readonly property int shellShadowRange: isNiri ? SettingsService.niriShellShadowRange : HyprlandService.hyprShadowRange
+    readonly property int shellShadowSpread: isNiri ? SettingsService.niriShellShadowSpread : HyprlandService.hyprShadowRenderPower
     readonly property var backend: backendLoader.item
     readonly property bool focusedWorkspaceHasFullscreen: !!backend?.focusedWorkspaceHasFullscreen
     signal hyprlandEvent(var event)

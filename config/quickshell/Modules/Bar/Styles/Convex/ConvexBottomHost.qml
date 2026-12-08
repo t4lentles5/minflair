@@ -142,7 +142,7 @@ Item {
         } else {
             isClosing = true;
             openProgress = 0;
-            if (!HyprlandService.enableAnimations) {
+            if (!CompositorService.shellAnimationsEnabled) {
                 _visible = false;
                 displayedWidgetId = "";
                 isClosing = false;
@@ -298,7 +298,7 @@ Item {
 
     // Island-matched opening/closing physics
     Behavior on openProgress {
-        enabled: HyprlandService.enableAnimations
+        enabled: CompositorService.shellAnimationsEnabled
 
         NumberAnimation {
             duration: root.isClosing ? Constants.animNormal : Constants.animExpressive
@@ -317,7 +317,7 @@ Item {
 
     // Island-matched morphing durations
     Behavior on smoothHeight {
-        enabled: HyprlandService.enableAnimations && root.isOpen
+        enabled: CompositorService.shellAnimationsEnabled && root.isOpen
 
         NumberAnimation {
             duration: Constants.animSlow
@@ -327,7 +327,7 @@ Item {
     }
 
     Behavior on smoothWidth {
-        enabled: HyprlandService.enableAnimations && root.isOpen
+        enabled: CompositorService.shellAnimationsEnabled && root.isOpen
 
         NumberAnimation {
             duration: Constants.animSlow
@@ -337,7 +337,7 @@ Item {
     }
 
     Behavior on cornerRadius {
-        enabled: HyprlandService.enableAnimations && root.isOpen
+        enabled: CompositorService.shellAnimationsEnabled && root.isOpen
 
         NumberAnimation {
             duration: Constants.animSlow
@@ -347,7 +347,7 @@ Item {
     }
 
     Behavior on contentCrossFade {
-        enabled: HyprlandService.enableAnimations
+        enabled: CompositorService.shellAnimationsEnabled
 
         NumberAnimation {
             duration: Constants.animFast

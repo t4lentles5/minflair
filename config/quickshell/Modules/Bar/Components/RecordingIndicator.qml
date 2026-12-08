@@ -9,7 +9,7 @@ import qs.Core.Services
 Item {
     id: root
 
-    property int animationDuration: HyprlandService.enableAnimations ? Constants.animExpressive : 0
+    property int animationDuration: CompositorService.shellAnimationsEnabled ? Constants.animExpressive : 0
     property int customHeight: 0
     readonly property int actualHeight: customHeight > 0 ? customHeight : SettingsService.barWidgetHeight
     readonly property var easeCurve: [0.25, 0.1, 0.25, 1, 1, 1]

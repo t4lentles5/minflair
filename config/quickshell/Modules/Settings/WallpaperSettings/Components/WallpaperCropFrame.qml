@@ -141,7 +141,7 @@ Item {
         }
 
         Behavior on x {
-            enabled: HyprlandService.enableAnimations
+            enabled: CompositorService.shellAnimationsEnabled
 
             NumberAnimation {
                 duration: Constants.animNormal
@@ -151,7 +151,7 @@ Item {
         }
 
         Behavior on y {
-            enabled: HyprlandService.enableAnimations
+            enabled: CompositorService.shellAnimationsEnabled
 
             NumberAnimation {
                 duration: Constants.animNormal

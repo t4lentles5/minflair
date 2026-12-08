@@ -20,9 +20,9 @@ PanelWindow {
     property bool exclusive: true
     // We bind the external content to our inner content holder
     default property alias content: innerContentHolder.data
-    property int animationDuration: HyprlandService.enableAnimations ? Constants.animSlow : 0
-    readonly property int closeDuration: HyprlandService.enableAnimations ? Constants.animNormal : 0
-    property int fadeDuration: HyprlandService.enableAnimations ? Constants.animNormal : 0
+    property int animationDuration: CompositorService.shellAnimationsEnabled ? Constants.animSlow : 0
+    readonly property int closeDuration: CompositorService.shellAnimationsEnabled ? Constants.animNormal : 0
+    property int fadeDuration: CompositorService.shellAnimationsEnabled ? Constants.animNormal : 0
     property color backgroundColor: Theme.bg
     property int preferredWidth: (innerContentHolder.children.length > 0 && innerContentHolder.children[0].implicitWidth > 0) ? (innerContentHolder.children[0].implicitWidth + contentPadding * 2) : 600
     property int preferredHeight: (innerContentHolder.children.length > 0 && innerContentHolder.children[0].implicitHeight > 0) ? (innerContentHolder.children[0].implicitHeight + contentPadding * 2) : 500
@@ -217,7 +217,7 @@ PanelWindow {
     }
 
     Behavior on smoothPreferredWidth {
-        enabled: HyprlandService.enableAnimations && (root.isIsland || (root.isOpen && root.bounceProgress >= 0.95))
+        enabled: CompositorService.shellAnimationsEnabled && (root.isIsland || (root.isOpen && root.bounceProgress >= 0.95))
 
         NumberAnimation {
             duration: Constants.animNormal
@@ -232,7 +232,7 @@ PanelWindow {
     }
 
     Behavior on smoothPreferredHeight {
-        enabled: HyprlandService.enableAnimations && (root.isIsland || (root.isOpen && root.bounceProgress >= 0.95))
+        enabled: CompositorService.shellAnimationsEnabled && (root.isIsland || (root.isOpen && root.bounceProgress >= 0.95))
 
         NumberAnimation {
             duration: Constants.animNormal
@@ -242,7 +242,7 @@ PanelWindow {
     }
 
     Behavior on smoothWindowRadius {
-        enabled: HyprlandService.enableAnimations && (root.isIsland || (root.isOpen && root.bounceProgress >= 0.95))
+        enabled: CompositorService.shellAnimationsEnabled && (root.isIsland || (root.isOpen && root.bounceProgress >= 0.95))
 
         NumberAnimation {
             duration: Constants.animNormal
@@ -252,7 +252,7 @@ PanelWindow {
     }
 
     Behavior on smoothContentPadding {
-        enabled: HyprlandService.enableAnimations && (root.isIsland || (root.isOpen && root.bounceProgress >= 0.95))
+        enabled: CompositorService.shellAnimationsEnabled && (root.isIsland || (root.isOpen && root.bounceProgress >= 0.95))
 
         NumberAnimation {
             duration: Constants.animNormal
@@ -262,7 +262,7 @@ PanelWindow {
     }
 
     Behavior on openProgress {
-        enabled: HyprlandService.enableAnimations
+        enabled: CompositorService.shellAnimationsEnabled
 
         NumberAnimation {
             duration: root.isOpen ? root.fadeDuration : root.closeDuration
@@ -272,7 +272,7 @@ PanelWindow {
     }
 
     Behavior on bounceProgress {
-        enabled: HyprlandService.enableAnimations
+        enabled: CompositorService.shellAnimationsEnabled
 
         NumberAnimation {
             duration: root.isOpen ? ((root.isIsland && AppState.hasActiveNotification) ? Constants.animSlow : (root.isIsland ? Constants.animExpressive : Constants.animNormal)) : Constants.animNormal

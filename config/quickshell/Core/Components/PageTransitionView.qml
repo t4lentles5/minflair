@@ -29,7 +29,7 @@ Rectangle {
         if (activeIndex === lastIndex)
             return ;
 
-        if (!HyprlandService.enableAnimations || (root.Window.window && !root.Window.window.visible)) {
+        if (!CompositorService.shellAnimationsEnabled || (root.Window.window && !root.Window.window.visible)) {
             root.lastIndex = root.activeIndex;
             root.contentNeedsUpdate(root.activeIndex);
             return ;

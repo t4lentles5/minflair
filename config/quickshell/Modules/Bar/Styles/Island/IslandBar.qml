@@ -197,7 +197,7 @@ Item {
         leftPill.openProgress = 0;
         centerPill.openProgress = 0;
         rightPill.openProgress = 0;
-        if (!HyprlandService.enableAnimations)
+        if (!CompositorService.shellAnimationsEnabled)
             finishClosing();
 
     }

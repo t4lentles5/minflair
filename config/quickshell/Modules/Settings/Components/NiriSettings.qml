@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.Core
 import qs.Core.Components
+import qs.Core.Services
 
 ColumnLayout {
     id: root
@@ -335,6 +336,115 @@ ColumnLayout {
             model: ["Off", "On"]
             currentIndex: root.values?.shadow ? 1 : 0
             onActivated: index => root.apply("shadow", index === 1)
+        }
+
+        SettingSpinBox {
+            label: "Window shadow softness"
+            to: 100
+            suffix: " px"
+            enabled: !!root.values?.shadow
+            value: root.windowValue("shadowSoftness", 30)
+            onMoved: value => root.apply("shadowSoftness", value)
+        }
+
+        SettingSpinBox {
+            label: "Window shadow spread"
+            to: 100
+            suffix: " px"
+            enabled: !!root.values?.shadow
+            value: root.windowValue("shadowSpread", 5)
+            onMoved: value => root.apply("shadowSpread", value)
+        }
+
+        ThemedSelect {
+            label: "Window and panel blur"
+            model: ["Off", "On"]
+            currentIndex: root.windowValue("blur", false) ? 1 : 0
+            onActivated: index => root.apply("blur", index === 1)
+        }
+
+        SettingSpinBox {
+            label: "Blur offset"
+            from: 1
+            to: 15
+            enabled: root.windowValue("blur", false)
+            value: root.windowValue("blurOffset", 3)
+            onMoved: value => root.apply("blurOffset", value)
+        }
+
+        SettingSpinBox {
+            label: "Blur passes"
+            from: 1
+            to: 10
+            enabled: root.windowValue("blur", false)
+            value: root.windowValue("blurPasses", 3)
+            onMoved: value => root.apply("blurPasses", value)
+        }
+    }
+
+    AppGroup {
+        title: "Shell effects"
+        icon: "sparkles"
+        visible: root.section === "effects" && root.values !== null
+
+        SettingSpinBox {
+            label: "Shell animation speed"
+            from: 0
+            to: 2
+            stepSize: 0.1
+            decimals: 1
+            suffix: "×"
+            allowOff: true
+            offText: "Off"
+            value: SettingsService.niriShellAnimationSpeed
+            onMoved: value => {
+                SettingsService.niriShellAnimationSpeed = value;
+                SettingsService.saveSettings();
+            }
+        }
+
+        SettingSpinBox {
+            label: "Panel background opacity"
+            from: 50
+            to: 100
+            suffix: "%"
+            value: Theme.bgOpacity * 100
+            onMoved: value => {
+                Theme.bgOpacity = value / 100;
+                Theme.saveScheme();
+            }
+        }
+
+        SettingToggle {
+            label: "Shell shadows"
+            bindTarget: SettingsService
+            bindProperty: "niriShellShadow"
+            onToggled: SettingsService.saveSettings()
+        }
+
+        SettingSpinBox {
+            label: "Shell shadow range"
+            from: 1
+            to: 60
+            suffix: " px"
+            enabled: SettingsService.niriShellShadow
+            value: SettingsService.niriShellShadowRange
+            onMoved: value => {
+                SettingsService.niriShellShadowRange = value;
+                SettingsService.saveSettings();
+            }
+        }
+
+        SettingSpinBox {
+            label: "Shell shadow spread"
+            from: 1
+            to: 4
+            enabled: SettingsService.niriShellShadow
+            value: SettingsService.niriShellShadowSpread
+            onMoved: value => {
+                SettingsService.niriShellShadowSpread = value;
+                SettingsService.saveSettings();
+            }
         }
     }
 

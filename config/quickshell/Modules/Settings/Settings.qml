@@ -36,7 +36,7 @@ AppWindow {
         },
         "2": {
             "title": "Visual Effects",
-            "subtitle": CompositorService.isNiri ? "Window animations, opacity, and shadows" : "Blur, opacity, window animations, and shadow effects",
+            "subtitle": "Blur, opacity, window animations, and shadow effects",
             "category": "DESKTOP"
         },
         "3": {

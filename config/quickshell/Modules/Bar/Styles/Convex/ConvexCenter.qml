@@ -107,7 +107,7 @@ Item {
         isClosing = true;
         isOpen = false;
         openProgress = 0;
-        if (!HyprlandService.enableAnimations)
+        if (!CompositorService.shellAnimationsEnabled)
             finishClosingCenter();
 
     }
@@ -319,7 +319,7 @@ Item {
 
     // ANIMATIONS & BEHAVIORS
     Behavior on openProgress {
-        enabled: HyprlandService.enableAnimations
+        enabled: CompositorService.shellAnimationsEnabled
 
         NumberAnimation {
             duration: root.isClosing ? Constants.animNormal : Constants.animExpressive
@@ -334,7 +334,7 @@ Item {
     }
 
     Behavior on notifProgress {
-        enabled: HyprlandService.enableAnimations
+        enabled: CompositorService.shellAnimationsEnabled
 
         NumberAnimation {
             duration: notifLayer.isRemovingNotif ? Constants.animFast : Constants.animExpressive
@@ -350,7 +350,7 @@ Item {
     }
 
     Behavior on smoothExpandedW {
-        enabled: HyprlandService.enableAnimations && root.openProgress >= 0.85
+        enabled: CompositorService.shellAnimationsEnabled && root.openProgress >= 0.85
 
         NumberAnimation {
             duration: Constants.animSlow
@@ -360,7 +360,7 @@ Item {
     }
 
     Behavior on smoothExpandedH {
-        enabled: HyprlandService.enableAnimations && root.openProgress >= 0.85
+        enabled: CompositorService.shellAnimationsEnabled && root.openProgress >= 0.85
 
         NumberAnimation {
             duration: Constants.animSlow
@@ -370,7 +370,7 @@ Item {
     }
 
     Behavior on smoothNotifW {
-        enabled: HyprlandService.enableAnimations && root.notifProgress >= 0.85
+        enabled: CompositorService.shellAnimationsEnabled && root.notifProgress >= 0.85
 
         NumberAnimation {
             duration: Constants.animSlow
@@ -380,7 +380,7 @@ Item {
     }
 
     Behavior on smoothNotifH {
-        enabled: HyprlandService.enableAnimations && root.notifProgress >= 0.85
+        enabled: CompositorService.shellAnimationsEnabled && root.notifProgress >= 0.85
 
         NumberAnimation {
             duration: Constants.animSlow
@@ -390,7 +390,7 @@ Item {
     }
 
     Behavior on smoothIdleW {
-        enabled: HyprlandService.enableAnimations
+        enabled: CompositorService.shellAnimationsEnabled
 
         NumberAnimation {
             duration: Constants.animNormal
@@ -400,7 +400,7 @@ Item {
     }
 
     Behavior on osdProgress {
-        enabled: HyprlandService.enableAnimations
+        enabled: CompositorService.shellAnimationsEnabled
 
         NumberAnimation {
             duration: root.hasActiveOsd ? Constants.animFast : Constants.animNormal
@@ -410,7 +410,7 @@ Item {
     }
 
     Behavior on osdW {
-        enabled: HyprlandService.enableAnimations
+        enabled: CompositorService.shellAnimationsEnabled
 
         NumberAnimation {
             duration: Constants.animFast

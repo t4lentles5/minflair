@@ -32,8 +32,8 @@ Item {
     property real smoothHeight: targetHeight
     property int targetWidth: preferredWidth > 0 ? preferredWidth : widgetWidth
     property real smoothWidth: targetWidth
-    property int animationDuration: HyprlandService.enableAnimations ? Constants.animExpressive : 0
-    readonly property int closeDuration: HyprlandService.enableAnimations ? Constants.animNormal : 0
+    property int animationDuration: CompositorService.shellAnimationsEnabled ? Constants.animExpressive : 0
+    readonly property int closeDuration: CompositorService.shellAnimationsEnabled ? Constants.animNormal : 0
     property color backgroundColor: Theme.bg
     property bool animateHeight: false
     property bool _visible: false
@@ -68,7 +68,7 @@ Item {
             root.widgetOpened();
         } else {
             root.widgetClosed();
-            if (!HyprlandService.enableAnimations) {
+            if (!CompositorService.shellAnimationsEnabled) {
                 root._visible = false;
                 root.fullyClosed();
             } else {
@@ -186,7 +186,7 @@ Item {
             }
 
             Behavior on y {
-                enabled: HyprlandService.enableAnimations && root.isOpen && root.bounceProgress >= 0.99
+                enabled: CompositorService.shellAnimationsEnabled && root.isOpen && root.bounceProgress >= 0.99
 
                 NumberAnimation {
                     duration: Constants.animSlow
@@ -200,7 +200,7 @@ Item {
     }
 
     Behavior on bounceProgress {
-        enabled: HyprlandService.enableAnimations
+        enabled: CompositorService.shellAnimationsEnabled
 
         NumberAnimation {
             duration: root.isOpen ? root.animationDuration : root.closeDuration
@@ -218,7 +218,7 @@ Item {
     }
 
     Behavior on smoothHeight {
-        enabled: HyprlandService.enableAnimations && root.isOpen && root.bounceProgress >= 0.99
+        enabled: CompositorService.shellAnimationsEnabled && root.isOpen && root.bounceProgress >= 0.99
 
         NumberAnimation {
             duration: Constants.animSlow
@@ -228,7 +228,7 @@ Item {
     }
 
     Behavior on smoothWidth {
-        enabled: HyprlandService.enableAnimations && root.isOpen && root.bounceProgress >= 0.99
+        enabled: CompositorService.shellAnimationsEnabled && root.isOpen && root.bounceProgress >= 0.99
 
         NumberAnimation {
             duration: Constants.animSlow

@@ -18,7 +18,7 @@ Item {
     height: scaledIconSize
     implicitWidth: scaledIconSize
     implicitHeight: scaledIconSize
-    layer.enabled: HyprlandService.hyprShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver")
+    layer.enabled: CompositorService.shellShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver")
 
     Item {
         id: starContainer
@@ -92,7 +92,7 @@ Item {
         SequentialAnimation {
             id: introAnim
 
-            running: HyprlandService.enableAnimations && root.enableIntroAnim
+            running: CompositorService.shellAnimationsEnabled && root.enableIntroAnim
 
             PropertyAction {
                 target: mainStarShape
@@ -179,7 +179,7 @@ Item {
         SequentialAnimation {
             id: intervalAnim
 
-            running: HyprlandService.enableAnimations && Constants.durationFactor > 0 && root.enableIntervalAnim && !introAnim.running
+            running: CompositorService.shellAnimationsEnabled && Constants.durationFactor > 0 && root.enableIntervalAnim && !introAnim.running
             loops: Animation.Infinite
 
             PauseAnimation {

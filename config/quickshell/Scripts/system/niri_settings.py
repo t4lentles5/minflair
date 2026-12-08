@@ -27,6 +27,10 @@ OPTIONS = {
     "repeatDelay": (("input", "keyboard", "repeat-delay"), 600, 0, 2000),
     "repeatRate": (("input", "keyboard", "repeat-rate"), 25, 0, 100),
     "cursorHideMs": (("cursor", "hide-after-inactive-ms"), 0, 0, 30000),
+    "blurPasses": (("blur", "passes"), 3, 1, 10),
+    "blurOffset": (("blur", "offset"), 3, 1, 15),
+    "shadowSoftness": (("layout", "shadow", "softness"), 30, 0, 100),
+    "shadowSpread": (("layout", "shadow", "spread"), 5, 0, 100),
 }
 DEVICE_OPTIONS = {
     "mouseSensitivity": ("mouse", "accel-speed", 0.0, -1, 1),
@@ -123,6 +127,8 @@ def read_settings(nodes):
     values["animations"] = flag(nodes, ("animations",), True)
     values["shadow"] = flag(nodes, ("layout", "shadow"), False)
     values["borderEnabled"] = flag(nodes, ("layout", "border"), False)
+    blur = arguments(global_nodes, ("window-rule", "background-effect", "blur"))
+    values["blur"] = bool(blur and blur[-1][0] == "true")
     for key, (device, name, default, *bounds) in DEVICE_OPTIONS.items():
         children = device_nodes(nodes, device)
         if isinstance(default, bool):
@@ -221,14 +227,14 @@ def update_override(settings, request, custom_nodes):
     elif key in OPTIONS:
         _, _, minimum, maximum = OPTIONS[key]
         value = number(value, minimum, maximum)
-        if key in ("repeatDelay", "repeatRate", "cursorHideMs"):
+        if key in ("repeatDelay", "repeatRate", "cursorHideMs", "blurPasses"):
             value = int(value)
         if key == "cursorHideMs" and value == 0:
             settings.pop(key, None)
             return
         elif key == "border":
             settings["borderEnabled"] = value > 0
-    elif key in ("animations", "shadow", "borderEnabled", *INPUT_FLAGS):
+    elif key in ("animations", "shadow", "borderEnabled", "blur", *INPUT_FLAGS):
         if not isinstance(value, bool):
             raise ValueError("Expected an on/off value.")
         if key in INPUT_FLAGS and not value:
@@ -324,6 +330,11 @@ def render(settings, custom_nodes):
     if "rounding" in settings:
         clip = "true" if settings["rounding"] > 0 else "false"
         put(("window-rule", "clip-to-geometry"), f"clip-to-geometry {clip}")
+    if "blur" in settings:
+        rule = "blur true" if settings["blur"] else "blur false"
+        put(("window-rule", "background-effect", "blur"), rule)
+        put(("layer-rule", "match"), 'match namespace="^quickshell$"')
+        put(("layer-rule", "background-effect", "blur"), rule)
     for device in ("mouse", "touchpad"):
         changes = {}
         for key, (target, name, default, *bounds) in DEVICE_OPTIONS.items():

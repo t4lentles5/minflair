@@ -24,7 +24,7 @@ QtObject {
     // Island idle pill height. The pills, the exclusive zone (bar surface) and
     // the overlay's starting height must share this value or gaps appear.
     property int islandBarHeight: size3Xl + size2Xs
-    readonly property real durationFactor: (HyprlandService.enableAnimations && !DisplayProfileService.gameModeActive && SystemInfoService.powerProfile !== "power-saver") ? (1 / Math.max(0.1, HyprlandService.animationSpeedFactor)) : 0
+    readonly property real durationFactor: (CompositorService.shellAnimationsEnabled && !DisplayProfileService.gameModeActive && SystemInfoService.powerProfile !== "power-saver") ? (1 / Math.max(0.1, CompositorService.shellAnimationSpeed)) : 0
     property int animUltraFast: Math.round(100 * durationFactor)
     property int animFast: Math.round(150 * durationFactor)
     property int animNormal: Math.round(250 * durationFactor)
