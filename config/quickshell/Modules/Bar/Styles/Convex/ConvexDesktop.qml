@@ -23,9 +23,10 @@ PanelWindow {
     property int barHeight: BarStyleConfig.barHeight("convex")
     property real animatedBarHeight: barHeight
     property int bezelSize: Constants.sizeXs
-    property bool hasFullscreen: CompositorService.isNiri
-        ? CompositorService.fullscreenOnOutput(screen?.name)
-        : CompositorService.focusedWorkspaceHasFullscreen && HyprlandService.isTrueFullscreen
+    // Niri places true fullscreen above the top layer. Let it decide when
+    // to cover the frame because windowed fullscreen shares the Wayland flag.
+    property bool hasFullscreen: CompositorService.isHyprland
+        && CompositorService.focusedWorkspaceHasFullscreen && HyprlandService.isTrueFullscreen
     property real fsTransitionProg: hasFullscreen ? 0 : 1
     readonly property bool needsFocus: root.isConvexMode && AppState.isFocusWidgetOpen && convexPanels.hasAnyDrawerOpen
 
@@ -87,6 +88,7 @@ PanelWindow {
 
     PanelFocusGrab {
         panel: root
+        needsFocus: root.needsFocus
         onCleared: {
             slurpCheckProcess.running = true;
         }

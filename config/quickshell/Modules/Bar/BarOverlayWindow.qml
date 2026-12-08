@@ -140,6 +140,7 @@ PanelWindow {
 
     PanelFocusGrab {
         panel: root
+        needsFocus: root.needsFocus
         onCleared: {
             slurpCheckProcess.running = true;
         }
