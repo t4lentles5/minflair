@@ -7,6 +7,8 @@ Item {
     id: root
 
     property var workspaces: []
+    property var pinnedWindows: ({})
+    property var pendingMoves: ({})
 
     function workspacesForOutput(output) {
         const outputName = output || workspaces.find(workspace => workspace.is_focused)?.output;
@@ -40,6 +42,46 @@ Item {
         Quickshell.execDetached(["niri", "msg", "action", "spawn", "--", "sh", "-c", command]);
     }
 
+    function togglePinnedWindow() {
+        const workspace = workspaces.find(entry => entry.is_focused);
+        const windowId = workspace?.active_window_id;
+        if (!windowId || !workspace.output || workspace.name === "minflair-scratchpad")
+            return;
+
+        if (pinnedWindows[windowId]) {
+            delete pinnedWindows[windowId];
+            delete pendingMoves[windowId];
+            return;
+        }
+
+        pinnedWindows[windowId] = workspace.output;
+        Quickshell.execDetached(["niri", "msg", "action", "move-window-to-floating", "--id", String(windowId)]);
+    }
+
+    function followWorkspace(workspace) {
+        if (workspace.name === "minflair-scratchpad")
+            return;
+        for (const [id, output] of Object.entries(pinnedWindows)) {
+            if (output === workspace.output)
+                pendingMoves[id] = workspace.id;
+        }
+        sendPendingMoves();
+    }
+
+    function sendPendingMoves() {
+        if (pinMove.running)
+            return;
+        const requests = Object.entries(pendingMoves).map(([id, workspace]) => JSON.stringify({
+            Action: { MoveWindowToWorkspace: { window_id: Number(id), reference: { Id: workspace }, focus: false } }
+        }));
+        pendingMoves = {};
+        if (!requests.length)
+            return;
+        pinMove.command = ["sh", "-c", 'for request do printf "%s\\n" "$request" | socat -T 2 - "UNIX-CONNECT:$NIRI_SOCKET" >/dev/null; done',
+            "niri-move-pinned", ...requests];
+        pinMove.running = true;
+    }
+
     function handleEvent(line) {
         let event;
         try {
@@ -50,7 +92,12 @@ Item {
         }
 
         if (event.WorkspacesChanged) {
+            const previous = workspaces;
             workspaces = event.WorkspacesChanged.workspaces;
+            for (const workspace of workspaces) {
+                if (workspace.is_active && !previous.some(entry => entry.is_active && entry.id === workspace.id))
+                    followWorkspace(workspace);
+            }
         } else if (event.WorkspaceActivated) {
             const activation = event.WorkspaceActivated;
             const workspace = workspaces.find(entry => entry.id === activation.id);
@@ -61,12 +108,28 @@ Item {
                 is_active: entry.output === workspace.output ? entry.id === activation.id : entry.is_active,
                 is_focused: activation.focused ? entry.id === activation.id : entry.is_focused
             }));
+            followWorkspace(workspace);
         } else if (event.WorkspaceActiveWindowChanged) {
             const change = event.WorkspaceActiveWindowChanged;
             workspaces = workspaces.map(entry => entry.id === change.workspace_id
                 ? Object.assign({}, entry, { active_window_id: change.active_window_id })
                 : entry);
+        } else if (event.WindowClosed) {
+            delete pinnedWindows[event.WindowClosed.id];
+            delete pendingMoves[event.WindowClosed.id];
+        } else if (event.WindowOpenedOrChanged) {
+            const window = event.WindowOpenedOrChanged.window;
+            if (!window.is_floating || workspaces.some(entry => entry.id === window.workspace_id
+                && entry.name === "minflair-scratchpad")) {
+                delete pinnedWindows[window.id];
+                delete pendingMoves[window.id];
+            }
         }
+    }
+
+    Process {
+        id: pinMove
+        onExited: Qt.callLater(root.sendPendingMoves)
     }
 
     Process {
@@ -97,6 +160,8 @@ Item {
         onExited: {
             // Niri sends a fresh WorkspacesChanged snapshot on every connection.
             root.workspaces = [];
+            root.pinnedWindows = {};
+            root.pendingMoves = {};
             reconnect.restart();
         }
     }

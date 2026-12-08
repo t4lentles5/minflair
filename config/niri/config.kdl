@@ -680,6 +680,7 @@ binds {
     Mod+N repeat=false hotkey-overlay-title="Send Window to Scratchpad" { spawn-sh r#"exec python3 "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/Scripts/system/niri_scratchpad.py" hide"#; }
     Mod+Shift+N repeat=false hotkey-overlay-title="Toggle Scratchpad" { spawn-sh r#"exec python3 "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/Scripts/system/niri_scratchpad.py" toggle"#; }
     Mod+Ctrl+N repeat=false hotkey-overlay-title="Restore Window from Scratchpad" { spawn-sh r#"exec python3 "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/Scripts/system/niri_scratchpad.py" restore"#; }
+    Mod+Alt+P repeat=false hotkey-overlay-title="Pin Window Across Workspaces" { spawn "qs" "ipc" "call" "niriWindows" "togglePin"; }
 
     // The following binds move the focused window in and out of a column.
     // If the window is alone, they will consume it into the nearby column to the side.

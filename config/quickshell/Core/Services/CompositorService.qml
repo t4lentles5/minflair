@@ -35,6 +35,11 @@ Item {
             backend?.launchShell(command);
     }
 
+    function togglePinnedWindow() {
+        if (isNiri)
+            backend?.togglePinnedWindow();
+    }
+
     Loader {
         id: backendLoader
         active: isHyprland || isNiri

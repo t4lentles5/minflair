@@ -37,6 +37,14 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "niriWindows"
+
+        function togglePin() {
+            CompositorService.togglePinnedWindow();
+        }
+    }
+
+    IpcHandler {
         function showVolume(volume: string, isMuted: string) {
             OsdService.displayVolume(volume, isMuted);
         }
