@@ -19,7 +19,7 @@ ColumnLayout {
     readonly property var currentOutput: outputs.find(output => output.name === selectedOutput)
     readonly property var modes: (currentOutput?.modes ?? []).map(mode =>
         mode.width + "x" + mode.height + "@" + (mode.refresh_rate / 1000).toFixed(3))
-    readonly property bool editableOutput: !!currentOutput?.logical && !currentOutput?.customRule
+    readonly property bool editableOutput: !!currentOutput?.logical
 
     Layout.fillWidth: true
     spacing: Constants.sizeLg
@@ -199,9 +199,8 @@ ColumnLayout {
         ThemedText {
             Layout.fillWidth: true
             visible: text !== ""
-            text: root.values?.displayError || (root.currentOutput?.customRule
-                ? "This display is managed by an output rule in your Niri configuration."
-                : root.currentOutput && !root.currentOutput.logical ? "This display is disabled." : "")
+            text: root.values?.displayError
+                || (root.currentOutput && !root.currentOutput.logical ? "This display is disabled." : "")
             wrapMode: Text.Wrap
             textFormat: Text.PlainText
         }
@@ -265,11 +264,20 @@ ColumnLayout {
         visible: root.section === "windows" && root.values !== null
 
         SettingSpinBox {
-            label: "Window gap"
+            label: "Inner window gaps"
             to: 100
             suffix: " px"
             value: root.windowValue("gaps", 8)
             onMoved: value => root.apply("gaps", value)
+        }
+
+        SettingSpinBox {
+            label: "Outer window gaps"
+            from: 0
+            to: 100
+            suffix: " px"
+            value: root.windowValue("outerGap", 8)
+            onMoved: value => root.apply("outerGap", value)
         }
 
         SettingSpinBox {

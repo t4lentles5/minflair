@@ -16,8 +16,8 @@ sys.dont_write_bytecode = True
 from niri_kdl import config_nodes, config_path, render_node
 
 FRAGMENT = "minflair-settings.kdl"
+DISPLAYS = "minflair-displays.kdl"
 HEADER = "// Minflair settings "
-INCLUDE = f'include "{FRAGMENT}"'
 OPTIONS = {
     "gaps": (("layout", "gaps"), 16, 0, 100),
     "border": (("layout", "border", "width"), 4, 0, 20),
@@ -127,6 +127,8 @@ def read_settings(nodes):
     values["animations"] = flag(nodes, ("animations",), True)
     values["shadow"] = flag(nodes, ("layout", "shadow"), False)
     values["borderEnabled"] = flag(nodes, ("layout", "border"), False)
+    strut = arguments(nodes, ("layout", "struts", "top"))
+    values["outerGap"] = max(0, values["gaps"] + (float(strut[-1][0]) if strut else 0))
     blur = arguments(global_nodes, ("window-rule", "background-effect", "blur"))
     values["blur"] = bool(blur and blur[-1][0] == "true")
     for key, (device, name, default, *bounds) in DEVICE_OPTIONS.items():
@@ -151,28 +153,33 @@ def live_outputs():
     return list(json.loads(result.stdout).values())
 
 
-def matching_rule(nodes, output):
+def output_identifiers(output):
     identifiers = {output["name"].casefold()}
     identifiers.add(
         " ".join(
             output.get(key) or "Unknown" for key in ("make", "model", "serial")
         ).casefold()
     )
-    return any(
-        args and args[0].casefold() in identifiers
-        for name, args, _, _ in nodes
-        if name == "output"
+    return identifiers
+
+
+def display_rule(nodes, identifiers):
+    return next(
+        (node for node in nodes if node[0] == "output" and node[1]
+         and node[1][0].casefold() in identifiers),
+        None,
     )
+
+
+def matching_rule(nodes, output):
+    return display_rule(nodes, output_identifiers(output))
 
 
 def describe(path, fragment):
     custom_nodes = list(read_nodes(path, skip=fragment))
     values = settings_values(path, custom_nodes)
     try:
-        values["outputs"] = [
-            dict(output, customRule=matching_rule(custom_nodes, output))
-            for output in live_outputs()
-        ]
+        values["outputs"] = live_outputs()
     except (OSError, ValueError, subprocess.TimeoutExpired) as error:
         values["outputs"] = []
         values["displayError"] = str(error)
@@ -224,6 +231,8 @@ def update_override(settings, request, custom_nodes):
         if not isinstance(value["theme"], str) or not value["theme"]:
             raise ValueError("Select a cursor theme.")
         value = {"theme": value["theme"], "size": int(number(value["size"], 1, 255))}
+    elif key == "outerGap":
+        value = number(value, 0, 100)
     elif key in OPTIONS:
         _, _, minimum, maximum = OPTIONS[key]
         value = number(value, minimum, maximum)
@@ -267,9 +276,9 @@ def update_override(settings, request, custom_nodes):
         output = next(
             (entry for entry in live_outputs() if entry["name"] == name), None
         )
-        if not output or not output["logical"] or matching_rule(custom_nodes, output):
+        if not output or not output["logical"]:
             raise ValueError(
-                "This display is disconnected, disabled, or configured in your Niri files."
+                "This display is disconnected or disabled."
             )
         if key == "mode":
             modes = {
@@ -284,7 +293,9 @@ def update_override(settings, request, custom_nodes):
             if not isinstance(value, list) or len(value) != 2:
                 raise ValueError("Enter X and Y positions in logical pixels.")
             value = [int(number(coordinate, -32768, 32767)) for coordinate in value]
-        settings.setdefault("outputs", {}).setdefault(name, {})[key] = value
+        display = settings.setdefault("outputs", {}).setdefault(name, {})
+        display["identifiers"] = sorted(output_identifiers(output))
+        display[key] = value
         return
     else:
         raise ValueError("Unknown Niri setting.")
@@ -330,6 +341,11 @@ def render(settings, custom_nodes):
     if "rounding" in settings:
         clip = "true" if settings["rounding"] > 0 else "false"
         put(("window-rule", "clip-to-geometry"), f"clip-to-geometry {clip}")
+    if "outerGap" in settings:
+        gaps = settings.get("gaps", read_settings(custom_nodes)["gaps"])
+        offset = settings["outerGap"] - gaps
+        for side in ("left", "right", "top", "bottom"):
+            put(("layout", "struts", side), f"{side} {offset:g}")
     if "blur" in settings:
         rule = "blur true" if settings["blur"] else "blur false"
         put(("window-rule", "background-effect", "blur"), rule)
@@ -365,6 +381,15 @@ def render(settings, custom_nodes):
         put(("cursor", "xcursor-size"), f'xcursor-size {appearance["size"]}')
     for name, output in settings.get("outputs", {}).items():
         section = "output " + json.dumps(name, ensure_ascii=False)
+        if "identifiers" in output:
+            base = display_rule(custom_nodes, output["identifiers"])
+            if base:
+                overridden = {key for key in ("mode", "scale", "position") if key in output}
+                if "mode" in overridden:
+                    overridden.add("modeline")
+                tree[section] = {
+                    node[0]: render_node(node) for node in base[3] if node[0] not in overridden
+                }
         if "mode" in output:
             put((section, "mode"), f'mode {json.dumps(output["mode"])}')
         if "scale" in output:
@@ -403,7 +428,7 @@ def save(path, fragment, request):
         previous = fragment.read_text(encoding="utf-8") if fragment.exists() else None
         if previous is not None and not previous.startswith(HEADER):
             raise ValueError(
-                f"{FRAGMENT} already exists and is not managed by Minflair."
+                f"{fragment.name} already exists and is not managed by Minflair."
             )
         settings = (
             json.loads(previous.splitlines()[0][len(HEADER) :]) if previous else {}
@@ -421,14 +446,17 @@ def save(path, fragment, request):
         new_config = None
         try:
             # Keep staged files alongside the originals so relative includes resolve.
-            include_lines = re.compile(r"(?m)^[ \t]*" + re.escape(INCLUDE) + r"[ \t]*$")
+            include = f'include "{fragment.name}"'
+            include_lines = re.compile(r"(?m)^[ \t]*" + re.escape(include) + r"[ \t]*$")
             installed = bool(include_lines.search(original))
             candidate_include = f'include "{new_fragment.name}"'
-            candidate = (
-                include_lines.sub(candidate_include, original)
-                if installed
-                else original + "\n\n" + candidate_include + "\n"
-            )
+            # Niri uses the first matching output rule, so display overrides go first.
+            if installed:
+                candidate = include_lines.sub(candidate_include, original)
+            elif fragment.name == DISPLAYS:
+                candidate = candidate_include + "\n\n" + original
+            else:
+                candidate = original + "\n\n" + candidate_include + "\n"
             new_config = staged_file(path, candidate, mode)
             result = subprocess.run(
                 ["niri", "validate", "-c", str(new_config)],
@@ -451,7 +479,7 @@ def save(path, fragment, request):
                 )
             if not installed:
                 new_config.write_text(
-                    original + "\n\n" + INCLUDE + "\n", encoding="utf-8"
+                    candidate.replace(candidate_include, include, 1), encoding="utf-8"
                 )
             new_fragment.replace(fragment)
             if not installed:
@@ -473,9 +501,11 @@ if __name__ == "__main__":
             )
         else:
             request = json.loads(sys.argv[1]) if len(sys.argv) > 1 else None
+            display_request = request is not None and request["key"] in ("mode", "scale", "position")
             if request is not None:
-                save(path, fragment, request)
-            if request is None or request["key"] in ("mode", "scale", "position"):
+                target = path.with_name(DISPLAYS) if display_request else fragment
+                save(path, target, request)
+            if request is None or display_request:
                 values = describe(path, fragment)
             else:
                 values = settings_values(path, list(read_nodes(path, skip=fragment)))
