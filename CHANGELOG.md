@@ -12,13 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Niri support**. Choose Niri, Hyprland, or both in the installer. Quickshell detects the active compositor and uses its workspace, fullscreen, and app-launching integration.
-- **Niri settings in Quickshell**. Configure monitors, gaps, borders, window corner radius, animations, opacity, shadows, and keyboard layouts. Minflair validates changes before saving them to a separate KDL file included by the active Niri configuration.
-- **Niri session controls**. The Keybinds Cheat Sheet reads Niri shortcuts, including bindings from included files. The session also supports automatic locking with swayidle and swaylock, hardware-key feedback, a persistent touchpad toggle, Night Light, and the color picker.
-- **Screen capture on Niri**. Take delayed screenshots, extract English or Spanish text with OCR, and record a monitor or region from the capture menu. Full recording can use GPU Screen Recorder through the GNOME portal, with a fallback to wf-recorder.
+- **Niri settings in Quickshell**. Configure displays, inner and outer gaps, borders, window and shell effects, mouse and touchpad behavior, cursor appearance, and keyboard layouts. Minflair validates changes before saving them to KDL files included by the active Niri configuration.
+- **Niri session controls**. The Keybinds Cheat Sheet reads bindings from the main configuration and its includes. The session supports automatic locking through swayidle, Quickshell, and a swaylock fallback. It also supports hardware-key feedback, a persistent touchpad toggle, Night Light, and the color picker.
+- **Niri window controls**. Send windows to a scratchpad workspace, restore them, and pin floating windows to follow workspaces on the same monitor. Apps and dialogs such as Settings, Steam Friends and the package manager have floating rules.
+- **Niri power profiles**. Gaming enables VRR on compatible displays and reduces compositor effects. Power Saver disables compositor animations, blur, and shadows.
+- **Screen capture on Niri**. Capture all displays, an area, or a window with sound feedback. The capture menu also offers delayed screenshots, English and Spanish OCR, and monitor or region recording.
 
 ### Changed
 
-- **Compositor-aware installation and updates**. Hyprland and Niri can be selected independently. A Niri-only install keeps the shared desktop dependencies, and `minflair doctor` reports which compositor is running.
+- **Compositor-aware installation and updates**. Hyprland and Niri can be selected independently. A Niri-only install keeps the shared desktop dependencies and includes XWayland support for X11 apps. `minflair doctor` reports which compositor is running.
 - **Compositor-aware overlays**. The bar follows Niri's workspaces and fullscreen windows, and widgets such as the launcher and clipboard can take keyboard focus over fullscreen windows.
 
 ## [2.4.0] - 2026-11-29

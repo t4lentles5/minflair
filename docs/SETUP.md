@@ -96,45 +96,65 @@ custom config path. Open Niri's own shortcut overlay with
 | Toggle column tabs / add or remove window from column | `Mod+W` / `Mod+[` or `Mod+]`                                           |
 | Return to the last visited workspace                  | `Mod+Alt+Tab`                                                          |
 | Cycle through windows in a column                     | `Mod+Alt+G`                                                            |
+| Send to scratchpad / show or hide scratchpad           | `Mod+N` / `Mod+Shift+N`                                                |
+| Restore a window from the scratchpad                  | `Mod+Ctrl+N` while viewing the scratchpad                             |
+| Pin or unpin a window                                  | `Mod+Alt+P`                                                            |
 
 Workspace numbers are positions on the current monitor. `0` refers to
 position 10. If that position does not exist, Niri uses the last workspace.
 Configure multiple keyboard layouts to use `Mod+Space`.
 
-Niri uses columns and tabs for grouping. Hyprland's split toggle,
-pseudotiling, pinning, group locking and minimize scratchpad have no
-direct equivalent in this configuration.
+Niri uses columns and tabs for grouping. Use `Mod+[` or `Mod+]` to move a
+window between its own column and an adjacent column. Pseudotiling and group
+locking are specific to Hyprland. In Niri, use the width and height shortcuts
+to size individual tiled windows.
+
+The scratchpad is a regular named workspace created on demand. The restore
+shortcut brings the focused scratchpad window back to your previous workspace.
+Pinned windows float and follow workspace switches on the same monitor.
+Restarting Quickshell clears the pin state.
 
 ### Niri settings in Quickshell
 
-- **Windows & Display** reads connected displays from Niri. It can save
-  resolution, refresh rate, scale, and position for displays without a
-  custom `output` rule. It also controls gaps, corner radius, and borders.
-- **Visual Effects** controls animations, opacity, and shadows. Blur stays
-  compositor-specific. Niri 26.04 reports windowed fullscreen through the
-  same Wayland flag as fullscreen, so the Convex bar treats both as fullscreen.
-- **Keyboard & Clipboard** supports XKB layout codes such as `us,latam`,
-  repeat delay, and repeat rate. A custom XKB keymap file still takes precedence.
+- **Windows & Display** saves resolution, refresh rate, scale, and position for
+  active displays. Settings copies the other fields from a matching custom
+  output rule when it saves the override. It also controls inner gaps, outer
+  gaps, corner radius, and borders.
+- **Visual Effects** controls window and shell animations, opacity, shadows,
+  and blur on Niri 26.04. Niri covers the Convex bar in true fullscreen.
+- **Mouse & Touchpad** controls sensitivity, acceleration, button handedness,
+  scrolling, cursor appearance, and touchpad behavior. Focus and pointer-warp
+  options already set in your KDL remain controlled by that file.
+- **Keyboard & Clipboard** includes a layout picker, direct XKB code entry,
+  and repeat settings. A custom XKB keymap file controls the available layouts.
 
-On the first save, Minflair adds an include for `minflair-settings.kdl`
-beside the active Niri configuration. It validates changes before saving.
-Place any window rules that should take precedence after that include.
+Minflair validates changes before saving them in included files beside your
+Niri configuration. `minflair-displays.kdl` holds monitor overrides and
+`minflair-settings.kdl` holds other preferences. Place window rules that should
+take precedence after the settings include.
 
 ### Niri session and hardware keys
 
 `swayidle` locks the session after 10 minutes of inactivity, powers off
 monitors after 15, and requests suspension after 20 once the lock is
-secure. Monitors wake when activity resumes or the system wakes.
+secure. Monitors wake when activity resumes or the system wakes. Quickshell
+provides the themed lock screen, with swaylock as the fallback.
 
 Volume, microphone, brightness, and media keys show Minflair feedback
-when Quickshell is running. `Mod+Ctrl+T` toggles the touchpad. The
+when Quickshell is running. Caps Lock and Num Lock show feedback when the
+kernel exposes readable keyboard LEDs. `Mod+Ctrl+T` toggles the touchpad. The
 off state is saved in `minflair-settings.kdl`; turning it back on
 restores your own touchpad settings.
 
+The Niri component installs `xwayland-satellite` for X11 apps. Gaming Mode
+enables VRR on connected displays that support it and disables compositor
+effects. Power Saver turns off compositor animations, blur, and shadows.
+
 ### Capture and recording in Niri
 
-Open the capture menu with `Mod+Shift+S`. The delayed options wait three
-seconds before taking the screenshot or opening Niri's area selector.
+Open the capture menu with `Mod+Shift+S`. Full Screen captures all connected
+displays, and the area options open a selection overlay. The delayed options
+wait three seconds. Niri's native `Ctrl+Print` captures the focused display.
 Extract Text copies OCR output in English and Spanish to the clipboard.
 
 **Record Full** opens the system capture portal when GPU Screen Recorder

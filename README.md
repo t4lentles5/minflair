@@ -28,8 +28,8 @@
 - **Music, notifications and calendar** — Media controls with a live visualizer, grouped notifications and a calendar shared by both shell styles.
 - **Smart launcher and clipboard** — App search with an inline calculator, web search prefixes, quick commands and clipboard history.
 - **Pomodoro and system monitor** — Focus cycles with notifications, plus live CPU, GPU, RAM and storage metrics.
-- **Gaming mode** — A lightweight bar and gaming power profile, with compositor tuning for VRR and visual effects on Hyprland.
-- **Package manager and lock screen** — A graphical Arch/AUR package store, a wallpaper-matched lock screen on Hyprland, and swaylock on Niri.
+- **Gaming mode** — A lightweight bar and gaming power profile, with compositor tuning for VRR and visual effects on Hyprland and Niri.
+- **Package manager and lock screen** — A graphical Arch/AUR package store and a wallpaper-matched lock screen with PAM authentication.
 - **Developer-ready terminal** — Zsh, Starship, fast directory jumping, LazyGit, kitty layouts and a theme-synced Neovim setup.
 - **Battery health protection** — Optional 80% charge limit for supported laptops.
 
@@ -307,8 +307,9 @@ A modern, floating pill bar with an expandable dynamic island center. Notificati
 
 ### 🎮 Gaming Mode
 
-A compact bar for gaming sessions with a gaming power profile. On Hyprland,
-the profile also disables compositor effects and enables VRR.
+A compact bar for gaming sessions with a gaming power profile. On Hyprland
+and Niri, the profile disables compositor effects and enables VRR on supported
+displays.
 
 <img src="./assets/gaming.webp" alt="Gaming Mode Preview" />
 
@@ -345,9 +346,10 @@ Deep graphical customization built natively for Arch Linux:
 
 ### 🔒 Lock Screen
 
-On Hyprland, the wallpaper-matched lock screen features PAM authentication,
-unlock transitions, and real-time battery and system status. Niri uses
-swaylock with idle locking managed by swayidle.
+The wallpaper-matched lock screen features PAM authentication, unlock
+transitions, and real-time battery and system status. On Niri, swayidle manages
+idle locking. Minflair uses swaylock as a fallback when Quickshell cannot
+secure the session.
 
 <img src="./assets/lockscreen.png" alt="Lock Screen Preview" />
 
