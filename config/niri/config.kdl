@@ -677,6 +677,9 @@ binds {
     Mod+Shift+0 hotkey-overlay-title="Move Window to Workspace 10" { move-window-to-workspace 10; }
 
     Mod+Alt+Tab repeat=false hotkey-overlay-title="Focus Previously Visited Workspace" { focus-workspace-previous; }
+    Mod+N repeat=false hotkey-overlay-title="Send Window to Scratchpad" { spawn-sh r#"exec python3 "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/Scripts/system/niri_scratchpad.py" hide"#; }
+    Mod+Shift+N repeat=false hotkey-overlay-title="Toggle Scratchpad" { spawn-sh r#"exec python3 "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/Scripts/system/niri_scratchpad.py" toggle"#; }
+    Mod+Ctrl+N repeat=false hotkey-overlay-title="Restore Window from Scratchpad" { spawn-sh r#"exec python3 "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/Scripts/system/niri_scratchpad.py" restore"#; }
 
     // The following binds move the focused window in and out of a column.
     // If the window is alone, they will consume it into the nearby column to the side.
