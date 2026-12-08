@@ -87,6 +87,7 @@ class InstallerDryRunTests(unittest.TestCase):
         )
         for package in (
             "niri",
+            "xwayland-satellite",
             "awww",
             "wl-clipboard",
             "cliphist",

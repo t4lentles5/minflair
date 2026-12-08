@@ -1,5 +1,6 @@
 hyprland
 niri
+xwayland-satellite
 xdg-desktop-portal-gnome
 gpu-screen-recorder
 swayidle
