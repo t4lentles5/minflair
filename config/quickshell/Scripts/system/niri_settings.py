@@ -438,17 +438,21 @@ def save(path, fragment, request):
         update_override(settings, request, custom_nodes)
         if request["key"] == "touchpad" and settings == original_settings:
             return
+
+        include = f'include "{fragment.name}"'
+        include_lines = re.compile(
+            r'(?m)^[ \t]*include[ \t]+(?:optional=true[ \t]+)?'
+            + re.escape(f'"{fragment.name}"') + r"[ \t]*$"
+        )
+        installed = bool(include_lines.search(original))
         mode = path.stat().st_mode & 0o777
         fragment_content = render(settings, custom_nodes)
-        if fragment_content == previous:
+        if installed and fragment_content == previous:
             return
         new_fragment = staged_file(path, fragment_content, 0o600)
         new_config = None
         try:
             # Keep staged files alongside the originals so relative includes resolve.
-            include = f'include "{fragment.name}"'
-            include_lines = re.compile(r"(?m)^[ \t]*" + re.escape(include) + r"[ \t]*$")
-            installed = bool(include_lines.search(original))
             candidate_include = f'include "{new_fragment.name}"'
             # Niri uses the first matching output rule, so display overrides go first.
             if installed:
