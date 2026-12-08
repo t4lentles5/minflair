@@ -62,7 +62,11 @@ def xkb_options(nodes):
 
 
 def touchpad_disabled(nodes):
-    blocks = [children for name, _, _, children in matching(nodes, ("input",)) if name == "touchpad"]
+    blocks = [
+        children
+        for name, _, _, children in matching(nodes, ("input",))
+        if name == "touchpad"
+    ]
     return bool(blocks) and any(name == "off" for name, _, _, _ in blocks[-1])
 
 
@@ -153,7 +157,9 @@ def update_override(settings, request, custom_nodes):
     if key == "touchpad":
         if value not in ("on", "off", "toggle"):
             raise ValueError("Expected touchpad on, off, or toggle.")
-        disabled = touchpad_disabled(custom_nodes) or settings.get("touchpadDisabled", False)
+        disabled = touchpad_disabled(custom_nodes) or settings.get(
+            "touchpadDisabled", False
+        )
         if value == "off" or (value == "toggle" and not disabled):
             settings["touchpadDisabled"] = True
         else:
@@ -164,9 +170,15 @@ def update_override(settings, request, custom_nodes):
         value = number(value, minimum, maximum)
         if key in ("repeatDelay", "repeatRate"):
             value = int(value)
+        elif key == "border":
+            settings["borderEnabled"] = value > 0
     elif key in ("animations", "shadow", "borderEnabled"):
         if not isinstance(value, bool):
             raise ValueError("Expected an on/off value.")
+        if key == "borderEnabled" and value:
+            width = settings.get("border", read_settings(custom_nodes)["border"])
+            if width == 0:
+                settings["border"] = 4
     elif key == "layouts":
         if read_settings(custom_nodes)["customKeymap"]:
             raise ValueError("This session uses an XKB keymap file.")
@@ -248,8 +260,9 @@ def render(settings, custom_nodes):
                     ("input", "keyboard", "xkb", key),
                     f"{key} {json.dumps(xkb[key], ensure_ascii=False)}",
                 )
-    if settings.get("rounding", 0) > 0:
-        put(("window-rule", "clip-to-geometry"), "clip-to-geometry true")
+    if "rounding" in settings:
+        clip = "true" if settings["rounding"] > 0 else "false"
+        put(("window-rule", "clip-to-geometry"), f"clip-to-geometry {clip}")
     if settings.get("touchpadDisabled"):
         # Niri replaces touchpad blocks as a unit. Removing this override
         # restores the user's original block when the touchpad is enabled.
@@ -305,7 +318,10 @@ def save(path, fragment, request):
         if request["key"] == "touchpad" and settings == original_settings:
             return
         mode = path.stat().st_mode & 0o777
-        new_fragment = staged_file(path, render(settings, custom_nodes), 0o600)
+        fragment_content = render(settings, custom_nodes)
+        if fragment_content == previous:
+            return
+        new_fragment = staged_file(path, fragment_content, 0o600)
         new_config = None
         try:
             # Keep staged files alongside the originals so relative includes resolve.
@@ -356,11 +372,18 @@ if __name__ == "__main__":
         fragment = path.with_name(FRAGMENT)
         if sys.argv[1:2] == ["--touchpad"]:
             save(path, fragment, {"key": "touchpad", "value": sys.argv[2]})
-            print("Disabled" if touchpad_disabled(list(read_nodes(path))) else "Enabled")
+            print(
+                "Disabled" if touchpad_disabled(list(read_nodes(path))) else "Enabled"
+            )
         else:
-            if len(sys.argv) > 1:
-                save(path, fragment, json.loads(sys.argv[1]))
-            print(json.dumps(describe(path, fragment)))
+            request = json.loads(sys.argv[1]) if len(sys.argv) > 1 else None
+            if request is not None:
+                save(path, fragment, request)
+            if request is None or request["key"] in ("mode", "scale", "position"):
+                values = describe(path, fragment)
+            else:
+                values = read_settings(list(read_nodes(path)))
+            print(json.dumps(values))
     except (
         OSError,
         ValueError,

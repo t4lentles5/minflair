@@ -12,11 +12,12 @@ ColumnLayout {
     property var values: null
     property string error: ""
     property string selectedOutput: ""
+    property var activeChange: null
+    property var queuedChanges: []
     readonly property var outputs: values?.outputs ?? []
     readonly property var currentOutput: outputs.find(output => output.name === selectedOutput)
     readonly property var modes: (currentOutput?.modes ?? []).map(mode =>
         mode.width + "x" + mode.height + "@" + (mode.refresh_rate / 1000).toFixed(3))
-    readonly property bool ready: values !== null && !operation.running
     readonly property bool editableOutput: !!currentOutput?.logical && !currentOutput?.customRule
 
     Layout.fillWidth: true
@@ -27,6 +28,7 @@ ColumnLayout {
         if (operation.running)
             return;
         error = "";
+        activeChange = change ?? null;
         let command = ["python3", Quickshell.shellDir + "/Scripts/system/niri_settings.py"];
         if (change)
             command.push(JSON.stringify(change));
@@ -35,7 +37,29 @@ ColumnLayout {
     }
 
     function apply(key, value, output) {
-        run({key: key, value: value, output: output});
+        const change = {key: key, value: value, output: output};
+        if (operation.running || queuedChanges.length)
+            queuedChanges = queuedChanges.concat(change);
+        else
+            run(change);
+    }
+
+    function runNextChange() {
+        if (!operation.running && queuedChanges.length) {
+            const change = queuedChanges[0];
+            queuedChanges = queuedChanges.slice(1);
+            run(change);
+        }
+    }
+
+    function windowValue(key, fallback) {
+        for (let i = queuedChanges.length - 1; i >= 0; i--) {
+            if (queuedChanges[i].key === key)
+                return queuedChanges[i].value;
+        }
+        if (activeChange?.key === key)
+            return activeChange.value;
+        return values?.[key] ?? fallback;
     }
 
     Process {
@@ -46,19 +70,23 @@ ColumnLayout {
         }
 
         onExited: code => {
+            const change = root.activeChange;
             try {
                 if (code !== 0)
                     throw new Error("Could not run the Niri settings helper.");
                 const result = JSON.parse(response.text);
                 if (result.error)
                     throw new Error(result.error);
-                root.values = result;
+                root.values = Object.assign({}, root.values, result);
                 if (!root.currentOutput)
                     root.selectedOutput = root.outputs[0]?.name ?? "";
-                if (operation.command.length > 2 && root.section === "windows")
+                if (change && ["mode", "scale", "position"].includes(change.key))
                     refreshDisplays.restart();
             } catch (failure) {
                 root.error = failure.message;
+            } finally {
+                root.activeChange = null;
+                Qt.callLater(root.runNextChange);
             }
         }
     }
@@ -88,7 +116,6 @@ ColumnLayout {
         title: "Displays"
         icon: "monitor"
         visible: root.section === "windows" && root.values !== null
-        enabled: root.ready
 
         ThemedSelect {
             label: "Display"
@@ -165,13 +192,12 @@ ColumnLayout {
         title: "Window layout"
         icon: "window"
         visible: root.section === "windows" && root.values !== null
-        enabled: root.ready
 
         SettingSpinBox {
             label: "Window gap"
             to: 100
             suffix: " px"
-            value: root.values?.gaps ?? 16
+            value: root.windowValue("gaps", 8)
             onMoved: value => root.apply("gaps", value)
         }
 
@@ -179,7 +205,7 @@ ColumnLayout {
             label: "Corner radius"
             to: 100
             suffix: " px"
-            value: root.values?.rounding ?? 0
+            value: root.windowValue("rounding", 32)
             onMoved: value => root.apply("rounding", value)
         }
 
@@ -194,8 +220,8 @@ ColumnLayout {
             label: "Border width"
             to: 20
             suffix: " px"
-            value: root.values?.border ?? 4
-            enabled: !!root.values?.borderEnabled
+            description: "A positive width enables borders"
+            value: root.windowValue("border", 4)
             onMoved: value => root.apply("border", value)
         }
     }
@@ -204,7 +230,6 @@ ColumnLayout {
         title: "Window effects"
         icon: "sparkles"
         visible: root.section === "effects" && root.values !== null
-        enabled: root.ready
 
         ThemedSelect {
             label: "Animations"
@@ -247,7 +272,6 @@ ColumnLayout {
         title: "Keyboard"
         icon: "keyboard"
         visible: root.section === "keyboard" && root.values !== null
-        enabled: root.ready
 
         ThemedTextField {
             label: "XKB layouts"
