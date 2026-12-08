@@ -13,6 +13,8 @@ Item {
     property bool gameModeActive: false
     property bool gameModeDaemonDetected: false
     property bool autoActivatedByDaemon: false
+    readonly property string niriProfile: gameModeActive ? "game"
+        : SystemInfoService.powerProfile === "power-saver" ? "power-saver" : "normal"
     readonly property string gameModeSubtitle: {
         if (!gameModeActive)
             return "Off";
@@ -20,7 +22,7 @@ Item {
         if (gameModeDaemonDetected)
             return "Playing (gamemoded)";
 
-        return "Max Perf & Scanout";
+        return CompositorService.isNiri ? "Performance & VRR" : "Max Perf & Scanout";
     }
 
     function applyNightLight(state) {
@@ -74,9 +76,33 @@ Item {
     }
 
     Component.onCompleted: {
+        applyNiriProfile();
         if (gameModeActive)
             applyGameMode(true);
 
+    }
+
+    function applyNiriProfile() {
+        if (!CompositorService.isNiri || niriProfileProcess.running)
+            return;
+        niriProfileProcess.requestedProfile = niriProfile;
+        niriProfileProcess.command = ["python3", Quickshell.shellDir + "/Scripts/system/niri_profile.py", niriProfile];
+        niriProfileProcess.running = true;
+    }
+
+    onNiriProfileChanged: applyNiriProfile()
+
+    Process {
+        id: niriProfileProcess
+        property string requestedProfile: ""
+
+        stderr: SplitParser {
+            onRead: line => console.warn("Niri profile:", line)
+        }
+        onExited: {
+            if (requestedProfile !== displayProfileService.niriProfile)
+                Qt.callLater(displayProfileService.applyNiriProfile);
+        }
     }
     onNightLightActiveChanged: {
         if (SettingsService.settingsLoaded)
