@@ -2,46 +2,71 @@
 
 MODE="${1:-full}"
 
-if [[ -n "${NIRI_SOCKET:-}" ]]; then
-  if [[ "$MODE" == "ocr" ]]; then
-    sleep 0.4
-    geom=$(slurp -d) || exit 0
-    [[ -n "$geom" ]] || exit 0
-    sleep 0.2
-    set -o pipefail
-    if result=$(grim -g "$geom" - | tesseract stdin stdout -l eng+spa) &&
-      [[ -n "$result" ]] && printf '%s\n' "$result" | wl-copy --type 'text/plain;charset=utf-8'; then
-      qs ipc call osd showMessage "OCR" "Copied" "ocr" 2>/dev/null || true
-    else
-      qs ipc call osd showMessage "OCR" "No text copied" "ocr" 2>/dev/null || true
+play_sound() {
+  local sound="/usr/share/sounds/freedesktop/stereo/screen-capture.oga"
+  if [ -f "$sound" ]; then
+    if command -v paplay &>/dev/null; then
+      paplay "$sound" >/dev/null 2>&1 &
+    elif command -v pw-play &>/dev/null; then
+      pw-play "$sound" >/dev/null 2>&1 &
     fi
-    exit 0
   fi
+}
 
+if [[ -n "${NIRI_SOCKET:-}" ]]; then
   delay=0.4
   case "$MODE" in
-  full) action=screenshot-screen ;;
-  area | select) action=screenshot ;;
-  window) action=screenshot-window ;;
-  full_3s | full_delay)
-    action=screenshot-screen
-    delay=${2:-3}
-    ;;
-  area_3s | 3s | area_delay)
-    action=screenshot
-    delay=${2:-3}
-    ;;
-  5s)
-    action=screenshot-screen
-    delay=5
-    ;;
+  full | area | select | window | ocr | clipboard) ;;
+  full_3s | full_delay | area_3s | 3s | area_delay) delay=${2:-3} ;;
+  5s) delay=5 ;;
   *) exit 1 ;;
   esac
 
   # Let the capture menu release focus and finish closing.
   [[ "$delay" =~ ^[0-9]+$ || "$delay" == 0.4 ]] || delay=3
   sleep "$delay"
-  exec niri msg action "$action"
+
+  if [[ "$MODE" == window ]]; then
+    niri msg action screenshot-window || exit 1
+    play_sound
+    exit 0
+  fi
+
+  geometry=()
+  case "$MODE" in
+  area | select | area_3s | 3s | area_delay | ocr | clipboard)
+    geom=$(slurp -d) || exit 0
+    [[ -n "$geom" ]] || exit 0
+    sleep 0.2
+    geometry=(-g "$geom")
+    ;;
+  esac
+
+  set -o pipefail
+  case "$MODE" in
+  ocr)
+    if result=$(grim "${geometry[@]}" - | tesseract stdin stdout -l eng+spa) &&
+      [[ -n "$result" ]] && printf '%s\n' "$result" | wl-copy --type 'text/plain;charset=utf-8'; then
+      play_sound
+      qs ipc call osd showMessage "OCR" "Copied" "ocr" 2>/dev/null || true
+    else
+      qs ipc call osd showMessage "OCR" "No text copied" "ocr" 2>/dev/null || true
+    fi
+    ;;
+  clipboard)
+    grim "${geometry[@]}" - | wl-copy --type image/png || exit 1
+    play_sound
+    ;;
+  *)
+    dir="${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
+    mkdir -p "$dir" || exit 1
+    filename="$dir/Shot-$(date +%Y-%m-%d-%H%M%S-%N).png"
+    grim "${geometry[@]}" "$filename" || exit 1
+    wl-copy --type image/png <"$filename" || exit 1
+    play_sound
+    ;;
+  esac
+  exit 0
 fi
 
 # Export essential environment variables for Wayland/Hyprland
@@ -65,17 +90,6 @@ mkdir -p "$DIR"
 
 # Ensure any dangling slurp instance is terminated
 pkill -x slurp 2>/dev/null
-
-play_sound() {
-  local sound="/usr/share/sounds/freedesktop/stereo/screen-capture.oga"
-  if [ -f "$sound" ]; then
-    if command -v paplay &>/dev/null; then
-      paplay "$sound" >/dev/null 2>&1 &
-    elif command -v pw-play &>/dev/null; then
-      pw-play "$sound" >/dev/null 2>&1 &
-    fi
-  fi
-}
 
 copy_and_notify() {
   if [ -f "$FILENAME" ]; then
