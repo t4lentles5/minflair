@@ -13,7 +13,7 @@ from tempfile import NamedTemporaryFile
 from xml.etree import ElementTree
 
 sys.dont_write_bytecode = True
-from niri_kdl import config_nodes, config_path
+from niri_kdl import config_nodes, config_path, render_node
 
 FRAGMENT = "minflair-settings.kdl"
 HEADER = "// Minflair settings "
@@ -26,7 +26,19 @@ OPTIONS = {
     "slowdown": (("animations", "slowdown"), 1, 0.1, 10),
     "repeatDelay": (("input", "keyboard", "repeat-delay"), 600, 0, 2000),
     "repeatRate": (("input", "keyboard", "repeat-rate"), 25, 0, 100),
+    "cursorHideMs": (("cursor", "hide-after-inactive-ms"), 0, 0, 30000),
 }
+DEVICE_OPTIONS = {
+    "mouseSensitivity": ("mouse", "accel-speed", 0.0, -1, 1),
+    "mouseAcceleration": ("mouse", "accel-profile", "adaptive"),
+    "mouseLeftHanded": ("mouse", "left-handed", False),
+    "mouseNaturalScroll": ("mouse", "natural-scroll", False),
+    "mouseScrollFactor": ("mouse", "scroll-factor", 1.0, 0.1, 10),
+    "touchpadTap": ("touchpad", "tap", False),
+    "touchpadNaturalScroll": ("touchpad", "natural-scroll", False),
+    "touchpadDisableWhileTyping": ("touchpad", "dwt", False),
+}
+INPUT_FLAGS = {"focusFollowsMouse": "focus-follows-mouse", "cursorWarp": "warp-mouse-to-focus"}
 
 
 def matching(nodes, path):
@@ -61,13 +73,24 @@ def xkb_options(nodes):
     return {name: args[0] for name, args, _, _ in blocks[-1] if args} if blocks else {}
 
 
-def touchpad_disabled(nodes):
+def device_nodes(nodes, device):
     blocks = [
         children
         for name, _, _, children in matching(nodes, ("input",))
-        if name == "touchpad"
+        if name == device
     ]
-    return bool(blocks) and any(name == "off" for name, _, _, _ in blocks[-1])
+    return blocks[-1] if blocks else []
+
+
+def enabled_node(nodes, name):
+    return next(
+        (not args or args[0] != "false" for key, args, _, _ in reversed(nodes) if key == name),
+        False,
+    )
+
+
+def touchpad_disabled(nodes):
+    return enabled_node(device_nodes(nodes, "touchpad"), "off")
 
 
 def arguments(nodes, path):
@@ -100,6 +123,16 @@ def read_settings(nodes):
     values["animations"] = flag(nodes, ("animations",), True)
     values["shadow"] = flag(nodes, ("layout", "shadow"), False)
     values["borderEnabled"] = flag(nodes, ("layout", "border"), False)
+    for key, (device, name, default, *bounds) in DEVICE_OPTIONS.items():
+        children = device_nodes(nodes, device)
+        if isinstance(default, bool):
+            values[key] = enabled_node(children, name)
+        else:
+            option = next((args for node, args, _, _ in children if node == name), [])
+            values[key] = float(option[0]) if option and bounds else option[0] if option else default
+    for key, name in INPUT_FLAGS.items():
+        values[key] = enabled_node(matching(nodes, ("input",)), name)
+    values["touchpadDisabled"] = touchpad_disabled(nodes)
     return values
 
 
@@ -127,8 +160,8 @@ def matching_rule(nodes, output):
 
 
 def describe(path, fragment):
-    values = read_settings(list(read_nodes(path)))
     custom_nodes = list(read_nodes(path, skip=fragment))
+    values = settings_values(path, custom_nodes)
     try:
         values["outputs"] = [
             dict(output, customRule=matching_rule(custom_nodes, output))
@@ -137,6 +170,13 @@ def describe(path, fragment):
     except (OSError, ValueError, subprocess.TimeoutExpired) as error:
         values["outputs"] = []
         values["displayError"] = str(error)
+    return values
+
+
+def settings_values(path, custom_nodes):
+    values = read_settings(list(read_nodes(path)))
+    for key, name in INPUT_FLAGS.items():
+        values[key + "Configured"] = enabled_node(matching(custom_nodes, ("input",)), name)
     return values
 
 
@@ -157,24 +197,45 @@ def update_override(settings, request, custom_nodes):
     if key == "touchpad":
         if value not in ("on", "off", "toggle"):
             raise ValueError("Expected touchpad on, off, or toggle.")
-        disabled = touchpad_disabled(custom_nodes) or settings.get(
-            "touchpadDisabled", False
-        )
-        if value == "off" or (value == "toggle" and not disabled):
-            settings["touchpadDisabled"] = True
-        else:
+        original = touchpad_disabled(custom_nodes)
+        disabled = settings.get("touchpadDisabled", original)
+        requested = not disabled if value == "toggle" else value == "off"
+        if requested == original:
             settings.pop("touchpadDisabled", None)
+        else:
+            settings["touchpadDisabled"] = requested
         return
-    if key in OPTIONS:
+    if key in DEVICE_OPTIONS:
+        _, _, default, *bounds = DEVICE_OPTIONS[key]
+        if bounds:
+            value = number(value, *bounds)
+        elif isinstance(default, bool):
+            if not isinstance(value, bool):
+                raise ValueError("Expected an on/off value.")
+        elif value not in ("adaptive", "flat"):
+            raise ValueError("Select adaptive or flat acceleration.")
+    elif key == "cursorAppearance":
+        if not isinstance(value["theme"], str) or not value["theme"]:
+            raise ValueError("Select a cursor theme.")
+        value = {"theme": value["theme"], "size": int(number(value["size"], 1, 255))}
+    elif key in OPTIONS:
         _, _, minimum, maximum = OPTIONS[key]
         value = number(value, minimum, maximum)
-        if key in ("repeatDelay", "repeatRate"):
+        if key in ("repeatDelay", "repeatRate", "cursorHideMs"):
             value = int(value)
+        if key == "cursorHideMs" and value == 0:
+            settings.pop(key, None)
+            return
         elif key == "border":
             settings["borderEnabled"] = value > 0
-    elif key in ("animations", "shadow", "borderEnabled"):
+    elif key in ("animations", "shadow", "borderEnabled", *INPUT_FLAGS):
         if not isinstance(value, bool):
             raise ValueError("Expected an on/off value.")
+        if key in INPUT_FLAGS and not value:
+            if enabled_node(matching(custom_nodes, ("input",)), INPUT_FLAGS[key]):
+                raise ValueError("Remove this option from your Niri configuration to turn it off.")
+            settings.pop(key, None)
+            return
         if key == "borderEnabled" and value:
             width = settings.get("border", read_settings(custom_nodes)["border"])
             if width == 0:
@@ -263,10 +324,34 @@ def render(settings, custom_nodes):
     if "rounding" in settings:
         clip = "true" if settings["rounding"] > 0 else "false"
         put(("window-rule", "clip-to-geometry"), f"clip-to-geometry {clip}")
-    if settings.get("touchpadDisabled"):
-        # Niri replaces touchpad blocks as a unit. Removing this override
-        # restores the user's original block when the touchpad is enabled.
-        put(("input", "touchpad", "off"), "off")
+    for device in ("mouse", "touchpad"):
+        changes = {}
+        for key, (target, name, default, *bounds) in DEVICE_OPTIONS.items():
+            if device != target or key not in settings:
+                continue
+            value = settings[key]
+            if isinstance(default, bool):
+                changes[name] = name if value else None
+            else:
+                changes[name] = f"{name} {value:g}" if bounds else f'{name} "{value}"'
+        if device == "touchpad" and "touchpadDisabled" in settings:
+            changes["off"] = "off" if settings["touchpadDisabled"] else None
+        if changes:
+            # An input device block replaces the previous block in its entirety.
+            tree.setdefault("input", {})[device] = {
+                node[0]: render_node(node)
+                for node in device_nodes(custom_nodes, device)
+                if node[0] not in changes
+            }
+            for name, line in changes.items():
+                if line is not None:
+                    put(("input", device, name), line)
+    for key, name in INPUT_FLAGS.items():
+        if settings.get(key):
+            put(("input", name), name)
+    if appearance := settings.get("cursorAppearance"):
+        put(("cursor", "xcursor-theme"), "xcursor-theme " + json.dumps(appearance["theme"], ensure_ascii=False))
+        put(("cursor", "xcursor-size"), f'xcursor-size {appearance["size"]}')
     for name, output in settings.get("outputs", {}).items():
         section = "output " + json.dumps(name, ensure_ascii=False)
         if "mode" in output:
@@ -382,7 +467,7 @@ if __name__ == "__main__":
             if request is None or request["key"] in ("mode", "scale", "position"):
                 values = describe(path, fragment)
             else:
-                values = read_settings(list(read_nodes(path)))
+                values = settings_values(path, list(read_nodes(path, skip=fragment)))
             print(json.dumps(values))
     except (
         OSError,

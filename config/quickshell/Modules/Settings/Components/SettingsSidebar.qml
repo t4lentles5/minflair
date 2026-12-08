@@ -71,7 +71,6 @@ AppSidebar {
     SidebarNavItem {
         iconName: "cursor"
         labelText: "Mouse & Touchpad"
-        visible: !CompositorService.isNiri
         isActive: sidebarRoot.activeTab === 5
         onRowClicked: sidebarRoot.tabClicked(5)
     }

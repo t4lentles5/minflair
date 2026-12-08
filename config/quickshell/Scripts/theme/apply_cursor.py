@@ -12,6 +12,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import minflair_components as components
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "system"))
+from niri_settings import FRAGMENT, config_path, save
+
 
 def lua_string(value):
     """Quote a value so it can be used as a Lua string literal.
@@ -57,7 +60,18 @@ def apply_cursor(theme_name, size, home=None, is_enabled=None):
     content = f"[Icon Theme]\nInherits={theme_name}\n"
     index_theme_path.write_text(content, encoding="utf-8")
 
-    if os.environ.get("NIRI_SOCKET") or not is_enabled("hyprland"):
+    if os.environ.get("NIRI_SOCKET"):
+        path = config_path(home).resolve()
+        if path.is_file() and os.access(path, os.W_OK):
+            try:
+                save(path, path.with_name(FRAGMENT), {
+                    "key": "cursorAppearance",
+                    "value": {"theme": theme_name, "size": int(size)},
+                })
+            except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+                print(f"Could not apply Niri cursor settings: {error}", file=sys.stderr)
+        return
+    if not is_enabled("hyprland"):
         return
 
     # 3. Update ~/.config/hypr/envs.lua for persistence across reboots

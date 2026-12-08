@@ -113,6 +113,76 @@ ColumnLayout {
     }
 
     AppGroup {
+        title: "Mouse & Touchpad"
+        icon: "cursor"
+        visible: root.section === "pointer" && root.values !== null
+
+        SettingSpinBox {
+            label: "Pointer sensitivity"
+            from: -1
+            to: 1
+            stepSize: 0.1
+            decimals: 1
+            value: root.windowValue("mouseSensitivity", 0)
+            onMoved: value => root.apply("mouseSensitivity", value)
+        }
+
+        ThemedSelect {
+            label: "Acceleration profile"
+            model: ["Adaptive", "Flat"]
+            currentIndex: root.windowValue("mouseAcceleration", "adaptive") === "flat" ? 1 : 0
+            onActivated: index => root.apply("mouseAcceleration", index === 1 ? "flat" : "adaptive")
+        }
+
+        SettingSpinBox {
+            label: "Mouse scroll speed"
+            from: 0.1
+            to: 10
+            stepSize: 0.1
+            decimals: 1
+            value: root.windowValue("mouseScrollFactor", 1)
+            onMoved: value => root.apply("mouseScrollFactor", value)
+        }
+
+        SettingSpinBox {
+            label: "Hide cursor after inactivity"
+            description: "Set to 0 to use the Niri configuration default"
+            from: 0
+            to: 30
+            suffix: " s"
+            value: root.windowValue("cursorHideMs", 0) / 1000
+            onMoved: value => root.apply("cursorHideMs", value * 1000)
+        }
+
+        Repeater {
+            model: [
+                { key: "mouseLeftHanded", label: "Left-handed mouse" },
+                { key: "mouseNaturalScroll", label: "Natural mouse scrolling" },
+                { key: "focusFollowsMouse", label: "Focus follows mouse" },
+                { key: "cursorWarp", label: "Move cursor to focused windows" },
+                { key: "touchpadTap", label: "Tap to click" },
+                { key: "touchpadNaturalScroll", label: "Natural touchpad scrolling" },
+                { key: "touchpadDisableWhileTyping", label: "Disable touchpad while typing" }
+            ]
+            delegate: ThemedSelect {
+                required property var modelData
+                label: modelData.label
+                enabled: !root.values?.[modelData.key + "Configured"]
+                model: ["Off", "On"]
+                currentIndex: root.windowValue(modelData.key, false) ? 1 : 0
+                onActivated: index => root.apply(modelData.key, index === 1)
+            }
+        }
+
+        ThemedSelect {
+            label: "Touchpad"
+            model: ["Off", "On"]
+            currentIndex: root.values?.touchpadDisabled ? 0 : 1
+            onActivated: index => root.apply("touchpad", index === 1 ? "on" : "off")
+        }
+    }
+
+    AppGroup {
         title: "Displays"
         icon: "monitor"
         visible: root.section === "windows" && root.values !== null

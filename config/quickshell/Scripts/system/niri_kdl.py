@@ -18,6 +18,23 @@ TOKENS = re.compile(
 COMMENT_MARKER = re.compile(r"/\*|\*/")
 
 
+class KdlValue(str):
+    def __new__(cls, value, literal):
+        token = super().__new__(cls, value)
+        token.literal = literal
+        return token
+
+
+def render_node(node):
+    name, args, properties, children = node
+    fields = [name.literal]
+    fields.extend(arg.literal for arg in args)
+    fields.extend(f"{key.literal}={value.literal}" for key, value in properties.items())
+    if children:
+        fields.append("{ " + "; ".join(map(render_node, children)) + "; }")
+    return " ".join(fields)
+
+
 def tokenize(source):
     offset = 0
     while offset < len(source):
@@ -37,16 +54,16 @@ def tokenize(source):
                 raise ValueError("Unclosed KDL block comment")
         elif kind == "raw":
             hashes = len(match["hashes"])
-            yield "value", value[hashes + 2 : -hashes - 1]
+            yield "value", KdlValue(value[hashes + 2 : -hashes - 1], value)
         elif kind == "string":
             # KDL also accepts a few escapes outside the JSON string grammar.
             try:
-                value = json.loads(value)
+                decoded = json.loads(value)
             except json.JSONDecodeError:
-                value = value[1:-1]
-            yield "value", value
+                decoded = value[1:-1]
+            yield "value", KdlValue(decoded, value)
         elif kind != "ignore":
-            yield kind if kind == "word" else value, value
+            yield kind if kind == "word" else value, KdlValue(value, value)
 
 
 def read_nodes(tokens):
@@ -104,9 +121,9 @@ def config_nodes(path, ancestors=frozenset(), skip=None):
         yield from config_nodes(included, ancestors | {resolved}, skip)
 
 
-def config_path():
+def config_path(home=None):
     if custom := os.environ.get("NIRI_CONFIG"):
         return Path(custom).expanduser()
-    config_home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    config_home = Path(os.environ.get("XDG_CONFIG_HOME") or (home or Path.home()) / ".config")
     user_config = config_home / "niri" / "config.kdl"
     return user_config if user_config.is_file() else Path("/etc/niri/config.kdl")

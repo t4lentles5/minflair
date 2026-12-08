@@ -22,7 +22,7 @@ AppWindow {
 
     property var pageComponents: [personalizationComp, barSettingsComp, effectsComp, windowComp, integrationsComp, mouseComp, inputAndClipboardComp, systemInfoComp, wallpaperComp]
     property int activeTab: 0
-    readonly property var navOrder: CompositorService.isNiri ? [0, 8, 1, 2, 3, 6, 4, 7] : [0, 8, 1, 2, 3, 5, 6, 4, 7]
+    readonly property var navOrder: [0, 8, 1, 2, 3, 5, 6, 4, 7]
     readonly property var tabMetadata: ({
         "0": {
             "title": "Appearance",
