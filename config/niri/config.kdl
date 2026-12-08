@@ -137,8 +137,8 @@ layout {
     // You can also customize the heights that "switch-preset-window-height" (Mod+Ctrl+Shift+R) toggles between.
     // preset-window-heights { }
 
-    // Start tiled windows at the full usable width while preserving gaps.
-    default-column-width { proportion 1.0; }
+    // Start tiled windows at Niri's default half width.
+    default-column-width { proportion 0.5; }
 
     // By default focus ring and border are rendered as a solid background rectangle
     // behind windows. That is, they will show up through semitransparent windows.
