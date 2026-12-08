@@ -8,6 +8,17 @@ import qs.Modules.Settings.Components
 AppContainer {
     id: root
 
+    readonly property var enabledLayouts: CompositorService.isNiri
+        ? (niriKeyboard.item?.windowValue("layouts", "") ?? "").split(",").filter(Boolean)
+        : SettingsService.enabledKbLayouts
+
+    function saveLayouts(layouts) {
+        if (CompositorService.isNiri)
+            niriKeyboard.item.apply("layouts", layouts.join(","));
+        else
+            SettingsService.enabledKbLayouts = layouts;
+    }
+
     readonly property var layoutDefinitions: [
         { code: "us", name: "English (US)" },
         { code: "gb", name: "English (UK)" },
@@ -41,6 +52,8 @@ AppContainer {
     }
 
     Loader {
+        id: niriKeyboard
+
         active: CompositorService.isNiri
         visible: active
         Layout.fillWidth: true
@@ -51,7 +64,8 @@ AppContainer {
 
     AppGroup {
         title: "Keyboard Layouts"
-        visible: !CompositorService.isNiri
+        visible: !CompositorService.isNiri || (niriKeyboard.item?.values != null
+            && !niriKeyboard.item.values.customKeymap)
         icon: "keyboard"
         showDividers: false
         // Each row draws its own divider, so the gap between rows matches the
@@ -59,7 +73,7 @@ AppContainer {
         contentSpacing: Constants.sizeSm
 
         Repeater {
-            model: SettingsService.enabledKbLayouts
+            model: root.enabledLayouts
 
             ColumnLayout {
                 Layout.fillWidth: true
@@ -71,15 +85,8 @@ AppContainer {
 
                     SvgIconButton {
                         icon: "trash"
-                        visible: SettingsService.enabledKbLayouts.length > 1
-                        onClicked: {
-                            let layouts = [...SettingsService.enabledKbLayouts];
-                            let idx = layouts.indexOf(modelData);
-                            if (idx !== -1) {
-                                layouts.splice(idx, 1);
-                                SettingsService.enabledKbLayouts = layouts;
-                            }
-                        }
+                        visible: root.enabledLayouts.length > 1
+                        onClicked: root.saveLayouts(root.enabledLayouts.filter(code => code !== modelData))
                     }
                 }
 
@@ -101,11 +108,8 @@ AppContainer {
                 if (index === 0) return;
 
                 let code = root.layoutDefinitions[index - 1].code;
-                if (SettingsService.enabledKbLayouts.indexOf(code) === -1) {
-                    let layouts = [...SettingsService.enabledKbLayouts];
-                    layouts.push(code);
-                    SettingsService.enabledKbLayouts = layouts;
-                }
+                if (!root.enabledLayouts.includes(code))
+                    root.saveLayouts(root.enabledLayouts.concat(code));
 
                 currentIndex = Qt.binding(() => 0);
             }

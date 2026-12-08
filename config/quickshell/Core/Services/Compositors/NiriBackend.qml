@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import qs.Core.Services
 
 Item {
     id: root
@@ -77,6 +78,21 @@ Item {
             workspaces = workspaces.map(entry => entry.id === change.workspace_id
                 ? Object.assign({}, entry, { active_window_id: change.active_window_id })
                 : entry);
+        }
+    }
+
+    Process {
+        command: ["python3", Quickshell.shellDir + "/Scripts/system/watch_keyboard_leds.py"]
+        running: true
+
+        stdout: SplitParser {
+            onRead: line => {
+                const state = JSON.parse(line);
+                const caps = state.name === "capslock";
+                const icon = caps ? (state.active ? "caps-lock-filled" : "caps-lock") : "lock";
+                OsdService.displayMessage(caps ? "Caps Lock" : "Num Lock",
+                    state.active ? "ON" : "OFF", icon, state.active);
+            }
         }
     }
 
