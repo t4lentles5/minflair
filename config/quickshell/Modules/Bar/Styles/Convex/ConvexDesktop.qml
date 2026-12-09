@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.Core
+import qs.Core.Components
 import qs.Core.Services
 import qs.Modules.Bar
 import qs.Modules.Bar.Components
