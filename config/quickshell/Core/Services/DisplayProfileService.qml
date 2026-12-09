@@ -13,9 +13,14 @@ Item {
     property bool gameModeActive: false
     property bool gameModeDaemonDetected: false
     property bool autoActivatedByDaemon: false
+    property string appliedNiriProfile: "normal"
+    property string niriProfileError: ""
     readonly property string niriProfile: gameModeActive ? "game"
         : SystemInfoService.powerProfile === "power-saver" ? "power-saver" : "normal"
     readonly property string gameModeSubtitle: {
+        if (CompositorService.isNiri && niriProfileError)
+            return "Profile failed · Click to retry";
+
         if (!gameModeActive)
             return "Off";
 
@@ -86,6 +91,7 @@ Item {
         if (!CompositorService.isNiri || niriProfileProcess.running)
             return;
         niriProfileProcess.requestedProfile = niriProfile;
+        niriProfileProcess.errorText = "";
         niriProfileProcess.command = ["python3", Quickshell.shellDir + "/Scripts/system/niri_profile.py", niriProfile];
         niriProfileProcess.running = true;
     }
@@ -95,11 +101,22 @@ Item {
     Process {
         id: niriProfileProcess
         property string requestedProfile: ""
+        property string errorText: ""
 
         stderr: SplitParser {
-            onRead: line => console.warn("Niri profile:", line)
+            onRead: line => {
+                console.warn("Niri profile:", line);
+                niriProfileProcess.errorText += line + "\n";
+            }
         }
-        onExited: {
+        onExited: (code, status) => {
+            if (code === 0 && status === 0) {
+                displayProfileService.appliedNiriProfile = requestedProfile;
+                displayProfileService.niriProfileError = "";
+            } else {
+                displayProfileService.niriProfileError = errorText.trim() || "Could not apply the Niri profile.";
+            }
+
             if (requestedProfile !== displayProfileService.niriProfile)
                 Qt.callLater(displayProfileService.applyNiriProfile);
         }

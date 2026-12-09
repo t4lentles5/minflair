@@ -20,7 +20,7 @@ ColumnLayout {
     readonly property var modes: (currentOutput?.modes ?? []).map(mode =>
         mode.width + "x" + mode.height + "@" + (mode.refresh_rate / 1000).toFixed(3))
     readonly property bool blurRequested: windowValue("blur", false)
-    readonly property bool blurSuspended: DisplayProfileService.niriProfile !== "normal"
+    readonly property bool blurSuspended: DisplayProfileService.appliedNiriProfile !== "normal"
     readonly property bool blurEffective: blurRequested && !blurSuspended && values?.blurAvailable === true
     readonly property bool editableOutput: !!currentOutput?.logical
 
@@ -367,6 +367,12 @@ ColumnLayout {
             enabled: !!root.values?.shadow
             value: root.windowValue("shadowSpread", 5)
             onMoved: value => root.apply("shadowSpread", value)
+        }
+
+        ThemedButton {
+            visible: !!DisplayProfileService.niriProfileError
+            text: "Retry Niri profile"
+            onClicked: DisplayProfileService.applyNiriProfile()
         }
 
         ThemedSelect {

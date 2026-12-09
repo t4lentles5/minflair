@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Compositor-aware installation and updates**. Hyprland and Niri can be selected independently. A Niri-only install keeps the shared desktop dependencies and includes XWayland support for X11 apps. `minflair doctor` reports which compositor is running.
 - **Compositor-aware overlays**. The bar follows Niri's workspaces and fullscreen windows, and widgets such as the launcher and clipboard can take keyboard focus over fullscreen windows.
 
+### Fixed
+
+- **Niri blur**. Blur follows the bar and panel regions, including when a panel takes keyboard focus. Existing Minflair settings are migrated when Quickshell starts.
+- **Niri settings and profiles**. Settings accepts native KDL numbers and preserves per-application window rules. If a profile fails while changing VRR, Minflair attempts to restore the previous configuration and offers a retry.
+
 ## [2.4.0] - 2026-11-29
 
 ### Added

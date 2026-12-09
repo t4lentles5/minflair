@@ -45,40 +45,87 @@ def set_vrr(name, mode):
     message("output", name, "vrr", *options)
 
 
+def write_state(path, states):
+    if states:
+        staged_file(path, json.dumps(states), 0o600).replace(path)
+    else:
+        path.unlink(missing_ok=True)
+
+
+def rollback(original, wrapper, previous, vrr_before):
+    errors = []
+    try:
+        if previous is not None:
+            staged_file(wrapper, previous, 0o600).replace(wrapper)
+        message("action", "load-config-file", "--path", str(wrapper if previous is not None else original))
+        if previous is None:
+            wrapper.unlink(missing_ok=True)
+    except (OSError, subprocess.SubprocessError) as error:
+        errors.append(getattr(error, "stderr", None) or str(error))
+    for name, mode in vrr_before.items():
+        try:
+            set_vrr(name, mode)
+        except (OSError, subprocess.SubprocessError) as error:
+            errors.append(getattr(error, "stderr", None) or str(error))
+    return errors
+
+
 def apply_profile(original, wrapper, state_file, mode):
-    if mode == "normal" and not wrapper.exists() and not state_file.exists():
+    previous = wrapper.read_text() if wrapper.exists() else None
+    saved = json.loads(state_file.read_text()) if state_file.exists() else {}
+    if mode == "normal" and previous is None and not saved:
         return
-    states = json.loads(state_file.read_text()) if state_file.exists() else {}
+
+    # Snapshot the live settings before changing the active config path.
     outputs = {
         output["name"]: output
         for output in live_outputs()
         if output["vrr_supported"] and output["logical"]
-    } if states or mode == "game" else {}
-
-    if mode == "normal":
-        message("action", "load-config-file", "--path", str(original))
-        wrapper.unlink(missing_ok=True)
-    else:
-        candidate = staged_file(wrapper, profile_config(original, mode), 0o600)
-        try:
-            # Switch only after the merged configuration has been validated.
-            subprocess.run(["niri", "validate", "-c", str(candidate)], check=True, timeout=10)
-            candidate.replace(wrapper)
-            message("action", "load-config-file", "--path", str(wrapper))
-        finally:
-            candidate.unlink(missing_ok=True)
-
+    } if saved or mode == "game" else {}
+    nodes = list(read_nodes(original)) if outputs else []
+    was_game = previous is not None and "disable-direct-scanout false" in previous
+    vrr_before = {
+        name: "on" if was_game and name in saved and output["vrr_enabled"] else initial_vrr(output, nodes)
+        for name, output in outputs.items()
+        if mode == "game" or name in saved
+    }
     if mode == "game":
-        nodes = list(read_nodes(original))
-        for name, output in outputs.items():
-            states.setdefault(name, initial_vrr(output, nodes))
-        staged_file(state_file, json.dumps(states), 0o600).replace(state_file)
-        for name in outputs:
-            set_vrr(name, "on")
+        states = {**vrr_before, **saved}
+        changes = dict.fromkeys(outputs, "on")
     else:
-        for name in outputs.keys() & states.keys():
-            set_vrr(name, states[name])
-        state_file.unlink(missing_ok=True)
+        states = saved
+        changes = {name: saved[name] for name in vrr_before}
+
+    pending = None
+    try:
+        if mode != "normal":
+            pending = staged_file(wrapper, profile_config(original, mode), 0o600)
+            subprocess.run(
+                ["niri", "validate", "-c", str(pending)], capture_output=True, text=True,
+                check=True, timeout=10,
+            )
+        write_state(state_file, states)
+        try:
+            if pending is not None:
+                pending.replace(wrapper)
+            message("action", "load-config-file", "--path", str(original if mode == "normal" else wrapper))
+            for name, target in changes.items():
+                set_vrr(name, target)
+            if mode == "normal":
+                wrapper.unlink(missing_ok=True)
+            if mode != "game":
+                # A disconnected display can be restored on a later invocation.
+                write_state(state_file, {name: value for name, value in saved.items() if name not in changes})
+        except (OSError, subprocess.SubprocessError) as error:
+            restore_errors = rollback(original, wrapper, previous, vrr_before)
+            if restore_errors:
+                detail = getattr(error, "stderr", None) or str(error)
+                raise ValueError(f"{detail.strip()} (rollback: {' / '.join(restore_errors)})") from error
+            write_state(state_file, saved)
+            raise
+    finally:
+        if pending is not None:
+            pending.unlink(missing_ok=True)
 
 
 def main(mode):
@@ -93,6 +140,6 @@ def main(mode):
 if __name__ == "__main__":
     try:
         main(sys.argv[1])
-    except (OSError, ValueError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         print(getattr(error, "stderr", None) or error, file=sys.stderr)
         sys.exit(1)
