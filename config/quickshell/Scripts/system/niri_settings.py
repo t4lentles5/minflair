@@ -18,6 +18,10 @@ from niri_kdl import config_nodes, config_path, render_node
 FRAGMENT = "minflair-settings.kdl"
 DISPLAYS = "minflair-displays.kdl"
 HEADER = "// Minflair settings "
+LEGACY_LAYER_BLUR = re.compile(
+    r'(?m)^layer-rule \{\n    match namespace="\^quickshell\$"\n'
+    r"    background-effect \{\n        blur (?:true|false)\n    \}\n\}"
+)
 OPTIONS = {
     "gaps": (("layout", "gaps"), 16, 0, 100),
     "border": (("layout", "border", "width"), 4, 0, 20),
@@ -352,6 +356,8 @@ def render(settings, custom_nodes):
         put(("blur", "enabled"), "on" if settings["blur"] else "off")
         if settings["blur"]:
             put(("window-rule", "background-effect", "xray"), "xray false")
+            put(("layer-rule", "match"), 'match namespace="^quickshell$"')
+            put(("layer-rule", "background-effect", "xray"), "xray false")
     for device in ("mouse", "touchpad"):
         changes = {}
         for key, (target, name, default, *bounds) in DEVICE_OPTIONS.items():
@@ -421,12 +427,19 @@ def staged_file(path, content, mode):
 
 
 def save(path, fragment, request):
+    migration = request is None
+    if migration and not fragment.is_file():
+        return
     if not os.access(path, os.W_OK) or not os.access(path.parent, os.W_OK):
         raise ValueError("Open a writable Niri configuration before saving.")
     with (path.parent / ".minflair-settings.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         original = path.read_text(encoding="utf-8")
         previous = fragment.read_text(encoding="utf-8") if fragment.exists() else None
+        if migration and (
+            not previous or not previous.startswith(HEADER) or not LEGACY_LAYER_BLUR.search(previous)
+        ):
+            return
         if previous is not None and not previous.startswith(HEADER):
             raise ValueError(
                 f"{fragment.name} already exists and is not managed by Minflair."
@@ -435,10 +448,11 @@ def save(path, fragment, request):
             json.loads(previous.splitlines()[0][len(HEADER) :]) if previous else {}
         )
         custom_nodes = list(read_nodes(path, skip=fragment))
-        original_settings = settings.copy()
-        update_override(settings, request, custom_nodes)
-        if request["key"] == "touchpad" and settings == original_settings:
-            return
+        if not migration:
+            original_settings = settings.copy()
+            update_override(settings, request, custom_nodes)
+            if request["key"] == "touchpad" and settings == original_settings:
+                return
 
         include = f'include "{fragment.name}"'
         include_lines = re.compile(
@@ -446,6 +460,8 @@ def save(path, fragment, request):
             + re.escape(f'"{fragment.name}"') + r"[ \t]*$"
         )
         installed = bool(include_lines.search(original))
+        if migration and not installed:
+            return
         mode = path.stat().st_mode & 0o777
         fragment_content = render(settings, custom_nodes)
         if installed and fragment_content == previous:
@@ -499,7 +515,9 @@ if __name__ == "__main__":
     try:
         path = config_path().resolve()
         fragment = path.with_name(FRAGMENT)
-        if sys.argv[1:2] == ["--touchpad"]:
+        if sys.argv[1:2] == ["--migrate"]:
+            save(path, fragment, None)
+        elif sys.argv[1:2] == ["--touchpad"]:
             save(path, fragment, {"key": "touchpad", "value": sys.argv[2]})
             print(
                 "Disabled" if touchpad_disabled(list(read_nodes(path))) else "Enabled"
@@ -523,7 +541,7 @@ if __name__ == "__main__":
         IndexError,
         subprocess.TimeoutExpired,
     ) as error:
-        if sys.argv[1:2] == ["--touchpad"]:
+        if sys.argv[1:2] in (["--touchpad"], ["--migrate"]):
             print(error, file=sys.stderr)
             sys.exit(1)
         print(json.dumps({"error": str(error)}))

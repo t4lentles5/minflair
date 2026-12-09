@@ -128,6 +128,14 @@ Item {
     }
 
     Process {
+        command: ["python3", Quickshell.shellDir + "/Scripts/system/niri_settings.py", "--migrate"]
+        running: true
+        stderr: SplitParser {
+            onRead: line => console.warn("Niri settings migration:", line)
+        }
+    }
+
+    Process {
         id: pinMove
         onExited: Qt.callLater(root.sendPendingMoves)
     }
