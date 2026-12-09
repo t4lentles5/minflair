@@ -7,6 +7,10 @@ import qs.Modules.Bar
 Item {
     id: islandBar
 
+    readonly property alias leftBlurItem: leftPill
+    readonly property alias centerBlurItem: centerPill
+    readonly property alias rightBlurItem: rightPill
+
     required property var notificationService
     property var mainPanelWidget: null
     readonly property string currentPanel: AppState.activeWidget

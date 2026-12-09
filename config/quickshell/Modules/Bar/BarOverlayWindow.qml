@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.Core
+import qs.Core.Components
 import qs.Core.Services
 import qs.Modules.Bar
 import qs.Modules.Bar.Components
@@ -369,6 +370,23 @@ PanelWindow {
             shadowHorizontalOffset: 0
         }
 
+    }
+
+    BackgroundEffect.blurRegion: CompositorService.isNiri ? islandBlur : null
+
+    property Region islandBlur: Region {
+        SurfaceBlurRegion {
+            surfaceItem: barStrip.currentStyleItem?.leftBlurItem ?? null
+            cornerRadius: surfaceItem?.radius ?? 0
+        }
+        SurfaceBlurRegion {
+            surfaceItem: barStrip.currentStyleItem?.centerBlurItem ?? null
+            cornerRadius: surfaceItem?.radius ?? 0
+        }
+        SurfaceBlurRegion {
+            surfaceItem: barStrip.currentStyleItem?.rightBlurItem ?? null
+            cornerRadius: surfaceItem?.radius ?? 0
+        }
     }
 
     mask: Region {

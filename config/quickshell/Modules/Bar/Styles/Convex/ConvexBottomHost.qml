@@ -15,6 +15,8 @@ import qs.Modules.WallpaperSelector
 Item {
     id: root
 
+    readonly property alias blurItem: contentContainer
+
     property int edge: Qt.BottomEdge
     readonly property bool isBottom: true
     readonly property string activeWidgetId: {

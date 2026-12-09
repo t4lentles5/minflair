@@ -212,6 +212,69 @@ PanelWindow {
 
     }
 
+    BackgroundEffect.blurRegion: CompositorService.isNiri ? convexBlur : null
+
+    property Region convexBlur: Region {
+        readonly property var barShape: barContainer.activeItem?.blurShape
+        readonly property bool barVisible: root.isConvexMode && barShape
+            && barContainer.opacity * Theme.bg.a >= 0.45
+
+        // The frame is a rounded cutout. Subtract it before adding the panels.
+        Region {
+            id: frameBlur
+            readonly property bool shown: root.isConvexMode && shellFrameContainer.opacity * Theme.bg.a >= 0.45
+            readonly property real bezel: shellFrameContainer.bezelSize * shellFrameContainer.fsTransitionProg
+            readonly property real offset: shellFrameContainer.expandOffset
+            y: shellFrameContainer.y
+            width: shown ? shellFrameContainer.width : 0
+            height: shown ? shellFrameContainer.height : 0
+
+            Region {
+                intersection: Intersection.Subtract
+                x: frameBlur.bezel - frameBlur.offset
+                y: frameBlur.y - frameBlur.offset
+                width: Math.max(0, frameBlur.width - 2 * x)
+                height: Math.max(0, frameBlur.height - frameBlur.bezel + 2 * frameBlur.offset)
+                radius: shellFrameContainer.innerRadius
+            }
+        }
+        Region {
+            width: convexBlur.barVisible ? root.width : 0
+            height: convexBlur.barShape?.topBezel ?? 0
+        }
+        Region {
+            width: convexBlur.barVisible ? Math.max(0, convexBlur.barShape.leftW - convexBlur.barShape.flareWidth) : 0
+            height: convexBlur.barShape?.baseHeight ?? 0
+            bottomRightRadius: convexBlur.barShape?.bottomRadius ?? 0
+        }
+        Region {
+            width: convexBlur.barVisible ? Math.max(0, convexBlur.barShape.rightW - convexBlur.barShape.flareWidth) : 0
+            x: root.width - width
+            height: convexBlur.barShape?.baseHeight ?? 0
+            bottomLeftRadius: convexBlur.barShape?.bottomRadius ?? 0
+        }
+        Region {
+            readonly property real flare: convexBlur.barShape?.flareWidth ?? 0
+            x: (convexBlur.barShape?.centerX ?? 0) + flare
+            width: convexBlur.barVisible ? Math.max(0, convexBlur.barShape.centerW - 2 * flare) : 0
+            height: convexBlur.barShape?.centerHeight ?? 0
+            bottomLeftRadius: convexBlur.barShape?.centerBottomRadius ?? 0
+            bottomRightRadius: bottomLeftRadius
+        }
+        SurfaceBlurRegion {
+            surfaceItem: convexPanels.leftBlurItem
+            cornerRadius: Constants.sizeLg * 2
+        }
+        SurfaceBlurRegion {
+            surfaceItem: convexPanels.rightBlurItem
+            cornerRadius: Constants.sizeLg * 2
+        }
+        SurfaceBlurRegion {
+            surfaceItem: convexPanels.bottomBlurItem
+            cornerRadius: Constants.sizeLg * 2
+        }
+    }
+
     mask: Region {
         // Top border + Bar
         Region {

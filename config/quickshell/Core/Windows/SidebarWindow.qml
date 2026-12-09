@@ -9,6 +9,8 @@ import qs.Core.Services
 Item {
     id: root
 
+    readonly property alias blurItem: animContainer
+
     property string widgetId: ""
     property bool isOpen: false
     property bool positionAtLeft: false

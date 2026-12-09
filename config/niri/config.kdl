@@ -775,4 +775,12 @@ binds {
     Mod+Shift+P { power-off-monitors; }
 }
 
+// Quickshell requests blur only for its painted regions.
+blur { off; }
+
+layer-rule {
+    match namespace="^quickshell$"
+    background-effect { xray false; }
+}
+
 include optional=true "minflair-settings.kdl"

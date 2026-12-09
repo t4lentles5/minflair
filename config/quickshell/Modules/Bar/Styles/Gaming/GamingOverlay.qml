@@ -607,6 +607,23 @@ PanelWindow {
 
     }
 
+    BackgroundEffect.blurRegion: CompositorService.isNiri ? gamingBlur : null
+
+    property Region gamingBlur: Region {
+        SurfaceBlurRegion { surfaceItem: ccContainer }
+        SurfaceBlurRegion { surfaceItem: ncContainer }
+        SurfaceBlurRegion { surfaceItem: dashboardContainer }
+        SurfaceBlurRegion { surfaceItem: musicContainer }
+        SurfaceBlurRegion { surfaceItem: calendarContainer }
+        SurfaceBlurRegion { surfaceItem: systemUsageContainer }
+        SurfaceBlurRegion { surfaceItem: trayContainer }
+        SurfaceBlurRegion { surfaceItem: launcherContainer }
+        SurfaceBlurRegion { surfaceItem: clipboardContainer }
+        SurfaceBlurRegion { surfaceItem: wallpaperContainer }
+        SurfaceBlurRegion { surfaceItem: powerMenuContainer }
+        SurfaceBlurRegion { surfaceItem: screenshotContainer }
+    }
+
     mask: Region {
         Region {
             x: 0

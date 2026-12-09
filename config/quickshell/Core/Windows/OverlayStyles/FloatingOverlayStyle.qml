@@ -15,6 +15,7 @@ Item {
     readonly property real contentPadding: widget ? widget.smoothContentPadding : 0
     readonly property bool positionAtBottom: widget ? widget.positionAtBottom : false
     property alias contentSlot: contentLayoutContainer
+    readonly property real blurRadius: floatingBg.radius
     property alias container: mainContainer
     property bool isHandover: false
     property bool isClosing: false

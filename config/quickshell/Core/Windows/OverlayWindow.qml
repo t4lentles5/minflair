@@ -206,6 +206,14 @@ PanelWindow {
 
     }
 
+    BackgroundEffect.blurRegion: CompositorService.isNiri ? panelBlur : null
+
+    property Region panelBlur: SurfaceBlurRegion {
+        surfaceItem: styleLoader.item?.container ?? null
+        cornerRadius: styleLoader.item?.blurRadius ?? 0
+        backgroundColor: root.isFloating ? root.backgroundColor : Theme.bg
+    }
+
     mask: Region {
         Region {
             x: (root.isOpen && root.windowFocusable) ? 0 : ((root._windowVisible || (styleLoader.item && styleLoader.item.isHandover)) ? (styleLoader.item ? styleLoader.item.container.x : 0) : 0)

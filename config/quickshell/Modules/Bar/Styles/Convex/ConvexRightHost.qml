@@ -13,6 +13,8 @@ import qs.Modules.NotificationCenter
 Item {
     id: root
 
+    readonly property alias blurItem: sidebarWindow.blurItem
+
     property var notificationService: null
     readonly property bool isControlCenter: AppState.isWidgetOpen("controlCenter")
     readonly property bool isNotificationsCenter: AppState.isWidgetOpen("notificationsCenter")
