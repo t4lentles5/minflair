@@ -285,6 +285,8 @@ ColumnLayout {
 
         SettingSpinBox {
             label: "Corner radius"
+            description: root.values?.customRounding
+                ? "Custom per-corner radii. Set a value to use it for every corner." : ""
             to: 100
             suffix: " px"
             value: root.windowValue("rounding", 32)

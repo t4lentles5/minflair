@@ -113,6 +113,13 @@ def flag(nodes, path, fallback):
     return fallback
 
 
+def kdl_number(value):
+    literal = value.replace("_", "")
+    if literal.lstrip("+-").startswith(("0x", "0o", "0b")):
+        return int(literal, 0)
+    return float(literal)
+
+
 def read_settings(nodes):
     # Only unqualified window rules provide the global values shown here.
     global_nodes = [
@@ -124,7 +131,11 @@ def read_settings(nodes):
     values = {}
     for key, (path, default, _, _) in OPTIONS.items():
         args = arguments(global_nodes, path)
-        values[key] = float(args[-1][0].replace("_", "")) if args else default
+        values[key] = kdl_number(args[-1][0]) if args else default
+    corners = arguments(global_nodes, ("window-rule", "geometry-corner-radius"))
+    values["customRounding"] = bool(
+        corners and len({kdl_number(radius) for radius in corners[-1]}) > 1
+    )
     xkb = xkb_options(nodes)
     values["layouts"] = xkb.get("layout", "")
     values["customKeymap"] = bool(xkb.get("file"))
@@ -132,7 +143,7 @@ def read_settings(nodes):
     values["shadow"] = flag(nodes, ("layout", "shadow"), False)
     values["borderEnabled"] = flag(nodes, ("layout", "border"), False)
     strut = arguments(nodes, ("layout", "struts", "top"))
-    values["outerGap"] = max(0, values["gaps"] + (float(strut[-1][0]) if strut else 0))
+    values["outerGap"] = max(0, values["gaps"] + (kdl_number(strut[-1][0]) if strut else 0))
     blur = arguments(global_nodes, ("window-rule", "background-effect", "blur"))
     values["blur"] = bool(blur and blur[-1][0] == "true")
     values["blurAvailable"] = flag(nodes, ("blur",), True)
@@ -142,7 +153,7 @@ def read_settings(nodes):
             values[key] = enabled_node(children, name)
         else:
             option = next((args for node, args, _, _ in children if node == name), [])
-            values[key] = float(option[0]) if option and bounds else option[0] if option else default
+            values[key] = kdl_number(option[0]) if option and bounds else option[0] if option else default
     for key, name in INPUT_FLAGS.items():
         values[key] = enabled_node(matching(nodes, ("input",)), name)
     values["touchpadDisabled"] = touchpad_disabled(nodes)

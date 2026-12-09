@@ -2,14 +2,15 @@ import json
 import shutil
 import sys
 import tempfile
-from collections import deque
 import unittest
+from collections import deque
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "config/quickshell/Scripts/system"))
 
 import niri_settings
+from niri_kdl import read_nodes, tokenize
 
 
 @unittest.skipUnless(shutil.which("niri"), "Niri is needed to validate generated KDL")
@@ -38,9 +39,23 @@ class NiriMigrationTests(unittest.TestCase):
 
 class NiriSettingsTests(unittest.TestCase):
     def test_blur_preference_and_compositor_availability_are_independent(self):
-        from niri_kdl import read_nodes, tokenize
-
         config = "window-rule { background-effect { blur true; }; }\nblur { off; }"
         values = niri_settings.read_settings(list(read_nodes(deque(tokenize(config)))))
         self.assertTrue(values["blur"])
         self.assertFalse(values["blurAvailable"])
+
+    def test_numbers_and_independent_corner_radii(self):
+        config = """layout {
+            gaps 0x10
+            struts { top -0o4; }
+        }
+        input { mouse { scroll-factor 1.2_5; }; }
+        window-rule { geometry-corner-radius 0b1000 12 16 20; }
+        """
+        nodes = list(read_nodes(deque(tokenize(config))))
+        values = niri_settings.read_settings(nodes)
+        self.assertEqual(values["gaps"], 16)
+        self.assertEqual(values["outerGap"], 12)
+        self.assertEqual(values["mouseScrollFactor"], 1.25)
+        self.assertTrue(values["customRounding"])
+        self.assertNotIn("geometry-corner-radius", niri_settings.render({"gaps": 12}, nodes))
