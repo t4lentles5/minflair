@@ -30,7 +30,8 @@ class NiriMigrationTests(unittest.TestCase):
                 )
                 niri_settings.save(config, fragment, None)
                 migrated = fragment.read_text()
-                self.assertIsNone(niri_settings.LEGACY_LAYER_BLUR.search(migrated))
+                layers = [node for node in niri_settings.read_nodes(fragment) if node[0] == "layer-rule"]
+                self.assertFalse(niri_settings.arguments(layers, ("layer-rule", "background-effect", "blur")))
                 self.assertTrue(migrated.startswith(niri_settings.HEADER + json.dumps(settings)))
                 self.assertEqual(config.read_text(), base)
                 niri_settings.save(config, fragment, None)
@@ -59,3 +60,27 @@ class NiriSettingsTests(unittest.TestCase):
         self.assertEqual(values["mouseScrollFactor"], 1.25)
         self.assertTrue(values["customRounding"])
         self.assertNotIn("geometry-corner-radius", niri_settings.render({"gaps": 12}, nodes))
+
+    def test_general_window_settings_preserve_specific_exceptions(self):
+        config = """
+        window-rule {
+            match app-id="^steam$" title="^Friends List"
+            exclude is-floating=false
+            geometry-corner-radius 16
+            open-floating true
+            background-effect { blur false; noise 0.1; }
+        }
+        """
+        custom = list(read_nodes(deque(tokenize(config))))
+        content = niri_settings.render({"rounding": 28, "blur": True}, custom)
+        rules = [node for node in read_nodes(deque(tokenize(content))) if node[0] == "window-rule"]
+        self.assertEqual(len(rules), 2)
+        self.assertEqual(
+            [entry[0] for entry in rules[1][3]],
+            ["match", "exclude", "geometry-corner-radius", "background-effect"],
+        )
+        self.assertEqual(
+            niri_settings.arguments(rules[1:], ("window-rule", "background-effect", "blur")),
+            [["false"]],
+        )
+        self.assertNotIn("noise", content)

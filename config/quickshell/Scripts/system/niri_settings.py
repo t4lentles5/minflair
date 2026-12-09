@@ -18,10 +18,6 @@ from niri_kdl import config_nodes, config_path, render_node
 FRAGMENT = "minflair-settings.kdl"
 DISPLAYS = "minflair-displays.kdl"
 HEADER = "// Minflair settings "
-LEGACY_LAYER_BLUR = re.compile(
-    r'(?m)^layer-rule \{\n    match namespace="\^quickshell\$"\n'
-    r"    background-effect \{\n        blur (?:true|false)\n    \}\n\}"
-)
 OPTIONS = {
     "gaps": (("layout", "gaps"), 16, 0, 100),
     "border": (("layout", "border", "width"), 4, 0, 20),
@@ -318,6 +314,28 @@ def update_override(settings, request, custom_nodes):
     settings[key] = value
 
 
+def window_exceptions(nodes, overrides):
+    """Reapply the affected properties of qualified rules in their original order."""
+    for name, args, properties, children in nodes:
+        if name != "window-rule":
+            continue
+        selectors = [node for node in children if node[0] in ("match", "exclude")]
+        if not selectors:
+            continue
+        affected = []
+        for node in children:
+            key, args_of_child, props, nested = node
+            if key not in overrides:
+                continue
+            if key == "background-effect":
+                nested = [entry for entry in nested if entry[0] in overrides[key]]
+                if not nested:
+                    continue
+            affected.append((key, args_of_child, props, nested))
+        if affected:
+            yield render_node((name, args, properties, selectors + affected))
+
+
 def render(settings, custom_nodes):
     tree = {}
 
@@ -426,7 +444,9 @@ def render(settings, custom_nodes):
             else:
                 yield indent + entry
 
-    return HEADER + json.dumps(settings) + "\n" + "\n".join(lines(tree)) + "\n"
+    content = [HEADER + json.dumps(settings), *lines(tree)]
+    content.extend(window_exceptions(custom_nodes, tree.get("window-rule", {})))
+    return "\n".join(content) + "\n"
 
 
 def staged_file(path, content, mode):
@@ -448,9 +468,7 @@ def save(path, fragment, request):
         fcntl.flock(lock, fcntl.LOCK_EX)
         original = path.read_text(encoding="utf-8")
         previous = fragment.read_text(encoding="utf-8") if fragment.exists() else None
-        if migration and (
-            not previous or not previous.startswith(HEADER) or not LEGACY_LAYER_BLUR.search(previous)
-        ):
+        if migration and (not previous or not previous.startswith(HEADER)):
             return
         if previous is not None and not previous.startswith(HEADER):
             raise ValueError(
