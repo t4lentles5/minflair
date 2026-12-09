@@ -19,6 +19,9 @@ ColumnLayout {
     readonly property var currentOutput: outputs.find(output => output.name === selectedOutput)
     readonly property var modes: (currentOutput?.modes ?? []).map(mode =>
         mode.width + "x" + mode.height + "@" + (mode.refresh_rate / 1000).toFixed(3))
+    readonly property bool blurRequested: windowValue("blur", false)
+    readonly property bool blurSuspended: DisplayProfileService.niriProfile !== "normal"
+    readonly property bool blurEffective: blurRequested && !blurSuspended && values?.blurAvailable === true
     readonly property bool editableOutput: !!currentOutput?.logical
 
     Layout.fillWidth: true
@@ -366,6 +369,9 @@ ColumnLayout {
 
         ThemedSelect {
             label: "Window and panel blur"
+            description: !root.blurRequested ? "" : root.blurSuspended
+                ? "Temporarily disabled by the active profile"
+                : root.values?.blurAvailable === false ? "Disabled in the active Niri configuration" : ""
             model: ["Off", "On"]
             currentIndex: root.windowValue("blur", false) ? 1 : 0
             onActivated: index => root.apply("blur", index === 1)
@@ -375,7 +381,7 @@ ColumnLayout {
             label: "Blur offset"
             from: 1
             to: 15
-            enabled: root.windowValue("blur", false)
+            enabled: root.blurEffective
             value: root.windowValue("blurOffset", 3)
             onMoved: value => root.apply("blurOffset", value)
         }
@@ -384,7 +390,7 @@ ColumnLayout {
             label: "Blur passes"
             from: 1
             to: 10
-            enabled: root.windowValue("blur", false)
+            enabled: root.blurEffective
             value: root.windowValue("blurPasses", 3)
             onMoved: value => root.apply("blurPasses", value)
         }

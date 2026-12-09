@@ -2,6 +2,7 @@ import json
 import shutil
 import sys
 import tempfile
+from collections import deque
 import unittest
 from pathlib import Path
 
@@ -33,3 +34,13 @@ class NiriMigrationTests(unittest.TestCase):
                 self.assertEqual(config.read_text(), base)
                 niri_settings.save(config, fragment, None)
                 self.assertEqual(fragment.read_text(), migrated)
+
+
+class NiriSettingsTests(unittest.TestCase):
+    def test_blur_preference_and_compositor_availability_are_independent(self):
+        from niri_kdl import read_nodes, tokenize
+
+        config = "window-rule { background-effect { blur true; }; }\nblur { off; }"
+        values = niri_settings.read_settings(list(read_nodes(deque(tokenize(config)))))
+        self.assertTrue(values["blur"])
+        self.assertFalse(values["blurAvailable"])

@@ -135,6 +135,7 @@ def read_settings(nodes):
     values["outerGap"] = max(0, values["gaps"] + (float(strut[-1][0]) if strut else 0))
     blur = arguments(global_nodes, ("window-rule", "background-effect", "blur"))
     values["blur"] = bool(blur and blur[-1][0] == "true")
+    values["blurAvailable"] = flag(nodes, ("blur",), True)
     for key, (device, name, default, *bounds) in DEVICE_OPTIONS.items():
         children = device_nodes(nodes, device)
         if isinstance(default, bool):
