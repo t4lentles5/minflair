@@ -82,6 +82,10 @@ ColumnLayout {
                 if (result.error)
                     throw new Error(result.error);
                 root.values = Object.assign({}, root.values, result);
+                if (change?.key === "opacity") {
+                    Theme.bgOpacity = result.opacity;
+                    Theme.saveScheme();
+                }
                 if (!root.currentOutput)
                     root.selectedOutput = root.outputs[0]?.name ?? "";
                 if (change && ["mode", "scale", "position"].includes(change.key))
@@ -336,12 +340,15 @@ ColumnLayout {
         }
 
         SettingSpinBox {
-            label: "Window opacity"
+            label: "Global opacity"
+            description: "Transparency of windows and shell"
             from: 20
             to: 100
+            stepSize: 5
+            defaultValue: 100
             suffix: "%"
-            value: (root.values?.opacity ?? 1) * 100
-            onMoved: value => root.apply("opacity", value / 100)
+            value: Math.round(root.windowValue("opacity", 1) * 100)
+            onMoved: value => root.apply("opacity", Math.round(value) / 100)
         }
 
         ThemedSelect {
@@ -422,18 +429,6 @@ ColumnLayout {
             onMoved: value => {
                 SettingsService.niriShellAnimationSpeed = value;
                 SettingsService.saveSettings();
-            }
-        }
-
-        SettingSpinBox {
-            label: "Panel background opacity"
-            from: 50
-            to: 100
-            suffix: "%"
-            value: Theme.bgOpacity * 100
-            onMoved: value => {
-                Theme.bgOpacity = value / 100;
-                Theme.saveScheme();
             }
         }
 
