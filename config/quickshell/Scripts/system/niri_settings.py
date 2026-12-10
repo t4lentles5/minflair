@@ -347,7 +347,10 @@ def render(settings, custom_nodes):
 
     for key, (path, _, _, _) in OPTIONS.items():
         if key in settings:
-            put(path, f"{path[-1]} {settings[key]:g}")
+            value = settings[key]
+            # Niri requires a floating-point literal for window opacity.
+            literal = str(float(value)) if key == "opacity" else f"{value:g}"
+            put(path, f"{path[-1]} {literal}")
     for key, path in (
         ("animations", ("animations",)),
         ("shadow", ("layout", "shadow")),
@@ -514,6 +517,7 @@ def save(path, fragment, request):
                 capture_output=True,
                 text=True,
                 timeout=10,
+                env={**os.environ, "NO_COLOR": "1"},
             )
             if result.returncode:
                 raise ValueError(

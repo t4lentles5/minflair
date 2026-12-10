@@ -15,6 +15,19 @@ from niri_kdl import read_nodes, tokenize
 
 @unittest.skipUnless(shutil.which("niri"), "Niri is needed to validate generated KDL")
 class NiriMigrationTests(unittest.TestCase):
+    def test_can_return_window_opacity_to_one_hundred_percent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            config = Path(directory) / "config.kdl"
+            fragment = config.with_name(niri_settings.FRAGMENT)
+            config.write_text(f'include optional=true "{fragment.name}"\n')
+
+            for opacity in (0.95, 1):
+                niri_settings.save(config, fragment, {"key": "opacity", "value": opacity})
+                effective = niri_settings.read_settings(list(niri_settings.read_nodes(config)))
+                self.assertEqual(effective["opacity"], opacity)
+
+            self.assertIn("opacity 1.0\n", fragment.read_text())
+
     def test_migrates_legacy_blur_and_keeps_user_rules(self):
         for enabled in (True, False):
             with self.subTest(enabled=enabled), tempfile.TemporaryDirectory() as directory:
@@ -39,6 +52,9 @@ class NiriMigrationTests(unittest.TestCase):
 
 
 class NiriSettingsTests(unittest.TestCase):
+    def test_renders_full_opacity_as_a_float(self):
+        self.assertIn("opacity 1.0\n", niri_settings.render({"opacity": 1}, []))
+
     def test_blur_preference_and_compositor_availability_are_independent(self):
         config = "window-rule { background-effect { blur true; }; }\nblur { off; }"
         values = niri_settings.read_settings(list(read_nodes(deque(tokenize(config)))))
