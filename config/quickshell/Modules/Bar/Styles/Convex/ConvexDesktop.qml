@@ -264,15 +264,15 @@ PanelWindow {
         }
         SurfaceBlurRegion {
             surfaceItem: convexPanels.leftBlurItem
-            cornerRadius: Constants.sizeLg * 2
+            cornerRadius: surfaceItem?.cornerRadius ?? 0
         }
         SurfaceBlurRegion {
             surfaceItem: convexPanels.rightBlurItem
-            cornerRadius: Constants.sizeLg * 2
+            cornerRadius: surfaceItem?.cornerRadius ?? 0
         }
         SurfaceBlurRegion {
             surfaceItem: convexPanels.bottomBlurItem
-            cornerRadius: Constants.sizeLg * 2
+            cornerRadius: surfaceItem?.cornerRadius ?? 0
         }
     }
 

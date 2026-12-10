@@ -15,7 +15,7 @@ import qs.Modules.WallpaperSelector
 Item {
     id: root
 
-    readonly property alias blurItem: contentContainer
+    readonly property alias blurItem: blurInterior
 
     property int edge: Qt.BottomEdge
     readonly property bool isBottom: true
@@ -206,6 +206,18 @@ Item {
             cornerRadius: root.cornerRadius
             edge: root.edge
             enableShadow: false
+        }
+
+        // The curve flares outward at the bezel, but the straight sides are inset.
+        Item {
+            id: blurInterior
+
+            readonly property bool compressed: bg.ry < bg.rx
+            readonly property real cornerRadius: compressed ? 0 : Math.ceil(bg.rx)
+            x: Math.ceil(bg.rx)
+            y: compressed ? Math.ceil(bg.ry) : 0
+            width: Math.max(0, parent.width - 2 * x)
+            height: Math.max(0, parent.height - y)
         }
 
         Loader {

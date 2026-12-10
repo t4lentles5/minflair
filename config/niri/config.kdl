@@ -798,4 +798,10 @@ binds {
 // Quickshell requests blur only for its painted regions.
 blur { off; }
 
+// Niri 26.04 can still render xray for requested regions when global blur is off.
+layer-rule {
+    match namespace="^quickshell$"
+    background-effect { xray false; }
+}
+
 include optional=true "minflair-settings.kdl"

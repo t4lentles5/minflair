@@ -9,7 +9,7 @@ import qs.Core.Services
 Item {
     id: root
 
-    readonly property alias blurItem: animContainer
+    readonly property alias blurItem: blurInterior
 
     property string widgetId: ""
     property bool isOpen: false
@@ -123,6 +123,11 @@ Item {
             Shape {
                 id: bg
 
+                readonly property real bezel: SettingsService.barStyle === "convex" ? 8 : 0
+                readonly property real flareX: Math.min(root.flareWidth, Math.max(0, (width - bezel) * 0.35))
+                readonly property real flareY: Math.min(root.flareHeight, Math.max(0, height * 0.25))
+                readonly property real cornerRadius: Math.min(root.cornerRadius, Math.max(0, (width - bezel - flareX) * 0.5))
+
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 layer.enabled: true
@@ -138,13 +143,13 @@ Item {
                         path: {
                             let w = bg.width;
                             let h = bg.height;
-                            let tb = (SettingsService.barStyle === "convex") ? 8 : 0;
+                            let tb = bg.bezel;
                             if (w <= tb || h <= 0)
                                 return "";
 
-                            let maxFw = Math.min(root.flareWidth, Math.max(0, (w - tb) * 0.35));
-                            let maxFh = Math.min(root.flareHeight, Math.max(0, h * 0.25));
-                            let maxR = Math.min(root.cornerRadius, Math.max(0, (w - tb - maxFw) * 0.5));
+                            let maxFw = bg.flareX;
+                            let maxFh = bg.flareY;
+                            let maxR = bg.cornerRadius;
                             let k = maxR * 0.552285;
                             let kf = maxFw * 0.552285;
                             let kh = maxFh * 0.552285;
@@ -176,6 +181,17 @@ Item {
 
                 }
 
+            }
+
+            Item {
+                id: blurInterior
+
+                readonly property real cornerRadius: Math.ceil(bg.cornerRadius)
+                readonly property int sideInset: Math.ceil(bg.bezel + bg.flareX)
+                x: root.positionAtLeft ? sideInset : 0
+                y: Math.ceil(bg.flareY)
+                width: Math.max(0, parent.width - sideInset)
+                height: Math.max(0, parent.height - 2 * y)
             }
 
             ColumnLayout {

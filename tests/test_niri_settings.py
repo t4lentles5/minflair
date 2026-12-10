@@ -44,7 +44,14 @@ class NiriMigrationTests(unittest.TestCase):
                 niri_settings.save(config, fragment, None)
                 migrated = fragment.read_text()
                 layers = [node for node in niri_settings.read_nodes(fragment) if node[0] == "layer-rule"]
-                self.assertFalse(niri_settings.arguments(layers, ("layer-rule", "background-effect", "blur")))
+                self.assertEqual(
+                    niri_settings.arguments(layers, ("layer-rule", "background-effect", "blur")),
+                    [] if enabled else [["false"]],
+                )
+                self.assertEqual(
+                    niri_settings.arguments(layers, ("layer-rule", "background-effect", "xray")),
+                    [["false"]],
+                )
                 self.assertTrue(migrated.startswith(niri_settings.HEADER + json.dumps(settings)))
                 self.assertEqual(config.read_text(), base)
                 niri_settings.save(config, fragment, None)

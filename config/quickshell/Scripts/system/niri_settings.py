@@ -387,10 +387,12 @@ def render(settings, custom_nodes):
         rule = "blur true" if settings["blur"] else "blur false"
         put(("window-rule", "background-effect", "blur"), rule)
         put(("blur", "enabled"), "on" if settings["blur"] else "off")
+        put(("layer-rule", "match"), 'match namespace="^quickshell$"')
+        put(("layer-rule", "background-effect", "xray"), "xray false")
         if settings["blur"]:
             put(("window-rule", "background-effect", "xray"), "xray false")
-            put(("layer-rule", "match"), 'match namespace="^quickshell$"')
-            put(("layer-rule", "background-effect", "xray"), "xray false")
+        else:
+            put(("layer-rule", "background-effect", "blur"), "blur false")
     for device in ("mouse", "touchpad"):
         changes = {}
         for key, (target, name, default, *bounds) in DEVICE_OPTIONS.items():
