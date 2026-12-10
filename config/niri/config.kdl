@@ -322,8 +322,15 @@ window-rule {
 }
 
 window-rule {
+    match app-id=r#"(?i)^(kitty|brave(?:-browser|-bin)?|com\.brave\.Browser|(?:org\.mozilla\.)?firefox|chromium(?:-browser)?|org\.chromium\.Chromium|google-chrome(?:-stable)?|com\.google\.Chrome)$"#
+    open-maximized false
+    default-column-width { proportion 0.5; }
+}
+
+window-rule {
     match app-id="^kitty-floating$"
     open-floating true
+    open-maximized false
     default-column-width { fixed 1000; }
     default-window-height { fixed 600; }
 }
@@ -473,7 +480,9 @@ binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
 
     // Suggested binds for running programs: terminal, app launcher, screen locker.
-    Mod+T hotkey-overlay-title="Open a Terminal: kitty" { spawn "kitty"; }
+    Mod+T repeat=false hotkey-overlay-title="Open a Terminal: kitty" {
+        spawn "kitty" "-o" "remember_window_size=no";
+    }
     Mod+D repeat=false hotkey-overlay-title="Open the Minflair Launcher" { spawn "qs" "ipc" "call" "widgets" "toggle" "launcher"; }
     Ctrl+Alt+V repeat=false hotkey-overlay-title="Open Clipboard History" { spawn "qs" "ipc" "call" "widgets" "toggle" "clipboard"; }
     Ctrl+Alt+W repeat=false hotkey-overlay-title="Open the Wallpaper Selector" { spawn "qs" "ipc" "call" "widgets" "toggle" "wallpaper"; }
@@ -482,10 +491,21 @@ binds {
     Mod+Shift+S repeat=false hotkey-overlay-title="Open the Capture Menu" { spawn "qs" "ipc" "call" "widgets" "toggle" "screenshot"; }
 
     // Additional Minflair shortcuts.
-    Mod+Shift+Return hotkey-overlay-title="Open a Floating Terminal" { spawn "kitty" "--class" "kitty-floating"; }
+    Mod+Shift+Return repeat=false hotkey-overlay-title="Open a Floating Terminal" {
+        // Use a separate Wayland app ID and ignore any remembered maximized state.
+        spawn "kitty" "--app-id" "kitty-floating" "--session=none" "-o" "remember_window_size=no" "-o" "linux_display_server=wayland";
+    }
     Mod+E hotkey-overlay-title="Open the File Manager" { spawn "nautilus"; }
-    Mod+B hotkey-overlay-title="Open the Browser" {
-        spawn-sh "for browser in brave firefox chromium google-chrome-stable; do if command -v \"$browser\" >/dev/null 2>&1; then exec \"$browser\"; fi; done";
+    Mod+B repeat=false hotkey-overlay-title="Open the Browser" {
+        spawn-sh r#"
+            for browser in brave firefox chromium google-chrome-stable; do
+                command -v "$browser" >/dev/null 2>&1 || continue
+                if [ "$browser" = firefox ]; then
+                    exec firefox
+                fi
+                exec "$browser" --new-window
+            done
+        "#;
     }
     Mod+Shift+C repeat=false hotkey-overlay-title="Pick a Color" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/niri/pick-color.sh""#; }
     Mod+Alt+R repeat=false hotkey-overlay-title="Restart Quickshell" { spawn-sh "qs kill; exec qs --no-duplicate"; }
