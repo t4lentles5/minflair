@@ -17,6 +17,7 @@ from theme_appliers import (
     hyprland,
     kitty,
     lazygit,
+    niri,
     nvim,
     obsidian,
     qt,
@@ -29,6 +30,7 @@ APPLIERS = {
     "gtk": gtk.apply,
     "nvim": nvim.apply,
     "hyprland": hyprland.apply,
+    "niri": niri.apply,
     "starship": starship.apply,
     "qt": qt.apply,
     "btop": btop.apply,
@@ -47,6 +49,8 @@ def apply_appliers(home, colors, is_enabled=None):
     if is_enabled is None:
         is_enabled = components.enabled
     for component_id, apply in APPLIERS.items():
+        if component_id == "hyprland" and os.environ.get("NIRI_SOCKET"):
+            continue
         if is_enabled(component_id):
             apply(home, colors)
 

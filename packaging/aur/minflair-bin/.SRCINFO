@@ -11,6 +11,7 @@ pkgbase = minflair-bin
 	depends = sudo
 	optdepends = quickshell: shell runtime
 	optdepends = hyprland: Wayland compositor
+	optdepends = niri: Optional Niri compositor
 	provides = minflair
 	conflicts = minflair
 	conflicts = minflair-git

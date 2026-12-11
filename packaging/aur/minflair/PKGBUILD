@@ -12,6 +12,7 @@ options=('!debug')
 optdepends=(
   'quickshell: shell runtime'
   'hyprland: Wayland compositor'
+  'niri: Optional Niri compositor'
 )
 install="$pkgname.install"
 source=("$pkgname-$pkgver-src.tar.gz::$url/releases/download/v$pkgver/minflair-$pkgver-src.tar.gz")

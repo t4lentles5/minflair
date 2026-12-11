@@ -3,6 +3,7 @@ import sys
 
 sys.dont_write_bytecode = True
 
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -10,6 +11,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import minflair_components as components
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "system"))
+from niri_settings import FRAGMENT, config_path, save
 
 
 def lua_string(value):
@@ -56,6 +60,20 @@ def apply_cursor(theme_name, size, home=None, is_enabled=None):
     content = f"[Icon Theme]\nInherits={theme_name}\n"
     index_theme_path.write_text(content, encoding="utf-8")
 
+    if os.environ.get("NIRI_SOCKET"):
+        path = config_path(home).resolve()
+        if path.is_file() and os.access(path, os.W_OK):
+            try:
+                save(path, path.with_name(FRAGMENT), {
+                    "key": "cursorAppearance",
+                    "value": {"theme": theme_name, "size": int(size)},
+                })
+            except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+                print(f"Could not apply Niri cursor settings: {error}", file=sys.stderr)
+        return
+    if not is_enabled("hyprland"):
+        return
+
     # 3. Update ~/.config/hypr/envs.lua for persistence across reboots
     envs_lua = home / ".config" / "hypr" / "envs.lua"
     if envs_lua.is_file():
@@ -68,22 +86,22 @@ def apply_cursor(theme_name, size, home=None, is_enabled=None):
             size_literal = lua_string(size)
             content = re.sub(
                 r'hl\.env\("XCURSOR_THEME", ".*?"\)',
-                lambda _: f"hl.env(\"XCURSOR_THEME\", {theme_literal})",
+                lambda _: f'hl.env("XCURSOR_THEME", {theme_literal})',
                 content,
             )
             content = re.sub(
                 r'hl\.env\("HYPRCURSOR_THEME", ".*?"\)',
-                lambda _: f"hl.env(\"HYPRCURSOR_THEME\", {theme_literal})",
+                lambda _: f'hl.env("HYPRCURSOR_THEME", {theme_literal})',
                 content,
             )
             content = re.sub(
                 r'hl\.env\("XCURSOR_SIZE", ".*?"\)',
-                lambda _: f"hl.env(\"XCURSOR_SIZE\", {size_literal})",
+                lambda _: f'hl.env("XCURSOR_SIZE", {size_literal})',
                 content,
             )
             content = re.sub(
                 r'hl\.env\("HYPRCURSOR_SIZE", ".*?"\)',
-                lambda _: f"hl.env(\"HYPRCURSOR_SIZE\", {size_literal})",
+                lambda _: f'hl.env("HYPRCURSOR_SIZE", {size_literal})',
                 content,
             )
             envs_lua.write_text(content, encoding="utf-8")

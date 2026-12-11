@@ -12,6 +12,7 @@ pkgbase = minflair
 	depends = sudo
 	optdepends = quickshell: shell runtime
 	optdepends = hyprland: Wayland compositor
+	optdepends = niri: Optional Niri compositor
 	options = !debug
 	source = minflair-2.3.0-src.tar.gz::https://github.com/t4lentles5/minflair/releases/download/v2.3.0/minflair-2.3.0-src.tar.gz
 	sha256sums = 84a33315e8993694b3a214ae8dec344bc031251644122a92c88461c4542bb7b3

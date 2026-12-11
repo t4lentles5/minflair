@@ -10,8 +10,10 @@ Item {
     property bool authenticating: false
     property bool authFailed: false
     property bool unlocking: false
+    property bool sessionSecure: false
 
     signal authSucceeded()
+    signal lockRequested()
     signal toggleLockRequested()
     signal unlockRequested()
 
@@ -53,6 +55,14 @@ Item {
     }
 
     IpcHandler {
+        function lock() {
+            root.lockRequested();
+        }
+
+        function status() : string {
+            return root.sessionSecure ? "secure" : "unlocked";
+        }
+
         function toggle() {
             root.toggleLockRequested();
         }

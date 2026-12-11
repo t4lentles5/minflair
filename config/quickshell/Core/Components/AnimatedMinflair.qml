@@ -10,22 +10,27 @@ Item {
     property int iconSize: Constants.size3Xl
     property color iconColor: Theme.accent
     property string plusStarPath: "M 11.6 2.5 Q 12 1.2 12.4 2.5 L 14 10 L 21.5 11.6 Q 22.8 12 21.5 12.4 L 14 14 L 12.4 21.5 Q 12 22.8 11.6 21.5 L 10 14 L 2.5 12.4 Q 1.2 12 2.5 11.6 L 10 10 Z"
-    readonly property int scaledIconSize: Math.round(iconSize * SettingsService.fontScale)
+    property real fontScale: SettingsService.fontScale
+    property bool animationsEnabled: CompositorService.shellAnimationsEnabled
+    property real durationFactor: Constants.durationFactor
+    property bool shadowEnabled: CompositorService.shellShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver")
     property bool enableIntroAnim: true
     property bool enableIntervalAnim: true
+    readonly property int scaledIconSize: Math.round(iconSize * fontScale)
+    readonly property int artworkSize: 24
 
     width: scaledIconSize
     height: scaledIconSize
     implicitWidth: scaledIconSize
     implicitHeight: scaledIconSize
-    layer.enabled: HyprlandService.hyprShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver")
+    layer.enabled: shadowEnabled
 
     Item {
         id: starContainer
 
-        width: Constants.size2Xl
-        height: Constants.size2Xl
-        scale: root.scaledIconSize / Constants.size2Xl
+        width: root.artworkSize
+        height: width
+        scale: root.scaledIconSize / root.artworkSize
         rotation: 45
         anchors.centerIn: parent
         enabled: false
@@ -33,14 +38,12 @@ Item {
         Item {
             id: mainStarShape
 
-            width: Constants.size2Xl
-            height: Constants.size2Xl
+            anchors.fill: parent
             transformOrigin: Item.Center
             rotation: 0
 
             Shape {
-                width: Constants.size2Xl
-                height: Constants.size2Xl
+                anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 opacity: 0.4
 
@@ -62,15 +65,13 @@ Item {
         Item {
             id: xStarShape
 
-            width: Constants.size2Xl
-            height: Constants.size2Xl
+            anchors.fill: parent
             transformOrigin: Item.Center
             rotation: 45
             scale: 1
 
             Shape {
-                width: Constants.size2Xl
-                height: Constants.size2Xl
+                anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
                 opacity: 1
 
@@ -92,7 +93,7 @@ Item {
         SequentialAnimation {
             id: introAnim
 
-            running: HyprlandService.enableAnimations && root.enableIntroAnim
+            running: root.animationsEnabled && root.enableIntroAnim
 
             PropertyAction {
                 target: mainStarShape
@@ -119,7 +120,7 @@ Item {
             }
 
             PauseAnimation {
-                duration: Math.round(200 * Constants.durationFactor)
+                duration: Math.round(200 * root.durationFactor)
             }
 
             ParallelAnimation {
@@ -128,7 +129,7 @@ Item {
                         target: mainStarShape
                         property: "scale"
                         to: 1
-                        duration: Math.round(900 * Constants.durationFactor)
+                        duration: Math.round(900 * root.durationFactor)
                         easing.type: Easing.OutBack
                         easing.overshoot: 1.2
                     }
@@ -137,7 +138,7 @@ Item {
                         target: mainStarShape
                         property: "rotation"
                         to: 0
-                        duration: Math.round(900 * Constants.durationFactor)
+                        duration: Math.round(900 * root.durationFactor)
                         easing.type: Easing.OutBack
                         easing.overshoot: 1.2
                     }
@@ -146,7 +147,7 @@ Item {
 
                 SequentialAnimation {
                     PauseAnimation {
-                        duration: Constants.animFast
+                        duration: Math.round(150 * root.durationFactor)
                     }
 
                     ParallelAnimation {
@@ -154,7 +155,7 @@ Item {
                             target: xStarShape
                             property: "scale"
                             to: 1
-                            duration: Math.round(900 * Constants.durationFactor)
+                            duration: Math.round(900 * root.durationFactor)
                             easing.type: Easing.OutBack
                             easing.overshoot: 1.2
                         }
@@ -163,7 +164,7 @@ Item {
                             target: xStarShape
                             property: "rotation"
                             to: 45
-                            duration: Math.round(900 * Constants.durationFactor)
+                            duration: Math.round(900 * root.durationFactor)
                             easing.type: Easing.OutBack
                             easing.overshoot: 1.2
                         }
@@ -179,11 +180,11 @@ Item {
         SequentialAnimation {
             id: intervalAnim
 
-            running: HyprlandService.enableAnimations && Constants.durationFactor > 0 && root.enableIntervalAnim && !introAnim.running
+            running: root.animationsEnabled && root.durationFactor > 0 && root.enableIntervalAnim && !introAnim.running
             loops: Animation.Infinite
 
             PauseAnimation {
-                duration: Constants.animExpressive * 10
+                duration: Math.round(500 * root.durationFactor) * 10
             }
 
             ParallelAnimation {
@@ -192,7 +193,7 @@ Item {
                     property: "rotation"
                     from: 0
                     to: 90
-                    duration: Constants.animUltraSlow * 3
+                    duration: Math.round(400 * root.durationFactor) * 3
                     easing.type: Easing.InOutBack
                     easing.overshoot: 1.2
                 }
@@ -202,7 +203,7 @@ Item {
                     property: "rotation"
                     from: 45
                     to: -45
-                    duration: Constants.animUltraSlow * 3
+                    duration: Math.round(400 * root.durationFactor) * 3
                     easing.type: Easing.InOutBack
                     easing.overshoot: 1.2
                 }
@@ -228,7 +229,7 @@ Item {
     layer.effect: MultiEffect {
         shadowEnabled: true
         shadowColor: root.iconColor
-        blurMax: Constants.sizeXs * 2
+        blurMax: 16
         shadowBlur: 1
         shadowVerticalOffset: 0
         shadowHorizontalOffset: 0

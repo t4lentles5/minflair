@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.Core
+import qs.Core.Components
 import qs.Core.Services
 import qs.Modules.Bar
 import qs.Modules.Bar.Components
@@ -83,11 +83,15 @@ PanelWindow {
         }
     }
 
-    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.layer: CompositorService.isNiri && needsFocus ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.keyboardFocus: needsFocus ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: {
+        if (!needsFocus)
+            return WlrKeyboardFocus.None;
+
+        return CompositorService.isHyprland ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive;
+    }
     color: "transparent"
-    focusable: needsFocus
     Component.onCompleted: {
         activeBarStyle = SettingsService.barStyle;
     }
@@ -126,7 +130,7 @@ PanelWindow {
         id: slurpCheckProcess
 
         command: ["sh", "-c", "pidof slurp"]
-        onExited: {
+        onExited: (exitCode) => {
             if (exitCode !== 0) {
                 if (activeHost && activeHost.isOpen)
                     activeHost.close();
@@ -135,11 +139,9 @@ PanelWindow {
         }
     }
 
-    HyprlandFocusGrab {
-        id: surfaceFocusGrab
-
-        active: root.focusable
-        windows: [root]
+    PanelFocusGrab {
+        panel: root
+        needsFocus: root.needsFocus
         onCleared: {
             slurpCheckProcess.running = true;
         }
@@ -362,12 +364,29 @@ PanelWindow {
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: Theme.shadow
-            blurMax: HyprlandService.hyprShadowRange * 2
+            blurMax: CompositorService.shellShadowRange * 2
             shadowBlur: 1
             shadowVerticalOffset: 0
             shadowHorizontalOffset: 0
         }
 
+    }
+
+    BackgroundEffect.blurRegion: CompositorService.isNiri ? islandBlur : null
+
+    property Region islandBlur: Region {
+        SurfaceBlurRegion {
+            surfaceItem: barStrip.currentStyleItem?.leftBlurItem ?? null
+            cornerRadius: surfaceItem?.radius ?? 0
+        }
+        SurfaceBlurRegion {
+            surfaceItem: barStrip.currentStyleItem?.centerBlurItem ?? null
+            cornerRadius: surfaceItem?.radius ?? 0
+        }
+        SurfaceBlurRegion {
+            surfaceItem: barStrip.currentStyleItem?.rightBlurItem ?? null
+            cornerRadius: surfaceItem?.radius ?? 0
+        }
     }
 
     mask: Region {

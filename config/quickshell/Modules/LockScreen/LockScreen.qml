@@ -9,17 +9,26 @@ Item {
     id: root
 
     property string typedPassword: ""
+    readonly property bool sessionLocked: lockManager.locked || lockManager.secure
+
+    function lockSession() {
+        if (lockManager.locked)
+            return ;
+
+        ipcController.reset();
+        lockManager.locked = true;
+    }
 
     LockScreenIpcController {
         id: ipcController
 
+        sessionSecure: lockManager.secure
+        onLockRequested: root.lockSession()
         onToggleLockRequested: {
-            if (!lockManager.locked) {
-                ipcController.reset();
-                lockManager.locked = true;
-            } else {
+            if (!lockManager.locked)
+                root.lockSession();
+            else
                 lockManager.locked = false;
-            }
         }
         onUnlockRequested: lockManager.locked = false
     }

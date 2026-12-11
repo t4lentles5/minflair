@@ -30,6 +30,10 @@ Item {
     property bool clockSeconds: false
     property bool clockShowDate: true
     property string cursorTheme: "Bibata-Modern-Classic"
+    property real niriShellAnimationSpeed: 1
+    property bool niriShellShadow: true
+    property int niriShellShadowRange: 8
+    property int niriShellShadowSpread: 3
     property int cursorSize: Constants.size2Xl
     property string barStyle: "convex"
     property bool barIslandMode: barStyle === "island"
@@ -233,6 +237,10 @@ Item {
                 "clipboardMaxItems": settingsService.clipboardMaxItems,
                 "enabledKbLayouts": settingsService.enabledKbLayouts,
                 "animationSpeedFactor": HyprlandService.animationSpeedFactor,
+                "niriShellAnimationSpeed": niriShellAnimationSpeed,
+                "niriShellShadow": niriShellShadow,
+                "niriShellShadowRange": niriShellShadowRange,
+                "niriShellShadowSpread": niriShellShadowSpread,
                 "githubUsername": settingsService.githubUsername,
                 "githubToken": settingsService.githubToken,
                 "musicPlayer": settingsService.musicPlayer,
@@ -330,6 +338,14 @@ fi"];
 
                         if (prefs.animationSpeedFactor !== undefined)
                             HyprlandService.animationSpeedFactor = prefs.animationSpeedFactor;
+                        if (prefs.niriShellAnimationSpeed !== undefined)
+                            settingsService.niriShellAnimationSpeed = prefs.niriShellAnimationSpeed;
+                        if (prefs.niriShellShadow !== undefined)
+                            settingsService.niriShellShadow = prefs.niriShellShadow;
+                        if (prefs.niriShellShadowRange !== undefined)
+                            settingsService.niriShellShadowRange = prefs.niriShellShadowRange;
+                        if (prefs.niriShellShadowSpread !== undefined)
+                            settingsService.niriShellShadowSpread = prefs.niriShellShadowSpread;
 
                         if (prefs.githubUsername !== undefined)
                             settingsService.githubUsername = prefs.githubUsername;

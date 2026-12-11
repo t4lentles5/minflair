@@ -148,6 +148,7 @@ pub fn run(root: &Path, args: InstallArgs) -> Result<u8> {
         return Ok(0);
     }
 
+    publish_deployment_notice(&ctx, "install");
     ui::finish("Installation complete");
     ui::ok(&format!("Backup saved at: {}", ctx.backup_dir.display()));
     print_summary(&manifest, &disabled);
@@ -753,6 +754,23 @@ fn copy_dotfiles(ctx: &Ctx, manifest: &Manifest, disabled: &BTreeSet<String>) ->
     copy_enabled_paths(ctx, manifest, disabled)?;
     ctx.ok("Enabled component files copied.");
     Ok(())
+}
+
+pub(crate) fn publish_deployment_notice(ctx: &Ctx, kind: &str) {
+    let version = repo::app_version(&ctx.root).unwrap_or_else(|| "unknown".to_string());
+    let script = ctx
+        .root
+        .join("config/quickshell/Scripts/system/deployment_notice.py");
+    let status = Command::new("python3")
+        .arg(script)
+        .args(["publish", kind, &version])
+        .arg(ctx.root.join("CHANGELOG.md"))
+        .arg("--backup-dir")
+        .arg(&ctx.backup_dir)
+        .status();
+    if !status.is_ok_and(|status| status.success()) {
+        ctx.warn("Could not save the desktop notice.");
+    }
 }
 
 pub(crate) fn copy_enabled_paths(

@@ -1,10 +1,10 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.Core
+import qs.Core.Components
 import qs.Core.Services
 import qs.Modules.Bar
 import qs.Modules.Bar.Components
@@ -24,7 +24,10 @@ PanelWindow {
     property int barHeight: BarStyleConfig.barHeight("convex")
     property real animatedBarHeight: barHeight
     property int bezelSize: Constants.sizeXs
-    property bool hasFullscreen: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? HyprlandService.isTrueFullscreen : false
+    // Niri places true fullscreen above the top layer. Let it decide when
+    // to cover the frame because windowed fullscreen shares the Wayland flag.
+    property bool hasFullscreen: CompositorService.isHyprland
+        && CompositorService.focusedWorkspaceHasFullscreen && HyprlandService.isTrueFullscreen
     property real fsTransitionProg: hasFullscreen ? 0 : 1
     readonly property bool needsFocus: root.isConvexMode && AppState.isFocusWidgetOpen && convexPanels.hasAnyDrawerOpen
 
@@ -32,10 +35,14 @@ PanelWindow {
         root.activeBarStyle = SettingsService.barStyle;
     }
 
-    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.layer: CompositorService.isNiri && needsFocus ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.keyboardFocus: needsFocus ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    focusable: needsFocus
+    WlrLayershell.keyboardFocus: {
+        if (!needsFocus)
+            return WlrKeyboardFocus.None;
+
+        return CompositorService.isHyprland ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive;
+    }
     color: "transparent"
     Component.onCompleted: {
         activeBarStyle = SettingsService.barStyle;
@@ -71,7 +78,7 @@ PanelWindow {
         id: slurpCheckProcess
 
         command: ["sh", "-c", "pidof slurp"]
-        onExited: {
+        onExited: (exitCode) => {
             if (exitCode !== 0) {
                 if (AppState.activeWidget !== "")
                     AppState.activeWidget = "";
@@ -80,11 +87,9 @@ PanelWindow {
         }
     }
 
-    HyprlandFocusGrab {
-        id: surfaceFocusGrab
-
-        active: root.focusable
-        windows: [root]
+    PanelFocusGrab {
+        panel: root
+        needsFocus: root.needsFocus
         onCleared: {
             slurpCheckProcess.running = true;
         }
@@ -110,7 +115,7 @@ PanelWindow {
         anchors.fill: parent
         opacity: root.isConvexMode ? 1 : 0
         visible: root.isConvexMode || opacity > 0.001
-        layer.enabled: HyprlandService.hyprShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver")
+        layer.enabled: CompositorService.shellShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver")
 
         ConvexPanels {
             id: convexPanels
@@ -192,7 +197,7 @@ PanelWindow {
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: Qt.rgba(Theme.shadow.r, Theme.shadow.g, Theme.shadow.b, Theme.isDark ? 1 : Math.min(1, Theme.shadow.a * 1.6))
-            blurMax: HyprlandService.hyprShadowRange
+            blurMax: CompositorService.shellShadowRange
             shadowBlur: 1
             shadowVerticalOffset: 0
             shadowHorizontalOffset: 0
@@ -206,6 +211,69 @@ PanelWindow {
             easing.type: Easing.InOutCubic
         }
 
+    }
+
+    BackgroundEffect.blurRegion: CompositorService.isNiri ? convexBlur : null
+
+    property Region convexBlur: Region {
+        readonly property var barShape: barContainer.activeItem?.blurShape
+        readonly property bool barVisible: root.isConvexMode && barShape
+            && barContainer.opacity * Theme.bg.a >= 0.45
+
+        // The frame is a rounded cutout. Subtract it before adding the panels.
+        Region {
+            id: frameBlur
+            readonly property bool shown: root.isConvexMode && shellFrameContainer.opacity * Theme.bg.a >= 0.45
+            readonly property real bezel: shellFrameContainer.bezelSize * shellFrameContainer.fsTransitionProg
+            readonly property real offset: shellFrameContainer.expandOffset
+            y: shellFrameContainer.y
+            width: shown ? shellFrameContainer.width : 0
+            height: shown ? shellFrameContainer.height : 0
+
+            Region {
+                intersection: Intersection.Subtract
+                x: frameBlur.bezel - frameBlur.offset
+                y: frameBlur.y - frameBlur.offset
+                width: Math.max(0, frameBlur.width - 2 * x)
+                height: Math.max(0, frameBlur.height - frameBlur.bezel + 2 * frameBlur.offset)
+                radius: shellFrameContainer.innerRadius
+            }
+        }
+        Region {
+            width: convexBlur.barVisible ? root.width : 0
+            height: convexBlur.barShape?.topBezel ?? 0
+        }
+        Region {
+            width: convexBlur.barVisible ? Math.max(0, convexBlur.barShape.leftW - convexBlur.barShape.flareWidth) : 0
+            height: convexBlur.barShape?.baseHeight ?? 0
+            bottomRightRadius: convexBlur.barShape?.bottomRadius ?? 0
+        }
+        Region {
+            width: convexBlur.barVisible ? Math.max(0, convexBlur.barShape.rightW - convexBlur.barShape.flareWidth) : 0
+            x: root.width - width
+            height: convexBlur.barShape?.baseHeight ?? 0
+            bottomLeftRadius: convexBlur.barShape?.bottomRadius ?? 0
+        }
+        Region {
+            readonly property real flare: convexBlur.barShape?.flareWidth ?? 0
+            x: (convexBlur.barShape?.centerX ?? 0) + flare
+            width: convexBlur.barVisible ? Math.max(0, convexBlur.barShape.centerW - 2 * flare) : 0
+            height: convexBlur.barShape?.centerHeight ?? 0
+            bottomLeftRadius: convexBlur.barShape?.centerBottomRadius ?? 0
+            bottomRightRadius: bottomLeftRadius
+        }
+        SurfaceBlurRegion {
+            surfaceItem: convexPanels.leftBlurItem
+            cornerRadius: surfaceItem?.cornerRadius ?? 0
+        }
+        SurfaceBlurRegion {
+            surfaceItem: convexPanels.rightBlurItem
+            cornerRadius: surfaceItem?.cornerRadius ?? 0
+        }
+        SurfaceBlurRegion {
+            surfaceItem: convexPanels.bottomBlurItem
+            cornerRadius: surfaceItem?.cornerRadius ?? 0
+        }
     }
 
     mask: Region {

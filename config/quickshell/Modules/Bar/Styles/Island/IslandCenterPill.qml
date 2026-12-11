@@ -333,7 +333,7 @@ IslandBackground {
         y: root.isTranslated ? 4 : 0
 
         Behavior on y {
-            enabled: HyprlandService.enableAnimations
+            enabled: CompositorService.shellAnimationsEnabled
 
             NumberAnimation {
                 duration: Constants.animNormal
@@ -345,7 +345,7 @@ IslandBackground {
     }
 
     Behavior on smoothIdleW {
-        enabled: HyprlandService.enableAnimations
+        enabled: CompositorService.shellAnimationsEnabled
 
         NumberAnimation {
             duration: Constants.animNormal
@@ -355,7 +355,7 @@ IslandBackground {
     }
 
     Behavior on smoothPanelW {
-        enabled: HyprlandService.enableAnimations && root.openProgress >= 0.85
+        enabled: CompositorService.shellAnimationsEnabled && root.openProgress >= 0.85
 
         NumberAnimation {
             duration: Constants.animSlow
@@ -365,7 +365,7 @@ IslandBackground {
     }
 
     Behavior on smoothPanelH {
-        enabled: HyprlandService.enableAnimations && root.openProgress >= 0.85
+        enabled: CompositorService.shellAnimationsEnabled && root.openProgress >= 0.85
 
         NumberAnimation {
             duration: Constants.animSlow
@@ -375,7 +375,7 @@ IslandBackground {
     }
 
     Behavior on smoothPanelR {
-        enabled: HyprlandService.enableAnimations && root.openProgress >= 0.85
+        enabled: CompositorService.shellAnimationsEnabled && root.openProgress >= 0.85
 
         NumberAnimation {
             duration: Constants.animSlow
@@ -385,7 +385,7 @@ IslandBackground {
     }
 
     Behavior on notifProgress {
-        enabled: HyprlandService.enableAnimations
+        enabled: CompositorService.shellAnimationsEnabled
 
         NumberAnimation {
             duration: root.isRemovingNotif ? Constants.animFast : Constants.animNormal
@@ -401,7 +401,7 @@ IslandBackground {
     }
 
     Behavior on openProgress {
-        enabled: HyprlandService.enableAnimations
+        enabled: CompositorService.shellAnimationsEnabled
 
         NumberAnimation {
             duration: islandBar.isRemoving ? Constants.animNormal : Constants.animExpressive
@@ -416,7 +416,7 @@ IslandBackground {
     }
 
     Behavior on osdProgress {
-        enabled: HyprlandService.enableAnimations
+        enabled: CompositorService.shellAnimationsEnabled
 
         NumberAnimation {
             duration: root.hasActiveOsd ? Constants.animFast : Constants.animNormal
@@ -426,7 +426,7 @@ IslandBackground {
     }
 
     Behavior on osdW {
-        enabled: HyprlandService.enableAnimations
+        enabled: CompositorService.shellAnimationsEnabled
 
         NumberAnimation {
             duration: Constants.animFast

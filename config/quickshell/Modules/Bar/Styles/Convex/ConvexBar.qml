@@ -8,6 +8,8 @@ import qs.Modules.Bar.Components
 Item {
     id: root
 
+    readonly property alias blurShape: barShape
+
     property var notificationService: null
     property var mainPanelWidget: null
     property var controlCenterWidget: null
@@ -28,6 +30,7 @@ Item {
     height: root.baseBarHeight
 
     ConvexShape {
+        id: barShape
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right

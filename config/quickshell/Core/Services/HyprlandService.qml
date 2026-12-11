@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import qs.Core
 import qs.Core.Services
@@ -50,12 +49,18 @@ Item {
     property bool isTrueFullscreen: false
 
     function reloadHyprPrefs() {
+        if (!CompositorService.isHyprland)
+            return ;
+
         if (!readHyprPrefsProc.running)
             readHyprPrefsProc.running = true;
 
     }
 
     function checkFullscreen() {
+        if (!CompositorService.isHyprland)
+            return ;
+
         if (checkFullscreenProc.running)
             checkFullscreenProc.running = false;
 
@@ -70,6 +75,9 @@ Item {
     }
 
     function setPowerSaverMode(enabled) {
+        if (!CompositorService.isHyprland)
+            return ;
+
         animationsProc.running = false;
         if (enabled) {
             let jsonArgs = {
@@ -96,6 +104,9 @@ Item {
     }
 
     function triggerStartupTimer() {
+        if (!CompositorService.isHyprland)
+            return ;
+
         startupApplyTimer.start();
     }
 
@@ -188,8 +199,7 @@ Item {
         // otherwise the startup timer would restore the previous layout on
         // the next run.
         SettingsService.saveSettings();
-
-        if (!isSyncing) {
+        if (CompositorService.isHyprland && !isSyncing) {
             changeLayoutProc.command = ["hyprctl", "eval", "hl.config({ input = { kb_layout = '" + keyboardLayout + "' } })"];
             changeLayoutProc.running = false;
             changeLayoutProc.running = true;
@@ -311,7 +321,7 @@ Item {
 
     }
     Component.onCompleted: {
-        readHyprPrefsProc.running = true;
+        reloadHyprPrefs();
         checkFullscreen();
     }
 
@@ -453,7 +463,7 @@ Item {
     }
 
     Connections {
-        function onRawEvent(event) {
+        function onHyprlandEvent(event) {
             if (event.name === "activelayout") {
                 activeLayoutProc.running = true;
             } else if (event.name === "fullscreen") {
@@ -471,7 +481,7 @@ Item {
             }
         }
 
-        target: Hyprland
+        target: CompositorService
     }
 
     Process {

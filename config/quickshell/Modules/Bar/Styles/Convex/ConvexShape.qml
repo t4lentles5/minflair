@@ -75,7 +75,7 @@ Item {
 
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
-        layer.enabled: root.enableShadow && HyprlandService.hyprShadow && root.opacity > 0.001
+        layer.enabled: root.enableShadow && CompositorService.shellShadow && root.opacity > 0.001
         layer.smooth: root.enableShadow
         layer.samples: root.enableShadow ? 4 : 1
 
@@ -91,9 +91,9 @@ Item {
         }
 
         layer.effect: MultiEffect {
-            shadowEnabled: root.enableShadow && HyprlandService.hyprShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver") && root.opacity > 0.001
+            shadowEnabled: root.enableShadow && CompositorService.shellShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver") && root.opacity > 0.001
             shadowColor: Qt.rgba(Theme.shadow.r, Theme.shadow.g, Theme.shadow.b, Theme.isDark ? 1 : Math.min(1, Theme.shadow.a * 1.6))
-            blurMax: HyprlandService.hyprShadowRange
+            blurMax: CompositorService.shellShadowRange
             shadowBlur: 1
             shadowVerticalOffset: 0
             shadowHorizontalOffset: 0

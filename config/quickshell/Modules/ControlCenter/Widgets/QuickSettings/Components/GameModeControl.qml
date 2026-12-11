@@ -13,6 +13,11 @@ QuickSettingsTile {
     subtitle: DisplayProfileService.gameModeSubtitle
     onMenuClicked: clicked()
     onClicked: {
+        if (CompositorService.isNiri && DisplayProfileService.niriProfileError) {
+            DisplayProfileService.applyNiriProfile();
+            return;
+        }
+
         DisplayProfileService.autoActivatedByDaemon = false;
         DisplayProfileService.gameModeActive = !DisplayProfileService.gameModeActive;
     }

@@ -26,6 +26,13 @@ minflair_version() {
   fi
 }
 
+publish_deployment_notice() {
+  python3 "$REPO_DIR/config/quickshell/Scripts/system/deployment_notice.py" \
+    publish "$1" "$(minflair_version)" "$REPO_DIR/CHANGELOG.md" \
+    --backup-dir "$BACKUP_DIR" ||
+    ui_warn "Could not save the desktop notice."
+}
+
 _gtk_css_is_valid() {
   local css="$1" size
   [[ -f "$css" ]] || return 1

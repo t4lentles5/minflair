@@ -1,10 +1,9 @@
 # AUR packaging
 
 > [!IMPORTANT]
-> These packages are not published on the AUR yet: AUR registrations are
-> currently closed. Until they open, users can build them from this directory
-> with `makepkg -si` (the PKGBUILDs download the release assets). Publish them
-> with the checklist below once registration is available again.
+> Publication on the AUR is pending because the maintainer does not have an
+> AUR account and new account registration is restricted. Users can build
+> `minflair-git` from this directory with `makepkg -si`.
 
 This directory contains the AUR packaging for Minflair:
 
@@ -24,14 +23,15 @@ minflair-<version>-src.tar.gz
 SHA256SUMS
 ```
 
-The source and runtime tarballs are deterministic: the workflow sorts entries,
-normalizes ownership and mtime and uses `gzip -n`. That is why the checksums
-can be committed before the first release is published.
+The stable recipes keep their existing versions and checksums until GitHub
+Releases has the new assets. Updating these recipes and publishing them to
+the AUR are independent of the GitHub release.
 
 ## Release checklist
 
 1. Bump `cli/Cargo.toml`, `Cargo.lock` and
-   `config/quickshell/Core/Constants.qml` to the same version.
+   `config/quickshell/Core/Constants.qml` to the same version. Document the
+   release in `CHANGELOG.md`.
 2. Commit and tag the release (`vX.Y.Z`).
 3. Run the **Release** workflow (or push the tag). Wait for it to finish.
 4. Download `SHA256SUMS` from the release and fill the PKGBUILDs:
@@ -50,13 +50,15 @@ can be committed before the first release is published.
 
    `namcap PKGBUILD` and `namcap *.pkg.tar.zst` should report no errors.
 
-6. Regenerate `.SRCINFO` after every PKGBUILD change:
+6. The checksum script regenerates `.SRCINFO`. After manual PKGBUILD changes,
+   regenerate it again:
 
    ```bash
    makepkg --printsrcinfo > .SRCINFO
    ```
 
-7. Push each package to its AUR repository:
+7. Once the maintainer has an AUR account, push each package to its AUR
+   repository:
 
    ```bash
    git clone ssh://aur@aur.archlinux.org/minflair.git

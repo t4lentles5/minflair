@@ -8,6 +8,8 @@ import qs.Core.Windows
 Item {
     id: root
 
+    readonly property Item blurItem: contentLoader.item?.blurItem ?? null
+
     property string widgetId: "dashboard"
     property bool isOpen: false
     readonly property bool _visible: contentLoader.item ? contentLoader.item._visible : false

@@ -10,6 +10,10 @@ import qs.Modules.Dashboard
 Item {
     id: root
 
+    readonly property alias leftBlurItem: sidebarDashboard.blurItem
+    readonly property alias rightBlurItem: rightHost.blurItem
+    readonly property alias bottomBlurItem: bottomDrawer.blurItem
+
     required property int barHeight
     required property int bezelSize
     required property var notificationService

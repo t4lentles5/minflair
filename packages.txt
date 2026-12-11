@@ -1,4 +1,10 @@
 hyprland
+niri
+xwayland-satellite
+xdg-desktop-portal-gnome
+gpu-screen-recorder
+swayidle
+swaylock
 kitty
 openssh
 polkit-kde-agent

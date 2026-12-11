@@ -166,7 +166,7 @@ Item {
                         }
 
                         Behavior on width {
-                            enabled: HyprlandService.enableAnimations && !internalSlider.pressed && !sliderHover.hovered
+                            enabled: CompositorService.shellAnimationsEnabled && !internalSlider.pressed && !sliderHover.hovered
 
                             NumberAnimation {
                                 duration: Constants.animFast
@@ -209,7 +209,7 @@ Item {
                     }
 
                     Behavior on x {
-                        enabled: HyprlandService.enableAnimations && !internalSlider.pressed && !sliderHover.hovered
+                        enabled: CompositorService.shellAnimationsEnabled && !internalSlider.pressed && !sliderHover.hovered
 
                         NumberAnimation {
                             duration: Constants.animFast

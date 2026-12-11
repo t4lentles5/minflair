@@ -1,11 +1,9 @@
 # Installing Minflair from a package
 
 > [!IMPORTANT]
-> The packages are ready in [`packaging/aur`](../packaging/aur) but **not
-> published on the AUR yet**: AUR registrations are currently closed. Until they
-> open, build the package from this repository with `makepkg` (see
-> [Install without the AUR](#install-without-the-aur)). The `yay -S` commands
-> will work once the packages are published.
+> Publication on the AUR is pending because the maintainer does not have an
+> AUR account and new account registration is restricted. Build from
+> [`packaging/aur`](../packaging/aur) with `makepkg`.
 
 The packages install the `minflair` CLI and the configuration source under
 `/usr/share/minflair`. The installer then copies the selected components into
@@ -21,17 +19,18 @@ All three provide `minflair` and conflict with each other.
 
 ## Install without the AUR
 
-The PKGBUILDs download the release assets from GitHub, so they work before the
-packages are published:
+The following commands build `minflair-git` from `main`.
 
 ```bash
 git clone https://github.com/t4lentles5/minflair.git
-cd minflair/packaging/aur/minflair-bin   # or minflair / minflair-git
+cd minflair/packaging/aur/minflair-git
 makepkg -si
 ```
 
-`makepkg -si` needs `base-devel`. `minflair-bin` does not need Rust;
-`minflair` and `minflair-git` build the CLI and need the `rust` package.
+`makepkg -si` needs `base-devel`. `minflair` and `minflair-git` also need
+the `rust` package to build the CLI. The stable recipes (`minflair` and
+`minflair-bin`) use the release recorded in their `PKGBUILD` files. Their
+2.5.0 update depends on the assets and `SHA256SUMS` from GitHub Releases.
 
 Then deploy the desktop configuration as your normal user:
 
@@ -39,37 +38,18 @@ Then deploy the desktop configuration as your normal user:
 minflair install
 ```
 
-## Install from the AUR
-
-Once the packages are published:
-
-```bash
-yay -S minflair       # builds the CLI from source
-# or
-yay -S minflair-bin   # prebuilt binary, no Rust toolchain needed
-# or
-yay -S minflair-git   # tracks main
-```
-
 The component selector works the same as in the bootstrap installer. Reboot
 after the first installation so services, themes and shell changes take effect.
 
 ## Update
 
-The source is managed by pacman, so update it with your package manager and
-then apply the new configuration:
-
-```bash
-sudo pacman -Syu
-minflair update
-```
-
-If you built the package locally, update the clone and rebuild first:
+These commands update the local clone, rebuild the package, and apply the
+configuration.
 
 ```bash
 cd minflair
 git pull --ff-only
-cd packaging/aur/minflair-bin
+cd packaging/aur/minflair-git
 makepkg -si
 minflair update
 ```
@@ -116,7 +96,7 @@ untouched.
   no toolchain.
 - `could not locate the Minflair repository`: remove a stale
   `~/.config/minflair/repo` marker or pass `--repo /usr/share/minflair`.
-- `not a git checkout`: you passed `--pull` to a package-managed install. Use
-  `sudo pacman -Syu` (or rebuild the local package) and then `minflair update`.
+- `not a git checkout`: the package manages the source. Rebuild the local
+  package and run `minflair update` without `--pull`.
 - `minflair doctor` reports a version mismatch: update the package and run
   `minflair update` so the configuration matches the binary.

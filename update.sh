@@ -576,7 +576,9 @@ if ((DRY_RUN)); then
   exit 0
 fi
 
-if [ -n "$HYPRLAND_INSTANCE_SIGNATURE" ]; then
+if [ -n "${NIRI_SOCKET:-}" ]; then
+  log "Niri reloads its configuration automatically."
+elif component_enabled hyprland && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
   log "Reloading Hyprland and Quickshell..."
   hyprctl reload || warn "Could not reload Hyprland."
   killall qs 2>/dev/null || true
@@ -584,10 +586,11 @@ if [ -n "$HYPRLAND_INSTANCE_SIGNATURE" ]; then
   # Hyprland 0.55+ uses Lua config: dispatch expects a Lua expression.
   hyprctl dispatch 'hl.dsp.exec_cmd("qs")' ||
     warn "Could not restart Quickshell. Run 'qs' manually."
-else
+elif component_enabled hyprland; then
   warn "Hyprland session not detected; restart Quickshell manually."
 fi
 
+publish_deployment_notice update
 ui_finish "Update complete"
 ui_ok "Backup saved at: $BACKUP_DIR"
 components_summary
