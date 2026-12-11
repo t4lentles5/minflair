@@ -590,6 +590,7 @@ elif component_enabled hyprland; then
   warn "Hyprland session not detected; restart Quickshell manually."
 fi
 
+publish_deployment_notice update
 ui_finish "Update complete"
 ui_ok "Backup saved at: $BACKUP_DIR"
 components_summary

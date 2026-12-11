@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Desktop deployment notices**. A four-step welcome tour covers app launching, personalization, and shortcuts for the active compositor. Updates show up to three changelog highlights in one card. The first installation and update notices include optional links to sponsor or star Minflair.
+
 ## [2.5.0] - 2026-12-08
 
 ### Added

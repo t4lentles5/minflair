@@ -156,6 +156,7 @@ pub fn run(root: &Path, args: UpdateArgs) -> Result<u8> {
 
     reload_desktop(&ctx, install::enabled(&manifest, &disabled, "hyprland"));
 
+    install::publish_deployment_notice(&ctx, "update");
     ui::finish("Update complete");
     ui::ok(&format!("Backup saved at: {}", ctx.backup_dir.display()));
     install::print_summary(&manifest, &disabled);

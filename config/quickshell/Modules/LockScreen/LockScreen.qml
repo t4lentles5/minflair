@@ -9,6 +9,7 @@ Item {
     id: root
 
     property string typedPassword: ""
+    readonly property bool sessionLocked: lockManager.locked || lockManager.secure
 
     function lockSession() {
         if (lockManager.locked)

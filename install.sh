@@ -632,6 +632,7 @@ if ((DRY_RUN)); then
   exit 0
 fi
 
+publish_deployment_notice install
 ui_finish "Installation complete"
 ui_ok "Backup saved at: $BACKUP_DIR"
 components_summary

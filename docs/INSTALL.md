@@ -259,6 +259,21 @@ minflair update --include kitty
 same native pipeline. For a dry run or automation, see
 [ADVANCED.md](ADVANCED.md).
 
+### Desktop notices and previews
+
+After a successful installation, Quickshell opens a four-step welcome tour
+with default shortcuts for the active compositor. After an update, it shows
+the deployed version and up to three highlights from its changelog entry.
+If you deploy from a TTY, the notice waits for Quickshell to start.
+
+From the repository root, use Quickshell to preview either notice without
+installing or updating Minflair.
+
+```bash
+MINFLAIR_PREVIEW=install qs -p "$PWD/config/quickshell/preview-deployment.qml"
+MINFLAIR_PREVIEW=update qs -p "$PWD/config/quickshell/preview-deployment.qml"
+```
+
 ### Restoring a backup
 
 The updater writes backups to `~/.minflair_backup/<timestamp>/`. To restore

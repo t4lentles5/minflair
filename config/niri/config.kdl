@@ -426,6 +426,11 @@ window-rule {
     default-window-height { fixed 800; }
 }
 
+window-rule {
+    match title="^Minflair Deployment$"
+    open-floating true
+}
+
 // Work around WezTerm's initial configure bug
 // by setting an empty default-column-width.
 window-rule {

@@ -157,4 +157,8 @@ Item {
         id: lockScreen
     }
 
+    DeploymentNotice {
+        sessionLocked: lockScreen.sessionLocked
+    }
+
 }
