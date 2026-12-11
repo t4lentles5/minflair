@@ -69,8 +69,9 @@ sudo pacman -S tesseract-data-fra
 Press `Mod+Alt+K` to open the Minflair Keybinds Cheat Sheet. It lists
 shortcuts from your Niri configuration, including files loaded with
 `include`. Set `NIRI_CONFIG` before starting the session if you use a
-custom config path. Open Niri's own shortcut overlay with
-`Mod+Shift+/`. In a regular Niri session, `Mod` is usually Super.
+custom config path. Open Niri's own shortcut overlay on demand with
+`Mod+Shift+/`. Minflair skips that overlay at login. In a regular Niri
+session, `Mod` is usually Super.
 
 | Action                                                | Shortcut                                                               |
 | ----------------------------------------------------- | ---------------------------------------------------------------------- |

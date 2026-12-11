@@ -283,8 +283,7 @@ spawn-sh-at-startup r#"exec swayidle -w -C "${XDG_CONFIG_HOME:-$HOME/.config}/ni
 // spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"
 
 hotkey-overlay {
-    // Uncomment this line to disable the "Important Hotkeys" pop-up at startup.
-    // skip-at-startup
+    skip-at-startup
 }
 
 // Ask applications to omit their client-side title bars and window buttons.
