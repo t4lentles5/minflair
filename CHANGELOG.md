@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Niri skips its shortcut overlay at login. Open it on demand with `Mod+Shift+/`.
 
+### Fixed
+
+- Deploy the Quickshell configuration as a complete set so a live reload sees all updated QML files.
+- Continue `minflair update --pull` with the rebuilt CLI so the update can use the newly downloaded installer logic.
+
 ## [2.5.0] - 2026-12-08
 
 ### Added

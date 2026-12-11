@@ -565,6 +565,8 @@ copy_enabled_paths() {
       config/*)
         if (( DRY_RUN )); then
           printf '[dry-run] would copy %s -> %s/.config/\n' "$path" "$HOME"
+        elif [[ "$path" == config/quickshell ]]; then
+          python3 "$REPO_DIR/$path/Scripts/system/deploy_quickshell.py" "$REPO_DIR/$path" "$HOME/.config/quickshell"
         else
           mkdir -p "$HOME/.config"
           cp -a "$REPO_DIR/$path" "$HOME/.config/"

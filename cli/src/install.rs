@@ -791,6 +791,19 @@ pub(crate) fn copy_enabled_paths(
                 let config_dir = ctx.home.join(".config");
                 fs::create_dir_all(&config_dir)
                     .with_context(|| format!("could not create {}", config_dir.display()))?;
+                if relative == "config/quickshell" {
+                    let script = source.join("Scripts/system/deploy_quickshell.py");
+                    let status = Command::new("python3")
+                        .arg(script)
+                        .arg(&source)
+                        .arg(config_dir.join("quickshell"))
+                        .status()
+                        .context("could not run the Quickshell deployment helper")?;
+                    if !status.success() {
+                        bail!("could not deploy the Quickshell configuration: {status}");
+                    }
+                    continue;
+                }
                 let source_string = source.to_string_lossy().to_string();
                 let config_string = config_dir.to_string_lossy().to_string();
                 ctx.run_checked(

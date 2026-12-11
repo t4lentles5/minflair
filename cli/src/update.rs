@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use std::env;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::thread;
@@ -27,13 +28,21 @@ pub fn run(root: &Path, args: UpdateArgs) -> Result<u8> {
         bail!("run minflair update as your normal user, not as root");
     }
 
-    let version = repo::app_version(root).unwrap_or_else(|| "unknown".to_string());
-    ui::header(&format!("Minflair updater {version}"));
-
     if args.pull {
         pull(root)?;
-        rebuild_cli(root, args.no_build, args.dry_run)?;
+        if let Some(built) = rebuild_cli(root, args.no_build, args.dry_run)? {
+            let arguments = env::args_os()
+                .skip(1)
+                .filter(|argument| argument != "--pull");
+            let error = Command::new(built).args(arguments).exec();
+            ui::warn(&format!(
+                "Could not start the rebuilt CLI: {error}. Continuing with the current binary."
+            ));
+        }
     }
+
+    let version = repo::app_version(root).unwrap_or_else(|| "unknown".to_string());
+    ui::header(&format!("Minflair updater {version}"));
 
     let home = repo::home_dir()?;
     require_existing_install(root, &home)?;
@@ -607,20 +616,20 @@ fn pull(root: &Path) -> Result<()> {
     Ok(())
 }
 
-fn rebuild_cli(root: &Path, no_build: bool, dry_run: bool) -> Result<()> {
+fn rebuild_cli(root: &Path, no_build: bool, dry_run: bool) -> Result<Option<PathBuf>> {
     if no_build {
         ui::info("Skipping the CLI rebuild (--no-build).");
-        return Ok(());
+        return Ok(None);
     }
 
     if dry_run {
         println!("[dry-run] would rebuild the minflair CLI");
-        return Ok(());
+        return Ok(None);
     }
 
     let Some(cargo) = process::which("cargo") else {
         ui::warn("cargo not found; rebuild the minflair CLI manually.");
-        return Ok(());
+        return Ok(None);
     };
 
     ui::info("Rebuilding the minflair CLI...");
@@ -631,7 +640,7 @@ fn rebuild_cli(root: &Path, no_build: bool, dry_run: bool) -> Result<()> {
         .context("could not run cargo build")?;
     if !status.success() {
         ui::warn("Could not rebuild the minflair CLI; continuing with the current binary.");
-        return Ok(());
+        return Ok(None);
     }
 
     let target_dir = env::var_os("CARGO_TARGET_DIR")
@@ -648,12 +657,12 @@ fn rebuild_cli(root: &Path, no_build: bool, dry_run: bool) -> Result<()> {
 
     let Ok(current) = env::current_exe() else {
         ui::ok("minflair CLI rebuilt.");
-        return Ok(());
+        return Ok(Some(built));
     };
     let current = fs::canonicalize(&current).unwrap_or(current);
     if current == built || current.starts_with(root.join("target")) {
         ui::ok("minflair CLI rebuilt.");
-        return Ok(());
+        return Ok(Some(built));
     }
 
     match reinstall_binary(&built, &current) {
@@ -666,7 +675,7 @@ fn rebuild_cli(root: &Path, no_build: bool, dry_run: bool) -> Result<()> {
             current.display()
         )),
     }
-    Ok(())
+    Ok(Some(built))
 }
 
 fn reinstall_binary(built: &Path, destination: &Path) -> Result<()> {

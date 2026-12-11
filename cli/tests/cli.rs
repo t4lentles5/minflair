@@ -1,4 +1,5 @@
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::process::Command;
 
 fn binary() -> Command {
@@ -182,6 +183,47 @@ kitty\tKitty terminal\tterminal\t0\tconfig/kitty\tkitty\tkitty\tkitty\t\tTermina
         !home.join("install_errors.log").exists(),
         "dry-run must not write the error log"
     );
+}
+
+#[test]
+fn update_with_pull_continues_in_the_rebuilt_cli() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let repo = directory.path();
+    fs::create_dir(repo.join(".git")).expect("mock git checkout");
+    fs::create_dir_all(repo.join("config/quickshell")).expect("mkdir quickshell");
+    fs::write(repo.join("config/quickshell/components.tsv"), "").expect("repo marker");
+
+    let bin = repo.join("bin");
+    let target = repo.join("target");
+    fs::create_dir(&bin).expect("mkdir bin");
+    fs::create_dir_all(target.join("release")).expect("mkdir release");
+    let rebuilt = target.join("release/minflair");
+    for (path, contents) in [
+        (bin.join("git"), "#!/bin/sh\nexit 0\n"),
+        (bin.join("cargo"), "#!/bin/sh\nexit 0\n"),
+        (rebuilt, "#!/bin/sh\nprintf 'rebuilt: %s\\n' \"$@\"\n"),
+    ] {
+        fs::write(&path, contents).expect("write executable");
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).expect("chmod");
+    }
+
+    let original = bin.join("minflair");
+    fs::copy(env!("CARGO_BIN_EXE_minflair"), &original).expect("copy current CLI");
+    let result = Command::new(&original)
+        .args(["update", "--repo"])
+        .arg(repo)
+        .args(["--pull", "--no-input", "--no-packages"])
+        .env("PATH", &bin)
+        .env("CARGO_TARGET_DIR", &target)
+        .output()
+        .expect("run update");
+
+    assert!(result.status.success(), "{:?}", result);
+    let stdout = String::from_utf8_lossy(&result.stdout);
+    assert!(stdout.contains("rebuilt: update"));
+    assert!(stdout.contains("rebuilt: --no-input"));
+    assert!(stdout.contains("rebuilt: --no-packages"));
+    assert!(!stdout.contains("rebuilt: --pull"));
 }
 
 #[test]

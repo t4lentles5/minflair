@@ -234,13 +234,18 @@ With `minflair` in `PATH`, pull, rebuild and update in one step:
 minflair update --pull
 ```
 
-`--pull` runs `git pull --ff-only` and then rebuilds and reinstalls the CLI
-automatically. Use `--no-build` to skip the rebuild, or omit `--pull` if you
-already pulled:
+`--pull` runs `git pull --ff-only`, rebuilds the CLI and continues the same
+update with the rebuilt executable. Use `--no-build` to skip the rebuild, or
+omit `--pull` if you already pulled:
 
 ```bash
 minflair update
 ```
+
+For the first upgrade from a release before 2.5.0, pull the source and run
+`./update.sh` from the checkout. Older CLI releases continue with the
+original executable after rebuilding, so they cannot show the update notice
+on that run.
 
 `minflair update` reads the saved preferences and only copies, installs, themes
 and reloads enabled components. It never reintroduces a component that was
