@@ -37,7 +37,7 @@ _gtk_css_is_valid() {
   local css="$1" size
   [[ -f "$css" ]] || return 1
   size="$(wc -c <"$css" 2>/dev/null || printf '0')"
-  if ! [[ "$size" =~ ^[0-9]+$ ]] || (( size <= 1024 )); then
+  if ! [[ "$size" =~ ^[0-9]+$ ]] || ((size <= 1024)); then
     return 1
   fi
   grep -q 'colors.css' "$css" || return 1
@@ -72,7 +72,7 @@ ensure_gtk_theme() {
   if gtk_theme_valid "$theme_dir"; then
     return 0
   fi
-  if (( DRY_RUN )); then
+  if ((DRY_RUN)); then
     printf '[dry-run] would install Material-Gnome into %s\n' "$theme_dir"
     return 0
   fi
@@ -201,7 +201,7 @@ prefs_remove() {
         break
       fi
     done
-    if (( ! found )); then
+    if ((! found)); then
       keep+=("$id")
     fi
   done
@@ -222,7 +222,7 @@ prefs_set_only() {
         break
       fi
     done
-    if (( ! found )); then
+    if ((! found)); then
       disabled+=("$id")
     fi
   done < <(component_ids)
@@ -427,7 +427,7 @@ components_join() {
 components_print_list() {
   local indent="$1" text="$2" width="${COLUMNS:-100}"
   [[ -n "$text" ]] || return 0
-  if [[ ! "$width" =~ ^[0-9]+$ ]] || (( width < 40 )); then
+  if [[ ! "$width" =~ ^[0-9]+$ ]] || ((width < 40)); then
     width=80
   fi
   printf '%s\n' "$text" | fold -s -w "$((width - ${#indent}))" | sed "s/^/${indent}/"
@@ -435,12 +435,12 @@ components_print_list() {
 
 components_category_label() {
   case "$1" in
-    core) printf 'Core' ;;
-    terminal) printf 'Terminal' ;;
-    desktop) printf 'Desktop' ;;
-    apps) printf 'Applications' ;;
-    system) printf 'System' ;;
-    *) printf '%s' "$1" ;;
+  core) printf 'Core' ;;
+  terminal) printf 'Terminal' ;;
+  desktop) printf 'Desktop' ;;
+  apps) printf 'Applications' ;;
+  system) printf 'System' ;;
+  *) printf '%s' "$1" ;;
   esac
 }
 
@@ -468,13 +468,13 @@ components_print_labeled() {
 
   [[ -n "$text" ]] || return 0
   width="${COLUMNS:-100}"
-  if [[ ! "$width" =~ ^[0-9]+$ ]] || (( width < 40 )); then
+  if [[ ! "$width" =~ ^[0-9]+$ ]] || ((width < 40)); then
     width=80
   fi
   printf -v prefix '%s%-*s  ' "$indent" "$label_width" "$label"
   printf -v padding '%*s' "${#prefix}" ''
   while IFS= read -r line; do
-    if (( first )); then
+    if ((first)); then
       printf '%s%s\n' "$prefix" "$line"
       first=0
     else
@@ -509,14 +509,14 @@ components_summary() {
     fi
   done < <(manifest_fields)
 
-  if (( enabled_count )); then
+  if ((enabled_count)); then
     printf '  Enabled (%d):\n' "$enabled_count"
     components_print_groups enabled_cats enabled_labels
   else
     printf '  Enabled (0): none\n'
   fi
 
-  if (( skipped_count )); then
+  if ((skipped_count)); then
     printf '  Skipped (%d):\n' "$skipped_count"
     components_print_groups skipped_cats skipped_labels
     printf '  Skipped components keep their existing files.\n'
@@ -527,17 +527,17 @@ components_summary() {
 
 destination_for_path() {
   case "$1" in
-    config/*) printf '%s/.config/%s\n' "$HOME" "${1#config/}" ;;
-    home/*) printf '%s/%s\n' "$HOME" "${1#home/}" ;;
-    *) return 1 ;;
+  config/*) printf '%s/.config/%s\n' "$HOME" "${1#config/}" ;;
+  home/*) printf '%s/%s\n' "$HOME" "${1#home/}" ;;
+  *) return 1 ;;
   esac
 }
 
 backup_target_for_path() {
   case "$1" in
-    config/*) printf '%s/config/%s\n' "$BACKUP_DIR" "${1#config/}" ;;
-    home/*) printf '%s/home/%s\n' "$BACKUP_DIR" "${1#home/}" ;;
-    *) return 1 ;;
+  config/*) printf '%s/config/%s\n' "$BACKUP_DIR" "${1#config/}" ;;
+  home/*) printf '%s/home/%s\n' "$BACKUP_DIR" "${1#home/}" ;;
+  *) return 1 ;;
   esac
 }
 
@@ -549,7 +549,7 @@ backup_enabled_paths() {
     if [[ ! -e "$dest" ]]; then
       continue
     fi
-    if (( DRY_RUN )); then
+    if ((DRY_RUN)); then
       printf '[dry-run] would back up %s -> %s\n' "$dest" "$backup"
     else
       mkdir -p "$(dirname "$backup")"
@@ -562,29 +562,29 @@ copy_enabled_paths() {
   local path
   while IFS= read -r path; do
     case "$path" in
-      config/*)
-        if (( DRY_RUN )); then
-          printf '[dry-run] would copy %s -> %s/.config/\n' "$path" "$HOME"
-        elif [[ "$path" == config/quickshell ]]; then
-          python3 "$REPO_DIR/$path/Scripts/system/deploy_quickshell.py" "$REPO_DIR/$path" "$HOME/.config/quickshell"
-        else
-          mkdir -p "$HOME/.config"
-          cp -a "$REPO_DIR/$path" "$HOME/.config/"
-        fi
-        ;;
-      home/*)
-        if (( DRY_RUN )); then
-          printf '[dry-run] would copy %s -> %s/\n' "$path" "$HOME"
-        else
-          cp -a "$REPO_DIR/$path" "$HOME/"
-        fi
-        ;;
+    config/*)
+      if ((DRY_RUN)); then
+        printf '[dry-run] would copy %s -> %s/.config/\n' "$path" "$HOME"
+      elif [[ "$path" == config/quickshell ]]; then
+        python3 "$REPO_DIR/$path/Scripts/system/deploy_quickshell.py" "$REPO_DIR/$path" "$HOME/.config/quickshell"
+      else
+        mkdir -p "$HOME/.config"
+        cp -a "$REPO_DIR/$path" "$HOME/.config/"
+      fi
+      ;;
+    home/*)
+      if ((DRY_RUN)); then
+        printf '[dry-run] would copy %s -> %s/\n' "$path" "$HOME"
+      else
+        cp -a "$REPO_DIR/$path" "$HOME/"
+      fi
+      ;;
     esac
   done < <(component_paths --enabled)
 }
 
 run() {
-  if (( DRY_RUN )); then
+  if ((DRY_RUN)); then
     printf '[dry-run]'
     printf ' %q' "$@"
     printf '\n'
@@ -611,7 +611,7 @@ run_reloads() {
   local mode="${1:---non-core}" reload
   while IFS= read -r reload; do
     [[ -z "$reload" ]] && continue
-    if (( DRY_RUN )); then
+    if ((DRY_RUN)); then
       printf '[dry-run] reload: %s\n' "$reload"
     else
       # A reload is best effort: the application may not be running.
@@ -639,7 +639,7 @@ ensure_zsh_login_shell() {
     return 0
   fi
 
-  if (( DRY_RUN )); then
+  if ((DRY_RUN)); then
     printf '[dry-run] would run sudo chsh -s %s %s\n' "$zsh_path" "$user"
     return 0
   fi

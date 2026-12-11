@@ -15,7 +15,10 @@ ONLY_IDS=()
 
 # ── shared UI helpers ────────────────────────────────────────────────────────
 [ -f "$REPO_DIR/lib/ui.sh" ] ||
-  { printf '[ERROR] lib/ui.sh not found. Are you running this from the Minflair repository?\n' >&2; exit 1; }
+  {
+    printf '[ERROR] lib/ui.sh not found. Are you running this from the Minflair repository?\n' >&2
+    exit 1
+  }
 # shellcheck source=lib/ui.sh
 source "$REPO_DIR/lib/ui.sh"
 ui_init
@@ -107,65 +110,65 @@ source "$REPO_DIR/lib/selector.sh"
 
 while (($#)); do
   case "$1" in
-    --exclude)
-      [[ $# -ge 2 ]] || error "--exclude requires a value."
-      append_csv EXCLUDE_IDS "$2"
-      shift 2
-      ;;
-    --exclude=*)
-      append_csv EXCLUDE_IDS "${1#*=}"
-      shift
-      ;;
-    --only)
-      [[ $# -ge 2 ]] || error "--only requires a value."
-      append_csv ONLY_IDS "$2"
-      shift 2
-      ;;
-    --only=*)
-      append_csv ONLY_IDS "${1#*=}"
-      shift
-      ;;
-    --include)
-      [[ $# -ge 2 ]] || error "--include requires a value."
-      append_csv INCLUDE_IDS "$2"
-      shift 2
-      ;;
-    --include=*)
-      append_csv INCLUDE_IDS "${1#*=}"
-      shift
-      ;;
-    --select)
-      SELECT=1
-      shift
-      ;;
-    --no-input)
-      NO_INPUT=1
-      shift
-      ;;
-    --aur-helper)
-      [[ $# -ge 2 ]] || error "--aur-helper requires yay or paru."
-      AUR_HELPER="$2"
-      shift 2
-      ;;
-    --aur-helper=*)
-      AUR_HELPER="${1#*=}"
-      shift
-      ;;
-    --no-packages)
-      NO_PACKAGES=1
-      shift
-      ;;
-    --dry-run)
-      DRY_RUN=1
-      shift
-      ;;
-    -h | --help)
-      usage
-      exit 0
-      ;;
-    *)
-      error "Unknown option: $1 (use --help)"
-      ;;
+  --exclude)
+    [[ $# -ge 2 ]] || error "--exclude requires a value."
+    append_csv EXCLUDE_IDS "$2"
+    shift 2
+    ;;
+  --exclude=*)
+    append_csv EXCLUDE_IDS "${1#*=}"
+    shift
+    ;;
+  --only)
+    [[ $# -ge 2 ]] || error "--only requires a value."
+    append_csv ONLY_IDS "$2"
+    shift 2
+    ;;
+  --only=*)
+    append_csv ONLY_IDS "${1#*=}"
+    shift
+    ;;
+  --include)
+    [[ $# -ge 2 ]] || error "--include requires a value."
+    append_csv INCLUDE_IDS "$2"
+    shift 2
+    ;;
+  --include=*)
+    append_csv INCLUDE_IDS "${1#*=}"
+    shift
+    ;;
+  --select)
+    SELECT=1
+    shift
+    ;;
+  --no-input)
+    NO_INPUT=1
+    shift
+    ;;
+  --aur-helper)
+    [[ $# -ge 2 ]] || error "--aur-helper requires yay or paru."
+    AUR_HELPER="$2"
+    shift 2
+    ;;
+  --aur-helper=*)
+    AUR_HELPER="${1#*=}"
+    shift
+    ;;
+  --no-packages)
+    NO_PACKAGES=1
+    shift
+    ;;
+  --dry-run)
+    DRY_RUN=1
+    shift
+    ;;
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  *)
+    error "Unknown option: $1 (use --help)"
+    ;;
   esac
 done
 
@@ -215,7 +218,7 @@ fi
 
 if ((NO_INPUT)); then
   log "Using saved component preferences."
-elif ((SELECT)) || { ((!HAS_SELECTION_FLAGS)) && selector_available; }; then
+elif ((SELECT)) || { ((! HAS_SELECTION_FLAGS)) && selector_available; }; then
   if selector_available; then
     log "Choose the components you want to install."
     if selector_run; then
@@ -294,7 +297,7 @@ elif [[ -f "$AUR_HELPER_FILE" ]]; then
   log "Using saved AUR helper: $AUR_HELPER."
 elif ((NO_PACKAGES)) || ((NO_INPUT)) || ((UI_TTY == 0)); then
   AUR_HELPER="$(aur_helper)"
-  if ((!DRY_RUN)); then
+  if ((! DRY_RUN)); then
     aur_helper_set "$AUR_HELPER" || error "Could not save the AUR helper."
   fi
   log "Using default AUR helper: $AUR_HELPER."
@@ -304,12 +307,12 @@ else
   choice=""
   read -r choice || true
   case "$choice" in
-    2 | paru | PARU) AUR_HELPER="paru" ;;
-    1 | yay | YAY | "") AUR_HELPER="yay" ;;
-    *)
-      warn "Invalid choice; using yay."
-      AUR_HELPER="yay"
-      ;;
+  2 | paru | PARU) AUR_HELPER="paru" ;;
+  1 | yay | YAY | "") AUR_HELPER="yay" ;;
+  *)
+    warn "Invalid choice; using yay."
+    AUR_HELPER="yay"
+    ;;
   esac
   if ((DRY_RUN)); then
     printf '[dry-run] would save AUR helper: %s\n' "$AUR_HELPER"
@@ -453,7 +456,7 @@ fi
 # ── 4. backup & copy dotfiles ─────────────────────────────────────────────────
 ui_section "Dotfiles"
 log "Backing up existing dotfiles to $BACKUP_DIR ..."
-if ((!DRY_RUN)); then
+if ((! DRY_RUN)); then
   mkdir -p "$BACKUP_DIR"
 fi
 backup_enabled_paths

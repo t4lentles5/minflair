@@ -16,7 +16,10 @@ ONLY_IDS=()
 
 # ── shared UI helpers ────────────────────────────────────────────────────────
 [ -f "$REPO_DIR/lib/ui.sh" ] ||
-  { printf '[ERROR] lib/ui.sh not found. Are you running this from the Minflair repository?\n' >&2; exit 1; }
+  {
+    printf '[ERROR] lib/ui.sh not found. Are you running this from the Minflair repository?\n' >&2
+    exit 1
+  }
 # shellcheck source=lib/ui.sh
 source "$REPO_DIR/lib/ui.sh"
 ui_init
@@ -108,65 +111,65 @@ source "$REPO_DIR/lib/selector.sh"
 
 while (($#)); do
   case "$1" in
-    --exclude)
-      [[ $# -ge 2 ]] || error "--exclude requires a value."
-      append_csv EXCLUDE_IDS "$2"
-      shift 2
-      ;;
-    --exclude=*)
-      append_csv EXCLUDE_IDS "${1#*=}"
-      shift
-      ;;
-    --only)
-      [[ $# -ge 2 ]] || error "--only requires a value."
-      append_csv ONLY_IDS "$2"
-      shift 2
-      ;;
-    --only=*)
-      append_csv ONLY_IDS "${1#*=}"
-      shift
-      ;;
-    --include)
-      [[ $# -ge 2 ]] || error "--include requires a value."
-      append_csv INCLUDE_IDS "$2"
-      shift 2
-      ;;
-    --include=*)
-      append_csv INCLUDE_IDS "${1#*=}"
-      shift
-      ;;
-    --select)
-      SELECT=1
-      shift
-      ;;
-    --no-input)
-      NO_INPUT=1
-      shift
-      ;;
-    --aur-helper)
-      [[ $# -ge 2 ]] || error "--aur-helper requires yay or paru."
-      AUR_HELPER="$2"
-      shift 2
-      ;;
-    --aur-helper=*)
-      AUR_HELPER="${1#*=}"
-      shift
-      ;;
-    --no-packages)
-      NO_PACKAGES=1
-      shift
-      ;;
-    --dry-run)
-      DRY_RUN=1
-      shift
-      ;;
-    -h | --help)
-      usage
-      exit 0
-      ;;
-    *)
-      error "Unknown option: $1 (use --help)"
-      ;;
+  --exclude)
+    [[ $# -ge 2 ]] || error "--exclude requires a value."
+    append_csv EXCLUDE_IDS "$2"
+    shift 2
+    ;;
+  --exclude=*)
+    append_csv EXCLUDE_IDS "${1#*=}"
+    shift
+    ;;
+  --only)
+    [[ $# -ge 2 ]] || error "--only requires a value."
+    append_csv ONLY_IDS "$2"
+    shift 2
+    ;;
+  --only=*)
+    append_csv ONLY_IDS "${1#*=}"
+    shift
+    ;;
+  --include)
+    [[ $# -ge 2 ]] || error "--include requires a value."
+    append_csv INCLUDE_IDS "$2"
+    shift 2
+    ;;
+  --include=*)
+    append_csv INCLUDE_IDS "${1#*=}"
+    shift
+    ;;
+  --select)
+    SELECT=1
+    shift
+    ;;
+  --no-input)
+    NO_INPUT=1
+    shift
+    ;;
+  --aur-helper)
+    [[ $# -ge 2 ]] || error "--aur-helper requires yay or paru."
+    AUR_HELPER="$2"
+    shift 2
+    ;;
+  --aur-helper=*)
+    AUR_HELPER="${1#*=}"
+    shift
+    ;;
+  --no-packages)
+    NO_PACKAGES=1
+    shift
+    ;;
+  --dry-run)
+    DRY_RUN=1
+    shift
+    ;;
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  *)
+    error "Unknown option: $1 (use --help)"
+    ;;
   esac
 done
 
@@ -216,7 +219,7 @@ apply_selection_flags() {
 
 apply_selection_flags
 
-if ((SELECT && !NO_INPUT)); then
+if ((SELECT && ! NO_INPUT)); then
   if selector_available; then
     log "Choose the components you want to keep."
     if selector_run; then
@@ -264,7 +267,7 @@ fi
 # ── 1. backup ─────────────────────────────────────────────────────────────────
 ui_section "Backup"
 log "Backing up the files that will be replaced to $BACKUP_DIR ..."
-if ((!DRY_RUN)); then
+if ((! DRY_RUN)); then
   mkdir -p "$BACKUP_DIR"
 fi
 
