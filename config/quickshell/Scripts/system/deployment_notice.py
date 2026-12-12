@@ -6,7 +6,9 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
+import time
 from pathlib import Path
 from uuid import uuid4
 
@@ -67,17 +69,53 @@ def write_notice(path, notice):
         temporary_path.unlink(missing_ok=True)
 
 
-def notify_shell():
+def run_shell_command(*command):
     try:
-        subprocess.run(
-            ["qs", "ipc", "call", "deploymentNotice", "refresh"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=2,
-        )
+        return subprocess.run(command, capture_output=True, text=True, timeout=2)
     except (OSError, subprocess.TimeoutExpired):
-        # Quickshell will read the pending notice when it starts.
-        pass
+        return None
+
+
+def start_niri_shell_after_exit():
+    # qs kill acknowledges the request before the instance releases its lock.
+    for _ in range(20):
+        instances = run_shell_command("qs", "list", "--json")
+        if not instances or instances.returncode != 0:
+            return False
+        listing = instances.stdout.strip()
+        if listing == "[]" or listing.startswith("No running instances"):
+            started = run_shell_command(
+                "niri", "msg", "action", "spawn", "--", "qs", "--no-duplicate"
+            )
+            return bool(started and started.returncode == 0)
+        time.sleep(0.1)
+    return False
+
+
+def notify_shell(kind):
+    if (
+        kind == "update"
+        and os.environ.get("NIRI_SOCKET")
+        and os.environ.get("WAYLAND_DISPLAY")
+    ):
+        result = run_shell_command("qs", "ipc", "call", "deploymentNotice", "reload")
+        if result and result.returncode == 0 and result.stdout.strip() == "scheduled":
+            return
+
+        # Older Minflair shells only have the refresh handler. Restart the
+        # default instance once if it confirms that the session is unlocked.
+        lock = run_shell_command("qs", "ipc", "call", "lockScreen", "status")
+        if lock and lock.returncode == 0 and lock.stdout.strip() == "unlocked":
+            stopped = run_shell_command("qs", "kill")
+            if stopped and stopped.returncode == 0 and start_niri_shell_after_exit():
+                return
+        print(
+            "Could not reload Quickshell. The update notice will be shown on the next shell start.",
+            file=sys.stderr,
+        )
+        return
+
+    run_shell_command("qs", "ipc", "call", "deploymentNotice", "refresh")
 
 
 def main():
@@ -141,7 +179,7 @@ def main():
                 write_notice(notice_path, None)
 
     if args.action == "publish":
-        notify_shell()
+        notify_shell(args.kind)
 
 
 if __name__ == "__main__":

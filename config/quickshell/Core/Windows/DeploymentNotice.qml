@@ -32,6 +32,11 @@ Item {
             root.refresh();
         }
 
+        function reload(): string {
+            Qt.callLater(() => Quickshell.reload(false));
+            return "scheduled";
+        }
+
         target: "deploymentNotice"
     }
 
