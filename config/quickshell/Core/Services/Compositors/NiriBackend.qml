@@ -7,6 +7,7 @@ Item {
     id: root
 
     property var workspaces: []
+    property var keyboardLayoutNames: []
     property var pinnedWindows: ({})
     property var pendingMoves: ({})
 
@@ -114,6 +115,12 @@ Item {
             workspaces = workspaces.map(entry => entry.id === change.workspace_id
                 ? Object.assign({}, entry, { active_window_id: change.active_window_id })
                 : entry);
+        } else if (event.KeyboardLayoutsChanged) {
+            keyboardLayoutNames = event.KeyboardLayoutsChanged.keyboard_layouts.names;
+        } else if (event.KeyboardLayoutSwitched) {
+            const name = keyboardLayoutNames[event.KeyboardLayoutSwitched.idx];
+            if (name)
+                OsdService.displayMessage("Keyboard", name, "keyboard", true);
         } else if (event.WindowClosed) {
             delete pinnedWindows[event.WindowClosed.id];
             delete pendingMoves[event.WindowClosed.id];
@@ -168,6 +175,7 @@ Item {
         onExited: {
             // Niri sends a fresh WorkspacesChanged snapshot on every connection.
             root.workspaces = [];
+            root.keyboardLayoutNames = [];
             root.pinnedWindows = {};
             root.pendingMoves = {};
             reconnect.restart();
