@@ -72,7 +72,7 @@ Singleton {
     Timer {
         id: checkTimer
 
-        interval: root.running || root.pending ? 1000 : 5000
+        interval: root.pending ? 150 : (root.running ? 1000 : 5000)
         running: true
         repeat: true
         triggeredOnStart: true

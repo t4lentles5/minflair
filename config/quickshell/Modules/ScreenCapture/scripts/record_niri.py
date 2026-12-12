@@ -48,8 +48,9 @@ def request(path, command):
             return "idle"
 
 
-def run_child(server, process, output=None):
+def run_child(server, process, output=None, first_frame=None):
     stopping = False
+    ready_file = first_frame or output
     while process.poll() is None:
         try:
             client, _ = server.accept()
@@ -64,7 +65,7 @@ def run_child(server, process, output=None):
                     process.send_signal(signal.SIGINT if output else signal.SIGTERM)
                 if stopping:
                     state = "stopping"
-                elif output and output.exists() and output.stat().st_size:
+                elif ready_file and ready_file.exists() and ready_file.stat().st_size:
                     state = "recording"
                 else:
                     state = "starting"
@@ -87,6 +88,8 @@ def recording_command(server, mode, audio, output):
             "portal",
             "-restore-portal-session",
             "no",
+            "-write-first-frame-ts",
+            "yes",
             "-f",
             "60",
             "-k",
@@ -144,8 +147,10 @@ def record(server, mode, audio):
         command = recording_command(server, mode, audio, output)
         if command is None:
             return
+        # The portal waits for selection, and MKV writes can be buffered after capture starts.
+        first_frame = Path(f"{output}.ts") if "-write-first-frame-ts" in command else None
         with subprocess.Popen(command) as recorder:
-            code, stopped = run_child(server, recorder, output)
+            code, stopped = run_child(server, recorder, output, first_frame)
         if not output.exists() or not output.stat().st_size:
             if code and not stopped:
                 notify("Capture cancelled or unavailable")
