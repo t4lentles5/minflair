@@ -37,11 +37,11 @@ ShellRoot {
     }
 
     IpcHandler {
-        target: "niriWindows"
-
         function togglePin() {
             CompositorService.togglePinnedWindow();
         }
+
+        target: "niriWindows"
     }
 
     IpcHandler {
@@ -101,7 +101,7 @@ ShellRoot {
 
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.exclusiveZone: root.isGaming ? Constants.gamingBarHeight : 0
-        color: root.isGaming ? Theme.bg : "transparent"
+        color: "transparent"
         focusable: false
         implicitHeight: Constants.gamingBarHeight
         visible: SettingsService.settingsLoaded
@@ -112,11 +112,17 @@ ShellRoot {
             right: true
         }
 
-        GamingBar {
+        Rectangle {
             anchors.fill: parent
-            notificationService: globalNotificationService
+            color: Theme.bg
             visible: root.isGaming
             enabled: root.isGaming
+
+            GamingBar {
+                anchors.fill: parent
+                notificationService: globalNotificationService
+            }
+
         }
 
         mask: Region {
