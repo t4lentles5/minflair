@@ -29,10 +29,11 @@ Item {
     property int visibleItems: targetVisibleItems
     property int preferredContentWidth: 640
     readonly property int searchBarHeight: Constants.size4Xl
-    readonly property int itemHeight: 44
+    readonly property int itemHeight: 38
+    readonly property int selectedItemHeight: 54
     readonly property int listSpacing: Constants.sizeXs
     readonly property int layoutSpacing: Constants.sizeSm
-    readonly property int visibleListHeight: (targetVisibleItems * itemHeight) + Math.max(0, (targetVisibleItems - 1) * listSpacing)
+    readonly property int visibleListHeight: (targetVisibleItems > 0 ? selectedItemHeight + ((targetVisibleItems - 1) * itemHeight) : 0) + Math.max(0, (targetVisibleItems - 1) * listSpacing)
     property bool isClearingAll: false
 
     function closeWidget() {
@@ -166,7 +167,7 @@ Item {
 
                     highlight: Item {
                         width: clipboardView.width
-                        height: clipboardView.currentItem ? clipboardView.currentItem.height : 44
+                        height: clipboardView.currentItem ? clipboardView.currentItem.height : root.itemHeight
                         z: 1
                         opacity: (clipboardView.currentItem && clipboardView.currentItem.isDeletingAnim) ? 0 : 1
 
