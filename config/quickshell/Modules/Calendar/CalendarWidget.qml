@@ -10,10 +10,11 @@ Item {
 
     property var widget: null
     property real calendarWidth: 320
-    readonly property bool isVisibleOnScreen: widget !== null && widget.isOpen !== undefined ? widget.isOpen : true
+    readonly property bool isVisibleOnScreen: visible && (widget !== null && widget.isOpen !== undefined ? widget.isOpen : true)
     readonly property var today: SystemInfoService.currentTime
     property int viewMonth: new Date().getMonth()
     property int viewYear: new Date().getFullYear()
+    property int navigationDirection: 1
     readonly property bool isCurrentMonth: viewMonth === today.getMonth() && viewYear === today.getFullYear()
 
     function shiftMonth(delta) {
@@ -27,19 +28,47 @@ Item {
             m -= 12;
             y++;
         }
-        viewMonth = m;
-        viewYear = y;
+        setView(m, y, delta);
     }
 
     function goToToday() {
         const d = new Date();
-        viewMonth = d.getMonth();
-        viewYear = d.getFullYear();
+        const target = d.getFullYear() * 12 + d.getMonth();
+        const current = viewYear * 12 + viewMonth;
+        if (target !== current)
+            setView(d.getMonth(), d.getFullYear(), target > current ? 1 : -1);
+
+    }
+
+    function setView(month, year, direction, animate = true) {
+        navigationDirection = direction;
+        viewMonth = month;
+        viewYear = year;
+        if (animate) {
+            animateGrid();
+        } else {
+            gridTransition.stop();
+            grid.opacity = 1;
+            gridTranslate.x = 0;
+        }
+    }
+
+    function animateGrid() {
+        if (!isVisibleOnScreen || Constants.animNormal <= 0) {
+            gridTransition.stop();
+            grid.opacity = 1;
+            gridTranslate.x = 0;
+            return ;
+        }
+        gridTransition.stop();
+        grid.opacity = 0.45;
+        gridTranslate.x = navigationDirection * 18;
+        gridTransition.start();
     }
 
     onIsVisibleOnScreenChanged: {
-        if (!isVisibleOnScreen)
-            goToToday();
+        if (isVisibleOnScreen)
+            setView(new Date().getMonth(), new Date().getFullYear(), 1, false);
 
     }
     implicitWidth: calendarWidth
@@ -47,10 +76,36 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
+    ParallelAnimation {
+        id: gridTransition
+
+        onStopped: {
+            grid.opacity = 1;
+            gridTranslate.x = 0;
+        }
+
+        NumberAnimation {
+            target: grid
+            property: "opacity"
+            to: 1
+            duration: Constants.animNormal
+            easing.type: Easing.OutCubic
+        }
+
+        NumberAnimation {
+            target: gridTranslate
+            property: "x"
+            to: 0
+            duration: Constants.animNormal
+            easing.type: Easing.OutCubic
+        }
+
+    }
+
     WheelHandler {
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onWheel: (event) => {
-            root.shiftMonth(event.angleDelta.y > 0 ? -1 : 1);
+            return root.shiftMonth(event.angleDelta.y > 0 ? -1 : 1);
         }
     }
 
@@ -62,77 +117,86 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: Constants.sizeSm
-
-            Rectangle {
-                id: prevBtn
-
-                Layout.preferredWidth: Constants.size2Xl
-                Layout.preferredHeight: Constants.size2Xl
-                radius: Constants.sizeSm
-                color: prevArea.containsMouse ? Theme.bgSecondary : "transparent"
-
-                ThemedText {
-                    anchors.centerIn: parent
-                    text: "‹"
-                    font.bold: true
-                    customSize: Constants.sizeMd
-                }
-
-                MouseArea {
-                    id: prevArea
-
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.shiftMonth(-1)
-                }
-
-            }
+            spacing: Constants.sizeXs
 
             Item {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Constants.size2Xl
-
-                ThemedText {
-                    anchors.centerIn: parent
-                    text: Qt.locale().monthName(root.viewMonth) + " " + root.viewYear
-                    font.bold: true
-                    customSize: Constants.sizeMd
-                    color: root.isCurrentMonth ? Theme.fg : Theme.accent
-                }
+                Layout.preferredHeight: Constants.size3Xl
 
                 MouseArea {
                     anchors.fill: parent
-                    cursorShape: root.isCurrentMonth ? Qt.ArrowCursor : Qt.PointingHandCursor
+                    cursorShape: Qt.PointingHandCursor
                     enabled: !root.isCurrentMonth
                     onClicked: root.goToToday()
                 }
 
-            }
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: Constants.sizeXs
 
-            Rectangle {
-                id: nextBtn
+                    ThemedText {
+                        id: monthLabel
 
-                Layout.preferredWidth: Constants.size2Xl
-                Layout.preferredHeight: Constants.size2Xl
-                radius: Constants.sizeSm
-                color: nextArea.containsMouse ? Theme.bgSecondary : "transparent"
+                        Layout.preferredWidth: Math.min(Math.ceil(implicitWidth) + 1, Math.max(0, parent.width - yearLabel.implicitWidth - Constants.sizeXs))
+                        text: Qt.locale().monthName(root.viewMonth)
+                        font.bold: true
+                        customSize: Constants.sizeLg
+                        color: Theme.fg
+                        elide: Text.ElideRight
+                    }
 
-                ThemedText {
-                    anchors.centerIn: parent
-                    text: "›"
-                    font.bold: true
-                    customSize: Constants.sizeMd
+                    ThemedText {
+                        id: yearLabel
+
+                        Layout.alignment: Qt.AlignVCenter
+                        text: root.viewYear
+                        customSize: Constants.sizeSm
+                        color: Theme.muted
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 0
+                    }
+
                 }
 
-                MouseArea {
-                    id: nextArea
+            }
 
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.shiftMonth(1)
+            Repeater {
+                model: [{
+                    "icon": "chevron-left",
+                    "delta": -1
+                }, {
+                    "icon": "chevron-right",
+                    "delta": 1
+                }]
+
+                delegate: Rectangle {
+                    required property var modelData
+
+                    Layout.preferredWidth: 28
+                    Layout.preferredHeight: 28
+                    radius: Constants.sizeXs
+                    color: navArea.containsMouse ? Theme.bgSecondary : "transparent"
+
+                    SvgIcon {
+                        anchors.centerIn: parent
+                        icon: modelData.icon
+                        iconColor: Theme.muted
+                        iconSize: Constants.sizeLg
+                        flat: true
+                    }
+
+                    MouseArea {
+                        id: navArea
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.shiftMonth(modelData.delta)
+                    }
+
                 }
 
             }
@@ -147,7 +211,8 @@ Item {
                 text: model.shortName
                 horizontalAlignment: Text.AlignHCenter
                 customSize: Constants.sizeXs + 2
-                color: Theme.muted
+                font.bold: true
+                color: (model.dayOfWeek === 0 || model.dayOfWeek === 6) ? Theme.fg : Theme.muted
             }
 
         }
@@ -160,11 +225,16 @@ Item {
             year: root.viewYear
             locale: Qt.locale()
 
+            transform: Translate {
+                id: gridTranslate
+            }
+
             delegate: Item {
                 id: cell
 
                 readonly property bool inMonth: model.month === root.viewMonth
                 readonly property bool isToday: model.day === root.today.getDate() && model.month === root.today.getMonth() && model.year === root.today.getFullYear()
+                readonly property bool isWeekend: model.dayOfWeek === 0 || model.dayOfWeek === 6
 
                 implicitWidth: 40
                 implicitHeight: 36
@@ -174,7 +244,7 @@ Item {
                     width: Math.min(parent.width, parent.height)
                     height: width
                     radius: width / 2
-                    color: cell.isToday ? Theme.accent : (cellArea.containsMouse && cell.inMonth ? Theme.bgSecondary : "transparent")
+                    color: cell.isToday ? Theme.accent : "transparent"
                 }
 
                 ThemedText {
@@ -182,15 +252,8 @@ Item {
                     text: model.day
                     customSize: Constants.sizeSm
                     font.bold: cell.isToday
-                    opacity: cell.inMonth ? 1 : 0.3
+                    opacity: cell.inMonth ? (cell.isWeekend ? 0.75 : 1) : 0.3
                     color: cell.isToday ? Theme.bg : Theme.fg
-                }
-
-                MouseArea {
-                    id: cellArea
-
-                    anchors.fill: parent
-                    hoverEnabled: true
                 }
 
             }
