@@ -8,6 +8,14 @@ import qs.Core.Services
 Item {
     id: root
 
+    function cycleQuote() {
+        if (root.state !== "visible")
+            return ;
+
+        root.state = "hidden";
+        cycleTimer.start();
+    }
+
     implicitHeight: mainLayout.implicitHeight
     implicitWidth: 350
     Layout.fillWidth: true
@@ -70,12 +78,14 @@ Item {
     ThemedText {
         anchors.left: parent.left
         anchors.top: parent.top
-        anchors.margins: -Constants.sizeXs
+        anchors.leftMargin: -Constants.size2Xs
+        anchors.topMargin: -Constants.size2Xs
         text: "“"
         customSize: Constants.size4Xl * 1.5
         font.family: Constants.fontFamily
         font.bold: true
-        color: Theme.bgSecondary
+        color: Theme.muted
+        opacity: 0.45
     }
 
     MouseArea {
@@ -84,12 +94,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: {
-            if (root.state === "visible") {
-                root.state = "hidden";
-                cycleTimer.start();
-            }
-        }
+        onClicked: root.cycleQuote()
     }
 
     ColumnLayout {
@@ -99,7 +104,7 @@ Item {
         spacing: Constants.sizeXs
 
         TypewriterText {
-            text: "“" + QuoteService.currentQuote.text + "”"
+            text: QuoteService.currentQuote.text
             customSize: Constants.sizeSm + 1
             font.family: Constants.fontFamily
             font.italic: true
@@ -122,15 +127,10 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: Constants.sizeXs
+            spacing: Constants.size2Xs
 
             Item {
                 Layout.fillWidth: true
-            }
-
-            Divider {
-                implicitWidth: Constants.sizeSm
-                Layout.fillWidth: false
             }
 
             TypewriterText {
@@ -139,6 +139,8 @@ Item {
                 color: Theme.muted
                 Layout.alignment: Qt.AlignVCenter
                 typeInterval: 40
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignRight
 
                 Behavior on opacity {
                     NumberAnimation {
