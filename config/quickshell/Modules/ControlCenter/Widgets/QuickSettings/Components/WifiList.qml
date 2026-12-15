@@ -15,6 +15,8 @@ Rectangle {
     property bool isScanning: false
     property bool timedOut: false
     property bool isVisible: true
+    property string connectionStatus: ""
+    property string expandedSsid: ""
     readonly property var savedList: {
         let res = [];
         for (let i = 0; i < root.wifiList.length; i++) {
@@ -51,6 +53,43 @@ Rectangle {
         return "wifi";
     }
 
+    function getSignalQuality(signal) {
+        let sig = Number(signal) || 0;
+        if (sig < 30)
+            return "Weak";
+
+        if (sig < 55)
+            return "Fair";
+
+        if (sig < 75)
+            return "Good";
+
+        return "Excellent";
+    }
+
+    function getSecurity(network) {
+        const security = String(network.security || "").trim();
+        return (!security || security === "--") ? "Open" : security;
+    }
+
+    function wifiDetailsFor(network) {
+        return [{
+            "label": "Frequency",
+            "value": String(network.frequency || "")
+        }, {
+            "label": "Security",
+            "value": getSecurity(network)
+        }, {
+            "label": "Signal",
+            "value": getSignalQuality(network.signal)
+        }];
+    }
+
+    onExpandedChanged: {
+        if (!expanded)
+            expandedSsid = "";
+
+    }
     Layout.fillWidth: true
     Layout.fillHeight: expanded
     implicitHeight: expanded ? Math.max(wifiListCol.implicitHeight, 80) : 0
@@ -120,23 +159,33 @@ Rectangle {
         id: wifiListCol
 
         anchors.fill: parent
-        visible: root.wifiList.length > 0
+        visible: root.expanded && (root.wifiList.length > 0 || root.connectionStatus !== "")
+
+        ThemedText {
+            Layout.fillWidth: true
+            visible: root.connectionStatus !== ""
+            text: root.connectionStatus
+            color: root.connectionStatus === "Connected" ? Theme.accent : Theme.muted
+            customSize: Constants.sizeXs + 2
+            elide: Text.ElideRight
+        }
 
         ScrollView {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            visible: root.wifiList.length > 0
             contentWidth: availableWidth
             clip: true
             ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
             ColumnLayout {
                 width: parent.width
-                spacing: Constants.sizeMd
+                spacing: Constants.sizeSm
 
                 // Saved / Known Networks
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: Constants.sizeSm
+                    spacing: Constants.sizeXs
                     visible: root.savedList.length > 0
 
                     ThemedText {
@@ -153,14 +202,33 @@ Rectangle {
                         model: root.savedList
 
                         ControlCenterListDelegate {
+                            id: savedWifiDelegate
+
+                            property string wifiIp: ""
+                            property string wifiSpeed: ""
+                            property int detailsRequestId: 0
+
                             Layout.fillWidth: true
                             width: parent.width
                             titleText: modelData.ssid
-                            subtitleText: modelData.active ? ("Connected • " + (modelData.signal > 75 ? "Excellent signal" : (modelData.signal > 50 ? "Good signal" : "Weak signal"))) : (modelData.signal > 75 ? "Excellent signal" : (modelData.signal > 50 ? "Good signal" : "Weak signal"))
+                            subtitleText: modelData.active ? "Connected" : "Saved"
+                            detailText: root.getSecurity(modelData)
+                            details: modelData.active ? root.wifiDetailsFor(modelData).concat([{
+                                "label": "IP address",
+                                "value": wifiIp,
+                                "copyable": true
+                            }, {
+                                "label": "Link speed",
+                                "value": wifiSpeed
+                            }]) : root.wifiDetailsFor(modelData)
                             iconName: root.getWifiIcon(modelData.signal)
                             isActive: modelData.active
+                            menuExpanded: root.expandedSsid === modelData.ssid
+                            onMenuToggleRequested: root.expandedSsid = root.expandedSsid === modelData.ssid ? "" : modelData.ssid
+                            onMenuCloseRequested: root.expandedSsid = ""
                             canForget: true
-                            onClicked: root.connect(modelData.ssid)
+                            canDisconnect: modelData.active
+                            onConnectRequested: root.connect(modelData.ssid)
                             onActionClicked: {
                                 settingsProc.running = true;
                             }
@@ -172,6 +240,43 @@ Rectangle {
                                 forgetProc.command = ["python3", Quickshell.shellDir + "/Modules/ControlCenter/scripts/wifi.py", "forget", modelData.ssid];
                                 forgetProc.running = true;
                             }
+                            onMenuExpandedChanged: {
+                                detailsRequestId++;
+                                wifiDetailsProc.running = false;
+                                wifiIp = "";
+                                wifiSpeed = "";
+                                if (menuExpanded && modelData.active && modelData.device) {
+                                    wifiDetailsProc.requestId = detailsRequestId;
+                                    wifiDetailsProc.command = ["python3", Quickshell.shellDir + "/Modules/ControlCenter/scripts/wifi.py", "details", String(modelData.device), String(modelData.ssid)];
+                                    wifiDetailsProc.running = true;
+                                }
+                            }
+
+                            Process {
+                                id: wifiDetailsProc
+
+                                property int requestId: 0
+
+                                command: []
+
+                                stdout: StdioCollector {
+                                    id: wifiDetailsOutput
+
+                                    onStreamFinished: {
+                                        if (wifiDetailsProc.requestId !== savedWifiDelegate.detailsRequestId || !savedWifiDelegate.menuExpanded || !modelData.active)
+                                            return ;
+
+                                        try {
+                                            const result = JSON.parse(text);
+                                            savedWifiDelegate.wifiIp = String(result.ip || "");
+                                            savedWifiDelegate.wifiSpeed = String(result.speed || "");
+                                        } catch (e) {
+                                        }
+                                    }
+                                }
+
+                            }
+
                         }
 
                     }
@@ -181,7 +286,7 @@ Rectangle {
                 // Available Networks (Never connected)
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: Constants.sizeSm
+                    spacing: Constants.sizeXs
                     visible: root.availableList.length > 0
 
                     ThemedText {
@@ -201,10 +306,14 @@ Rectangle {
                             Layout.fillWidth: true
                             width: parent.width
                             titleText: modelData.ssid
-                            subtitleText: modelData.signal > 75 ? "Excellent signal" : (modelData.signal > 50 ? "Good signal" : "Weak signal")
+                            subtitleText: root.getSecurity(modelData)
+                            details: root.wifiDetailsFor(modelData)
                             iconName: root.getWifiIcon(modelData.signal)
                             isActive: false
-                            onClicked: root.connect(modelData.ssid)
+                            menuExpanded: root.expandedSsid === modelData.ssid
+                            onMenuToggleRequested: root.expandedSsid = root.expandedSsid === modelData.ssid ? "" : modelData.ssid
+                            onMenuCloseRequested: root.expandedSsid = ""
+                            onConnectRequested: root.connect(modelData.ssid)
                         }
 
                     }

@@ -250,6 +250,7 @@ Item {
                 isActive: wifiControl.isActive
                 wifiList: wifiControl.wifiList
                 isScanning: wifiControl.isScanning
+                connectionStatus: wifiControl.connectionStatus
                 onConnect: (ssid) => {
                     return wifiControl.connect(ssid);
                 }
@@ -323,6 +324,8 @@ Item {
                 isActive: btControl.isActive
                 btList: btControl.btList
                 isScanning: btControl.isScanning
+                connectionStatus: btControl.connectionStatus
+                isConnecting: btControl.isConnecting
                 onConnect: (mac) => {
                     return btControl.connect(mac);
                 }

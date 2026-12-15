@@ -13,6 +13,7 @@ QuickSettingsTile {
     property bool isScanning: wifiScanProc.running
     property var wifiList: []
     property string connectedSsid: "Disconnected"
+    property string connectionStatus: ""
     property string currentSsid: {
         if (!isActive)
             return "Off";
@@ -38,6 +39,12 @@ QuickSettingsTile {
     }
 
     function connect(ssid) {
+        if (wifiConnectProc.running)
+            return ;
+
+        connectionStatusTimer.stop();
+        wifiConnectProc.hasResult = false;
+        connectionStatus = "Connecting to " + ssid + "…";
         wifiConnectProc.command = ["python3", Quickshell.shellDir + "/Modules/ControlCenter/scripts/wifi.py", "connect", ssid];
         wifiConnectProc.running = true;
     }
@@ -140,12 +147,40 @@ QuickSettingsTile {
     Process {
         id: wifiConnectProc
 
+        property bool hasResult: false
+
         onRunningChanged: {
             if (!running) {
                 wifiGetProc.running = true;
                 root.scan(true);
             }
         }
+        onExited: {
+            if (!hasResult) {
+                root.connectionStatus = "Connection failed";
+                connectionStatusTimer.restart();
+            }
+        }
+
+        stdout: SplitParser {
+            onRead: (data) => {
+                try {
+                    const result = JSON.parse(data.trim());
+                    wifiConnectProc.hasResult = true;
+                    root.connectionStatus = result.success ? "Connected" : (result.output || "Connection failed");
+                    connectionStatusTimer.restart();
+                } catch (e) {
+                }
+            }
+        }
+
+    }
+
+    Timer {
+        id: connectionStatusTimer
+
+        interval: 4000
+        onTriggered: root.connectionStatus = ""
     }
 
 }

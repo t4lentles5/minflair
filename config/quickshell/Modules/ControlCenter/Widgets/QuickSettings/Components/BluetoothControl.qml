@@ -12,6 +12,8 @@ QuickSettingsTile {
     property bool expanded: false
     property bool isScanning: btDiscoveryProc.running
     property var btList: []
+    property string connectionStatus: ""
+    property bool isConnecting: btConnectProc.running
     property bool isVisible: true
 
     function toggle() {
@@ -28,6 +30,12 @@ QuickSettingsTile {
     }
 
     function connect(mac) {
+        if (btConnectProc.running)
+            return ;
+
+        connectionStatusTimer.stop();
+        btConnectProc.hasResult = false;
+        connectionStatus = "Connecting…";
         btConnectProc.command = ["python3", Quickshell.shellDir + "/Modules/ControlCenter/scripts/bluetooth.py", "toggle-connect", mac];
         btConnectProc.running = true;
     }
@@ -149,11 +157,39 @@ QuickSettingsTile {
     Process {
         id: btConnectProc
 
+        property bool hasResult: false
+
         onRunningChanged: {
             if (!running)
                 btGetProc.running = true;
 
         }
+        onExited: {
+            if (!hasResult) {
+                root.connectionStatus = "Connection failed";
+                connectionStatusTimer.restart();
+            }
+        }
+
+        stdout: SplitParser {
+            onRead: (data) => {
+                try {
+                    const result = JSON.parse(data.trim());
+                    btConnectProc.hasResult = true;
+                    root.connectionStatus = result.success ? "Connected" : (result.output || "Connection failed");
+                    connectionStatusTimer.restart();
+                } catch (e) {
+                }
+            }
+        }
+
+    }
+
+    Timer {
+        id: connectionStatusTimer
+
+        interval: 4000
+        onTriggered: root.connectionStatus = ""
     }
 
 }
