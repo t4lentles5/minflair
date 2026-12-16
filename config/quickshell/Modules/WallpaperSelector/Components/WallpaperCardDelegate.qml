@@ -1,28 +1,23 @@
 import QtQuick
 import QtQuick.Effects
 import qs.Core
-import qs.Core.Components
-import qs.Core.Services
 
 Item {
     id: delegateRoot
 
-    property var selectorRoot: null
-    property var targetView: null
+    required property Item selectorRoot
+    required property ListView targetView
     required property int index
     required property string name
     required property string filePath
     required property string rawPath
-    readonly property bool isCurrent: ListView.isCurrentItem || (targetView && targetView.currentIndex === index)
-    readonly property bool isApplied: {
-        let cur = WallpaperManager.currentWallpaper ? WallpaperManager.currentWallpaper.trim() : "";
-        let curPath = WallpaperManager.currentWallpaperPath ? WallpaperManager.currentWallpaperPath.trim() : "";
-        return (cur !== "" && name === cur) || (curPath !== "" && rawPath === curPath);
-    }
+    readonly property real distance: Math.abs(index - targetView.currentIndex)
 
-    width: selectorRoot ? selectorRoot.cardItemWidth : 0
-    height: selectorRoot ? selectorRoot.cardItemHeight : 0
-    z: isCurrent ? 5 : (hoverHandler.hovered ? 3 : 1)
+    width: selectorRoot.cardItemWidth
+    height: selectorRoot.cardItemHeight * width / selectorRoot.selectedWidth
+    z: 5 - distance
+    scale: (distance === 0 ? selectorRoot.selectedWidth : selectorRoot.previewWidth) / width
+    opacity: Math.max(0.48, 1 - 0.22 * distance)
 
     Rectangle {
         id: cardBg
@@ -60,32 +55,6 @@ Item {
 
             }
 
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: parent.height * 0.55
-
-                gradient: Gradient {
-                    GradientStop {
-                        position: 0
-                        color: "transparent"
-                    }
-
-                    GradientStop {
-                        position: 0.35
-                        color: Qt.rgba(Theme.black.r, Theme.black.g, Theme.black.b, 0.35)
-                    }
-
-                    GradientStop {
-                        position: 1
-                        color: Qt.rgba(Theme.black.r, Theme.black.g, Theme.black.b, 0.85)
-                    }
-
-                }
-
-            }
-
             layer.effect: MultiEffect {
                 maskEnabled: true
                 // Keep a real 0..1 alpha ramp so the antialiased rounded
@@ -112,54 +81,14 @@ Item {
 
         }
 
-        ThemedText {
-            id: nameText
-
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.margins: Constants.sizeSm
-            text: delegateRoot.name
-            customSize: Constants.sizeSm
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            color: isCurrent ? Theme.accent : Theme.white
-            font.bold: isCurrent
-            z: 11
-
-            Behavior on color {
-                ColorAnimation {
-                    duration: Constants.animFast
-                }
-
-            }
-
-        }
-
         Rectangle {
             id: cardBorder
 
             anchors.fill: parent
             radius: Constants.sizeLg
             color: "transparent"
-            border.color: isCurrent ? Theme.accent : (hoverHandler.hovered ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.35) : Theme.border)
-            border.width: isCurrent ? 2 : 1
-            z: 10
-
-            Behavior on border.color {
-                ColorAnimation {
-                    duration: Constants.animFast
-                }
-
-            }
-
-            Behavior on border.width {
-                NumberAnimation {
-                    duration: Constants.animFast
-                }
-
-            }
-
+            border.width: 1
+            border.color: hoverHandler.hovered ? Theme.fg : Theme.border
         }
 
     }
@@ -171,15 +100,37 @@ Item {
     }
 
     TapHandler {
-        onTapped: {
-            if (delegateRoot.targetView)
-                delegateRoot.targetView.currentIndex = delegateRoot.index;
+        onTapped: delegateRoot.selectorRoot.setWallpaper(delegateRoot.rawPath)
+    }
 
-            if (delegateRoot.selectorRoot) {
-                delegateRoot.selectorRoot.ensureVisible(delegateRoot.index);
-                delegateRoot.selectorRoot.setWallpaper(delegateRoot.rawPath);
+    transform: Translate {
+        y: (delegateRoot.selectorRoot.cardItemHeight - delegateRoot.height) / 2
+        x: delegateRoot.selectorRoot.cardOffset(delegateRoot.index, delegateRoot.targetView.currentIndex, delegateRoot.targetView.count)
+
+        Behavior on x {
+            NumberAnimation {
+                duration: delegateRoot.selectorRoot.motionDuration
+                easing.type: Easing.OutCubic
             }
+
         }
+
+    }
+
+    Behavior on scale {
+        NumberAnimation {
+            duration: delegateRoot.selectorRoot.motionDuration
+            easing.type: Easing.OutCubic
+        }
+
+    }
+
+    Behavior on opacity {
+        NumberAnimation {
+            duration: delegateRoot.selectorRoot.motionDuration
+            easing.type: Easing.OutCubic
+        }
+
     }
 
 }

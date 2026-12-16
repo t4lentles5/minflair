@@ -15,36 +15,23 @@ Item {
     property var widget: null
     property string searchText: ""
     property alias initialFocusItem: searchField
-    property int visibleCards: 4
-    readonly property int cardItemWidth: 240
-    readonly property int cardItemHeight: 162
+    readonly property int visibleCards: 5
+    readonly property int cardItemWidth: 210
+    readonly property int cardItemHeight: 136
     readonly property int searchBarHeight: 38
-    readonly property int cardSpacing: Constants.sizeLg
     readonly property int layoutSpacing: Constants.sizeLg
+    readonly property int infoHeight: 20
+    // Reserve the same extra width for the selection wherever it appears.
+    readonly property int previewWidth: 188
+    readonly property real selectedWidth: implicitWidth - (visibleCards - 1) * (previewWidth + layoutSpacing)
+    readonly property int motionDuration: Math.round(170 * Constants.durationFactor)
 
-    function ensureVisible(index) {
-        if (index < 0 || index >= filteredModel.count)
-            return ;
-
-        let spacing = root.cardSpacing;
-        let step = root.cardItemWidth + spacing;
-        let cardsPerView = root.visibleCards;
-        let maxScroll = Math.max(0, (filteredModel.count - cardsPerView) * step);
-        let currentX = wallView.contentX;
-        let firstVisibleIndex = Math.floor((currentX + 5) / step);
-        let lastVisibleIndex = firstVisibleIndex + cardsPerView - 1;
-        let targetX = currentX;
-        if (index < firstVisibleIndex)
-            targetX = index * step;
-        else if (index > lastVisibleIndex)
-            targetX = (index - cardsPerView + 1) * step;
-        targetX = Math.max(0, Math.min(targetX, maxScroll));
-        if (Math.abs(targetX - currentX) > 1) {
-            scrollAnim.stop();
-            scrollAnim.from = currentX;
-            scrollAnim.to = targetX;
-            scrollAnim.start();
-        }
+    function cardOffset(index, selected, count) {
+        const first = Math.max(0, Math.min(selected - Math.floor(visibleCards / 2), count - visibleCards));
+        const slot = index - first;
+        const extra = selectedWidth - previewWidth;
+        const shift = index < selected ? 0 : (index === selected ? extra / 2 : extra);
+        return slot * (previewWidth + layoutSpacing - cardItemWidth) + (previewWidth - cardItemWidth) / 2 + shift;
     }
 
     function selectIndex(idx) {
@@ -53,7 +40,6 @@ Item {
 
         let newIdx = Math.max(0, Math.min(idx, filteredModel.count - 1));
         wallView.currentIndex = newIdx;
-        root.ensureVisible(newIdx);
     }
 
     function handleKey(event) {
@@ -64,10 +50,10 @@ Item {
             root.selectIndex(wallView.currentIndex - 1);
             event.accepted = true;
         } else if (event.key === Qt.Key_Down || event.key === Qt.Key_PageDown) {
-            root.selectIndex(wallView.currentIndex + 4);
+            root.selectIndex(wallView.currentIndex + root.visibleCards);
             event.accepted = true;
         } else if (event.key === Qt.Key_Up || event.key === Qt.Key_PageUp) {
-            root.selectIndex(wallView.currentIndex - 4);
+            root.selectIndex(wallView.currentIndex - root.visibleCards);
             event.accepted = true;
         } else if (event.key === Qt.Key_Home) {
             root.selectIndex(0);
@@ -94,8 +80,6 @@ Item {
     }
 
     function filterWallpapers(query) {
-        scrollAnim.stop();
-        wallView.contentX = 0;
         filteredModel.clear();
         query = query.toLowerCase();
         for (let i = 0; i < wallModel.count; i++) {
@@ -108,12 +92,6 @@ Item {
             for (let j = 0; j < filteredModel.count; j++) {
                 if (filteredModel.get(j).name === WallpaperManager.currentWallpaper) {
                     wallView.currentIndex = j;
-                    let spacing = Constants.sizeLg;
-                    let step = root.cardItemWidth + spacing;
-                    let cardsPerView = 4;
-                    let maxScroll = Math.max(0, (filteredModel.count - cardsPerView) * step);
-                    let initialX = (j >= cardsPerView) ? ((j - cardsPerView + 1) * step) : 0;
-                    wallView.contentX = Math.max(0, Math.min(initialX, maxScroll));
                     return ;
                 }
             }
@@ -140,8 +118,6 @@ Item {
     }
 
     function resetWallpaperSelector() {
-        scrollAnim.stop();
-        wallView.contentX = 0;
         searchField.text = "";
         if (wallModel.count > 0)
             filterWallpapers("");
@@ -151,8 +127,8 @@ Item {
         searchField.forceActiveFocus();
     }
 
-    implicitWidth: (visibleCards * cardItemWidth) + Math.max(0, (visibleCards - 1) * cardSpacing)
-    implicitHeight: searchBarHeight + layoutSpacing + cardItemHeight
+    implicitWidth: visibleCards * cardItemWidth
+    implicitHeight: searchBarHeight + 2 * layoutSpacing + cardItemHeight + infoHeight
     width: implicitWidth
     height: implicitHeight
     focus: true
@@ -162,15 +138,6 @@ Item {
     }
     Component.onCompleted: {
         resetWallpaperSelector();
-    }
-
-    NumberAnimation {
-        id: scrollAnim
-
-        target: wallView
-        property: "contentX"
-        duration: Constants.animSlow
-        easing.type: Easing.OutQuint
     }
 
     ListModel {
@@ -235,11 +202,10 @@ Item {
         spacing: root.layoutSpacing
 
         Item {
-            id: topSearchContainer
+            id: topContainer
 
             Layout.fillWidth: true
-            Layout.preferredHeight: 38
-            visible: !SettingsService.barConvexMode
+            Layout.preferredHeight: SettingsService.barConvexMode ? root.infoHeight : root.searchBarHeight
         }
 
         Item {
@@ -248,6 +214,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.preferredHeight: root.cardItemHeight
+            clip: true
 
             GhostEmptyState {
                 anchors.centerIn: parent
@@ -259,37 +226,41 @@ Item {
             ListView {
                 id: wallView
 
+                function positionSelection() {
+                    if (currentIndex < 0 || moving)
+                        return ;
+
+                    const middle = Math.floor(root.visibleCards / 2);
+                    const first = Math.max(0, Math.min(currentIndex - middle, count - root.visibleCards));
+                    slide.stop();
+                    slide.to = originX + first * root.cardItemWidth;
+                    slide.start();
+                }
+
                 anchors.fill: parent
                 orientation: ListView.Horizontal
-                spacing: Constants.sizeLg
-                clip: true
                 model: filteredModel
-                currentIndex: -1
                 highlightFollowsCurrentItem: false
+                onCurrentIndexChanged: Qt.callLater(positionSelection)
+                onMovementStarted: slide.stop()
+                snapMode: ListView.SnapToItem
+                onMovementEnded: {
+                    const first = Math.round((contentX - originX) / root.cardItemWidth);
+                    const last = Math.max(0, count - root.visibleCards);
+                    currentIndex = first <= 0 ? 0 : (first >= last ? count - 1 : first + Math.floor(root.visibleCards / 2));
+                }
+                cacheBuffer: root.cardItemWidth
                 boundsBehavior: Flickable.StopAtBounds
                 flickableDirection: Flickable.HorizontalFlick
                 visible: filteredModel.count > 0
 
-                add: Transition {
-                    NumberAnimation {
-                        properties: "opacity"
-                        from: 0
-                        to: 1
-                        duration: Constants.animNormal
-                        easing.type: Easing.OutQuint
-                    }
+                NumberAnimation {
+                    id: slide
 
-                }
-
-                populate: Transition {
-                    NumberAnimation {
-                        properties: "opacity"
-                        from: 0
-                        to: 1
-                        duration: Constants.animNormal
-                        easing.type: Easing.OutQuint
-                    }
-
+                    target: wallView
+                    property: "contentX"
+                    duration: root.motionDuration
+                    easing.type: Easing.OutCubic
                 }
 
                 delegate: WallpaperCardDelegate {
@@ -297,20 +268,36 @@ Item {
                     targetView: wallView
                 }
 
-                ScrollBar.horizontal: ScrollBar {
-                    policy: ScrollBar.AlwaysOff
-                }
-
             }
 
         }
 
         Item {
-            id: bottomSearchContainer
+            id: bottomContainer
 
             Layout.fillWidth: true
-            Layout.preferredHeight: 38
-            visible: SettingsService.barConvexMode
+            Layout.preferredHeight: SettingsService.barConvexMode ? root.searchBarHeight : root.infoHeight
+        }
+
+    }
+
+    RowLayout {
+        parent: SettingsService.barConvexMode ? topContainer : bottomContainer
+        anchors.fill: parent
+        visible: wallView.currentIndex >= 0 && filteredModel.count > 0
+
+        ThemedText {
+            Layout.fillWidth: true
+            text: wallView.currentItem ? wallView.currentItem.name : ""
+            customSize: Constants.sizeSm
+            color: Theme.fg
+            elide: Text.ElideRight
+        }
+
+        ThemedText {
+            text: (wallView.currentIndex + 1) + "/" + filteredModel.count
+            customSize: Constants.sizeSm
+            color: Theme.fg
         }
 
     }
@@ -318,9 +305,9 @@ Item {
     ThemedSearchBar {
         id: searchField
 
-        parent: SettingsService.barConvexMode ? bottomSearchContainer : topSearchContainer
+        parent: SettingsService.barConvexMode ? bottomContainer : topContainer
         anchors.fill: parent
-        preferredHeight: 38
+        preferredHeight: root.searchBarHeight
         placeholderText: "Search wallpapers..."
         customSize: Constants.sizeMd
         onSearchRequested: (text) => {
