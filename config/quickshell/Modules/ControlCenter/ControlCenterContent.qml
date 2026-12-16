@@ -20,7 +20,7 @@ ColumnLayout {
 
     }
 
-    spacing: Constants.sizeLg
+    spacing: Constants.sizeSm
     implicitWidth: Math.max(500, quickSettings.implicitWidth)
     Layout.fillWidth: true
     Layout.fillHeight: true
@@ -41,14 +41,43 @@ ColumnLayout {
         Layout.fillHeight: true
         quickSettingsOpen: root.isWidgetOpen
         notificationService: root.notificationService
-        extraExpandedHeight: performanceWidget.implicitHeight + root.spacing
     }
 
-    PerformanceWidget {
-        id: performanceWidget
-
+    RowLayout {
         Layout.fillWidth: true
         visible: quickSettings.activePageIndex === 0
+        spacing: Constants.sizeSm
+
+        PerformanceWidget {
+            id: performanceWidget
+
+            Layout.fillWidth: true
+        }
+
+        SvgIconButton {
+            id: audioSettings
+
+            Layout.preferredWidth: performanceWidget.implicitHeight
+            Layout.preferredHeight: performanceWidget.implicitHeight
+            icon: "tune"
+            iconSize: Constants.sizeXl
+            radius: Constants.sizeSm
+            bgColor: Theme.bgTertiary
+            border.color: Theme.border
+            border.width: 1
+            onClicked: {
+                AppState.pendingSettingsTab = 9;
+                AppState.closeWidget("controlCenter");
+                AppState.openWidget("minflair_settings");
+            }
+
+            ThemedTooltip {
+                visible: audioSettings.hovered
+                text: "Audio settings"
+            }
+
+        }
+
     }
 
 }

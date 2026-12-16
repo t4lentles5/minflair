@@ -6,6 +6,7 @@ import qs.Core
 import qs.Core.Components
 import qs.Core.Services
 import qs.Core.Windows
+import qs.Modules.Settings.AudioSettings
 import qs.Modules.Settings.BarSettings
 import qs.Modules.Settings.Components
 import qs.Modules.Settings.EffectsSettings
@@ -20,9 +21,9 @@ import qs.Modules.Settings.WindowSettings
 AppWindow {
     id: root
 
-    property var pageComponents: [personalizationComp, barSettingsComp, effectsComp, windowComp, integrationsComp, mouseComp, inputAndClipboardComp, systemInfoComp, wallpaperComp]
+    property var pageComponents: [personalizationComp, barSettingsComp, effectsComp, windowComp, integrationsComp, mouseComp, inputAndClipboardComp, systemInfoComp, wallpaperComp, audioComp]
     property int activeTab: 0
-    readonly property var navOrder: [0, 8, 1, 2, 3, 5, 6, 4, 7]
+    readonly property var navOrder: [0, 8, 1, 2, 3, 5, 9, 6, 4, 7]
     readonly property var tabMetadata: ({
         "0": {
             "title": "Appearance",
@@ -64,6 +65,11 @@ AppWindow {
             "subtitle": "Hardware specifications, kernel, and software environment",
             "category": "ABOUT"
         },
+        "9": {
+            "title": "Audio",
+            "subtitle": "Output, input, and application volumes",
+            "category": "INPUT & HARDWARE"
+        },
         "8": {
             "title": "Wallpaper",
             "subtitle": "Screen crop preview, scaling modes, transitions, and shuffle",
@@ -84,6 +90,17 @@ AppWindow {
                 activeTab = 0;
             }
         }
+    }
+
+    Connections {
+        function onPendingSettingsTabChanged() {
+            if (root.isOpen && root.navOrder.includes(AppState.pendingSettingsTab)) {
+                root.activeTab = AppState.pendingSettingsTab;
+                AppState.pendingSettingsTab = -1;
+            }
+        }
+
+        target: AppState
     }
 
     RowLayout {
@@ -166,6 +183,15 @@ AppWindow {
             let prevIdx = (currentIdx - 1 + root.navOrder.length) % root.navOrder.length;
             root.activeTab = root.navOrder[prevIdx];
         }
+    }
+
+    Component {
+        id: audioComp
+
+        AudioSettings {
+            anchors.fill: parent
+        }
+
     }
 
     Component {

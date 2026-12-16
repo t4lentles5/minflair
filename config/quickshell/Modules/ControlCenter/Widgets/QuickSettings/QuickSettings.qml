@@ -15,7 +15,6 @@ Item {
     property bool quickSettingsOpen: false
     property var notificationService
     property int activePageIndex: 0
-    property real extraExpandedHeight: 0
 
     function resetView() {
         root.activePageIndex = 0;
@@ -30,7 +29,7 @@ Item {
         }
     }
     implicitWidth: mainPage.implicitWidth
-    implicitHeight: mainPage.implicitHeight + (activePageIndex !== 0 ? extraExpandedHeight : 0)
+    implicitHeight: mainPage.implicitHeight + (activePageIndex === 0 ? 0 : Constants.size5Xl)
 
     Timer {
         id: resetPageTimer
@@ -54,12 +53,12 @@ Item {
             id: mainPage
 
             width: parent.width
-            spacing: Constants.sizeLg
+            spacing: Constants.sizeSm
             x: root.activePageIndex === 0 ? 0 : -parent.width
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: Constants.sizeLg
+                spacing: Constants.sizeSm
 
                 GridLayout {
                     id: topControlsGrid
@@ -67,7 +66,7 @@ Item {
                     Layout.fillWidth: true
                     columns: 2
                     rowSpacing: Constants.sizeMd
-                    columnSpacing: Constants.sizeMd
+                    columnSpacing: Constants.sizeSm
 
                     WifiControl {
                         id: wifiControl
@@ -108,82 +107,42 @@ Item {
                 }
 
                 GridLayout {
-                    id: middleControlsGrid
-
                     Layout.fillWidth: true
-                    columns: 2
-                    rowSpacing: Constants.sizeMd
-                    columnSpacing: Constants.sizeMd
+                    columns: 4
+                    columnSpacing: Constants.sizeXs
 
-                    NightLightControl {
-                        id: nightLightBtn
-
-                        Layout.fillWidth: true
-                    }
-
-                    CaffeineControl {
-                        id: caffeineBtn
-
-                        Layout.fillWidth: true
-                    }
-
-                    GameModeControl {
-                        id: gamepadBtn
-
-                        Layout.fillWidth: true
-                    }
+                    NightLightControl { Layout.fillWidth: true }
+                    CaffeineControl { Layout.fillWidth: true }
+                    GameModeControl { Layout.fillWidth: true }
 
                     BatteryLimitControl {
-                        id: batteryLimitBtn
-
                         Layout.fillWidth: true
                         isVisible: root.quickSettingsOpen
                     }
-
                 }
 
-                Card {
-                    Layout.fillWidth: true
-                    cardRadius: Constants.sizeSm
-                    useBorder: false
-                    backgroundColor: Theme.bgSecondary
-                    contentPadding: Constants.sizeLg
-
-                    ColumnLayout {
-                        id: sliderCol
-
+                SliderCard {
+                    BrightnessSlider {
                         anchors.fill: parent
-                        spacing: Constants.sizeMd
-
-                        BrightnessSlider {
-                            Layout.fillWidth: true
-                            isVisible: root.quickSettingsOpen
-                        }
-
-                        VolumeSlider {
-                            Layout.fillWidth: true
-                        }
-
-                        ThemedSlider {
-                            id: micSlider
-
-                            Layout.fillWidth: true
-                            isMuted: AudioService.micMuted
-                            value: AudioService.micVolume
-                            icon: AudioService.micMuted ? "microphone-off" : "microphone"
-                            onMoved: (val) => {
-                                if (AudioService.micMuted)
-                                    AudioService.setMicMuted(false);
-
-                                AudioService.setMicVolume(val);
-                            }
-                            onIconClicked: AudioService.setMicMuted(!AudioService.micMuted)
-                        }
-
+                        thickTrack: true
+                        isVisible: root.quickSettingsOpen
                     }
-
                 }
 
+                SliderCard {
+                    AudioVolumeSlider {
+                        anchors.fill: parent
+                        thickTrack: true
+                    }
+                }
+
+                SliderCard {
+                    AudioVolumeSlider {
+                        anchors.fill: parent
+                        thickTrack: true
+                        input: true
+                    }
+                }
             }
 
             Behavior on x {

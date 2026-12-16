@@ -20,6 +20,8 @@ Item {
     property bool enabled: true
     property bool isMuted: false
     property bool showValue: true
+    property bool compact: false
+    property bool thickTrack: false
     readonly property bool pressed: internalSlider.pressed
 
     signal moved(real val)
@@ -138,7 +140,7 @@ Item {
                     x: internalSlider.leftPadding
                     y: Math.round(internalSlider.topPadding + (internalSlider.availableHeight - height) / 2)
                     width: internalSlider.availableWidth
-                    height: Constants.size2Xs + 2
+                    height: root.thickTrack ? Constants.sizeSm : (root.compact ? Constants.size2Xs : Constants.size2Xs + 2)
                     radius: height / 2
                     color: Theme.bgSecondary
 
@@ -186,12 +188,22 @@ Item {
 
                     x: Math.round(internalSlider.leftPadding + internalSlider.visualPosition * trackWidth)
                     y: Math.round(internalSlider.topPadding + (internalSlider.availableHeight - height) / 2)
-                    width: 5
-                    height: Constants.size2Xl
+                    width: root.thickTrack ? Constants.sizeSm : (root.compact ? 4 : 5)
+                    height: root.thickTrack ? width : (root.compact ? Constants.sizeLg : Constants.size2Xl)
+                    opacity: !root.thickTrack || internalSlider.pressed || sliderHover.hovered ? 1 : 0
+                    border.width: root.thickTrack ? 2 : 0
+                    border.color: Theme.border
                     radius: height / 2
                     color: (root.enabled && !root.isMuted) ? root.accentColor : Theme.muted
                     scale: internalSlider.pressed ? 1.15 : (sliderHover.hovered ? 1.08 : 1)
                     transformOrigin: Item.Center
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Constants.animFast
+                        }
+
+                    }
 
                     Behavior on color {
                         ColorAnimation {

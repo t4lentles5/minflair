@@ -8,6 +8,19 @@ pragma Singleton
 Item {
     id: audioService
 
+    readonly property var sink: Pipewire.defaultAudioSink
+    readonly property bool hasOutput: !!(sink && sink.audio)
+    readonly property int outputVolume: hasOutput ? Math.round(sink.audio.volume * 100) : 0
+    readonly property bool outputMuted: !hasOutput || sink.audio.muted
+    readonly property var outputs: Pipewire.nodes.values.filter((node) => {
+        return node && node.type === PwNodeType.AudioSink;
+    })
+    readonly property var inputs: Pipewire.nodes.values.filter((node) => {
+        return node && node.type === PwNodeType.AudioSource && !node.name.endsWith(".monitor");
+    })
+    readonly property var streams: Pipewire.nodes.values.filter((node) => {
+        return node && node.type === PwNodeType.AudioOutStream;
+    })
     readonly property var source: Pipewire.defaultAudioSource
     readonly property bool hasPhysicalMic: source !== null && source.audio !== null && (source.name ? !source.name.endsWith(".monitor") : true)
     readonly property int micVolume: (source && source.audio) ? Math.round(source.audio.volume * 100) : 0
@@ -22,6 +35,28 @@ Item {
     property bool micRestorePending: false
     // Counts the ticks in which the device already reported the saved value.
     property int micStableChecks: 0
+
+    function selectDevice(input, device) {
+        if (!device)
+            return ;
+
+        if (input)
+            Pipewire.preferredDefaultAudioSource = device;
+        else
+            Pipewire.preferredDefaultAudioSink = device;
+    }
+
+    function setOutputVolume(value) {
+        if (hasOutput)
+            sink.audio.volume = Math.max(0, Math.min(100, value)) / 100;
+
+    }
+
+    function setOutputMuted(muted) {
+        if (hasOutput)
+            sink.audio.muted = muted;
+
+    }
 
     function updateMicStatus() {
     }
@@ -49,7 +84,6 @@ Item {
             let normalized = Math.max(0, Math.min(100, pendingMicVolume)) / 100;
             source.audio.volume = normalized;
         }
-
         if (pendingMicMuted >= 0)
             source.audio.muted = pendingMicMuted === 1;
 
@@ -74,12 +108,28 @@ Item {
         source.audio.muted = state;
     }
 
+    function micDeviceMatches() {
+        if (pendingMicVolume >= 0 && micVolume !== pendingMicVolume)
+            return false;
+
+        if (pendingMicMuted >= 0 && micMuted !== (pendingMicMuted === 1))
+            return false;
+
+        return true;
+    }
+
+    function startMicRestore() {
+        micStableChecks = 0;
+        retryRestoreTimer.running = true;
+    }
+
     onMicMutedChanged: {
         if (SettingsService.settingsLoaded)
             SettingsService.saveSettings();
 
         if (micRestorePending)
             startMicRestore();
+
     }
     onMicVolumeChanged: {
         if (SettingsService.settingsLoaded)
@@ -87,6 +137,7 @@ Item {
 
         if (micRestorePending)
             startMicRestore();
+
     }
     // The device can appear after the settings were read, so the saved
     // values are applied as soon as it shows up.
@@ -111,7 +162,6 @@ Item {
                 retryRestoreTimer.running = false;
                 return ;
             }
-
             if (micDeviceMatches()) {
                 micStableChecks += 1;
                 if (micStableChecks >= 2) {
@@ -125,28 +175,14 @@ Item {
             } else {
                 micStableChecks = 0;
             }
-
             applyPendingMic();
         }
     }
 
-    function micDeviceMatches() {
-        if (pendingMicVolume >= 0 && micVolume !== pendingMicVolume)
-            return false;
-
-        if (pendingMicMuted >= 0 && micMuted !== (pendingMicMuted === 1))
-            return false;
-
-        return true;
-    }
-
-    function startMicRestore() {
-        micStableChecks = 0;
-        retryRestoreTimer.running = true;
-    }
-
     PwObjectTracker {
-        objects: [Pipewire.defaultAudioSource]
+        objects: [audioService.source, audioService.sink].filter((node) => {
+            return !!node;
+        })
     }
 
 }

@@ -15,143 +15,106 @@ Rectangle {
     signal clicked()
     signal menuClicked()
 
-    implicitHeight: 52
-    implicitWidth: 200
-    radius: root.implicitHeight / 2
-    color: Theme.bgSecondary
-    scale: (fullTileMouseArea.pressed || iconMouseArea.pressed || textMouseArea.pressed) ? 0.98 : 1
+    implicitHeight: hasMenu ? 64 : 60
+    implicitWidth: hasMenu ? 200 : 88
+    radius: Constants.sizeSm
+    border.width: 1
+    border.color: Theme.border
+    color: hover.hovered ? Theme.bgSecondary : Theme.bgTertiary
 
-    HoverHandler {
-        id: tileHover
+    HoverHandler { id: hover }
+
+    ThemedTooltip {
+        visible: hover.hovered && root.subtitle !== "" && (!root.hasMenu || detail.truncated)
+        text: root.label + " · " + root.subtitle
     }
 
-    RowLayout {
-        anchors.fill: parent
+    Item {
+        id: iconArea
+
+        anchors.left: root.hasMenu ? parent.left : undefined
         anchors.leftMargin: Constants.sizeXs
-        anchors.rightMargin: Constants.sizeXs
-        spacing: Constants.sizeSm
+        anchors.horizontalCenter: root.hasMenu ? undefined : parent.horizontalCenter
+        anchors.verticalCenter: root.hasMenu ? parent.verticalCenter : undefined
+        anchors.top: root.hasMenu ? undefined : parent.top
+        anchors.topMargin: Constants.size2Xs
+        width: root.hasMenu ? 36 : Constants.size3Xl
+        height: width
+        SvgIcon {
+            anchors.centerIn: parent
+            flat: true
+            icon: root.icon
+            iconSize: Constants.sizeXl
+            iconColor: root.isActive ? Theme.accent : Theme.muted
 
-        // Icon Circle (Interactive toggle button)
-        Rectangle {
-            id: iconBg
-
-            width: Constants.size3Xl + 6
-            height: Constants.size3Xl + 6
-            radius: width / 2
-            color: root.isActive ? Theme.accent : Theme.bgSecondary
-            Layout.alignment: Qt.AlignVCenter
-
-            SvgIcon {
-                id: tileIcon
-
-                icon: root.icon
-                iconSize: 18
-                flat: true
-                iconColor: root.isActive ? Theme.bg : ((iconMouseArea.containsMouse || fullTileMouseArea.containsMouse) ? Theme.fg : Theme.muted)
-                anchors.centerIn: parent
-                scale: (iconMouseArea.containsMouse || (!root.isActive && fullTileMouseArea.containsMouse)) ? 1.08 : 1
-
-                Behavior on scale {
-                    NumberAnimation {
-                        duration: Constants.animFast
-                        easing.type: Easing.OutQuint
-                    }
-
-                }
-
-                Behavior on iconColor {
-                    ColorAnimation {
-                        duration: Constants.animFast
-                    }
-
-                }
-
+            Behavior on iconColor {
+                ColorAnimation { duration: Constants.animFast }
             }
-
-            MouseArea {
-                id: iconMouseArea
-
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                hoverEnabled: true
-                onClicked: root.clicked()
-            }
-
-            Behavior on color {
-                ColorAnimation {
-                    duration: Constants.animFast
-                }
-
-            }
-
         }
+    }
 
-        // Text & Menu Area (Clickable to open sub-menu)
-        Item {
+    ColumnLayout {
+        anchors.left: parent.left
+        anchors.leftMargin: root.hasMenu ? iconArea.x + iconArea.width + Constants.sizeXs : Constants.size2Xs
+        anchors.right: parent.right
+        anchors.rightMargin: root.hasMenu ? Constants.size3Xl : Constants.size2Xs
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: root.hasMenu ? 0 : Constants.sizeSm
+        spacing: Constants.size3Xs
+
+        ThemedText {
             Layout.fillWidth: true
-            Layout.fillHeight: true
-
-            ColumnLayout {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Constants.size3Xs
-
-                ThemedText {
-                    text: root.label
-                    font.bold: true
-                    customSize: Constants.sizeSm
-                    color: Theme.fg
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                }
-
-                ThemedText {
-                    text: root.subtitle
-                    color: Theme.muted
-                    customSize: Constants.sizeXs + 2
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                    visible: text !== ""
-                }
-
-            }
-
-            MouseArea {
-                id: textMouseArea
-
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                hoverEnabled: true
-                onClicked: {
-                    if (root.hasMenu && root.isActive)
-                        root.menuClicked();
-                    else
-                        root.clicked();
-                }
-            }
-
+            Layout.minimumWidth: 0
+            text: root.label
+            font.bold: root.hasMenu
+            color: root.hasMenu || root.isActive || hover.hovered ? Theme.fg : Theme.muted
+            customSize: Constants.sizeSm
+            horizontalAlignment: root.hasMenu ? Text.AlignLeft : Text.AlignHCenter
+            elide: Text.ElideRight
         }
 
+        ThemedText {
+            id: detail
+
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            visible: root.hasMenu && text !== ""
+            text: root.subtitle
+            color: Theme.muted
+            customSize: Constants.sizeSm
+            elide: Text.ElideRight
+        }
+    }
+
+    SvgIcon {
+        anchors.right: parent.right
+        anchors.rightMargin: Constants.sizeSm
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.hasMenu && root.isActive
+        flat: true
+        icon: "chevron-right"
+        iconSize: Constants.sizeLg
+        iconColor: hover.hovered ? Theme.fg : Theme.muted
     }
 
     MouseArea {
-        id: fullTileMouseArea
+        id: body
 
         anchors.fill: parent
-        visible: !root.isActive
-        enabled: !root.isActive
         cursorShape: Qt.PointingHandCursor
-        hoverEnabled: true
+        onClicked: root.hasMenu && root.isActive ? root.menuClicked() : root.clicked()
+    }
+
+    MouseArea {
+        id: toggle
+
+        anchors.fill: iconArea
+        visible: root.hasMenu
+        cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }
 
-    Behavior on scale {
-        NumberAnimation {
-            duration: Constants.animFast
-            easing.type: Easing.OutQuad
-        }
-
+    Behavior on color {
+        ColorAnimation { duration: Constants.animFast }
     }
-
 }

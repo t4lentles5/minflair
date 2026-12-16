@@ -75,6 +75,13 @@ AppSidebar {
         onRowClicked: sidebarRoot.tabClicked(5)
     }
 
+    SidebarNavItem {
+        iconName: "volume"
+        labelText: "Audio"
+        isActive: sidebarRoot.activeTab === 9
+        onRowClicked: sidebarRoot.tabClicked(9)
+    }
+
     // Keyboard & Clipboard (Tab 6)
     SidebarNavItem {
         iconName: "keyboard"
