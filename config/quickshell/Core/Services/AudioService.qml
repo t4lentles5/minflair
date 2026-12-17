@@ -35,6 +35,27 @@ Item {
     property bool micRestorePending: false
     // Counts the ticks in which the device already reported the saved value.
     property int micStableChecks: 0
+    readonly property var bluetoothOutputs: outputs.filter((node) => {
+        return node.name.startsWith("bluez_output.");
+    })
+    property var knownBluetoothOutputs: null
+
+    // Only switch on arrival. WirePlumber handles fallback on disconnect.
+    function updateBluetoothOutputs() {
+        const previous = knownBluetoothOutputs;
+        knownBluetoothOutputs = bluetoothOutputs.map((node) => {
+            return node.name;
+        });
+        if (previous === null)
+            return ;
+
+        const added = bluetoothOutputs.find((node) => {
+            return !previous.includes(node.name);
+        });
+        if (added && added !== sink)
+            selectDevice(false, added);
+
+    }
 
     function selectDevice(input, device) {
         if (!device)
@@ -123,6 +144,8 @@ Item {
         retryRestoreTimer.running = true;
     }
 
+    onBluetoothOutputsChanged: Qt.callLater(updateBluetoothOutputs)
+    Component.onCompleted: Qt.callLater(updateBluetoothOutputs)
     onMicMutedChanged: {
         if (SettingsService.settingsLoaded)
             SettingsService.saveSettings();
