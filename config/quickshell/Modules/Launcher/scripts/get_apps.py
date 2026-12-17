@@ -79,7 +79,10 @@ def get_apps():
                     if name and executable and executable not in seen_execs:
                         apps.append(
                             {
+                                "id": f.name,
                                 "name": name,
+                                "description": entry.get("Comment", "").strip()
+                                or entry.get("GenericName", "").strip(),
                                 "exec": raw_exec.split(" %")[0].strip(),
                                 "icon": icon,
                                 "terminal": terminal,
