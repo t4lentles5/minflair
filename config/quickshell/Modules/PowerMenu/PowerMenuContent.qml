@@ -78,7 +78,7 @@ Item {
         menuView.forceActiveFocus();
     }
 
-    implicitWidth: buttonWidth * root.menuModel.length
+    implicitWidth: buttonWidth * root.menuModel.length + Math.max(0, root.menuModel.length - 1) * Constants.sizeXs
     implicitHeight: buttonHeight
     width: implicitWidth
     height: implicitHeight

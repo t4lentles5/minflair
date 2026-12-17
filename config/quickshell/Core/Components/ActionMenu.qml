@@ -12,13 +12,13 @@ ListView {
     signal actionTriggered(int index)
 
     Layout.alignment: Qt.AlignHCenter
-    Layout.preferredWidth: 64 * actionModel.length
+    Layout.preferredWidth: width
     Layout.preferredHeight: Constants.size5Xl
     currentIndex: 0
-    width: 64 * actionModel.length
+    width: actionModel.length * 64 + Math.max(0, actionModel.length - 1) * spacing
     height: Constants.size5Xl
     orientation: ListView.Horizontal
-    spacing: 0
+    spacing: Constants.sizeXs
     model: actionModel
     clip: true
     focus: true
@@ -55,7 +55,20 @@ ListView {
             anchors.fill: parent
             anchors.margins: Constants.size3Xs
             radius: Constants.sizeSm
-            color: Theme.accent
+
+            gradient: Gradient {
+                GradientStop {
+                    position: 0
+                    color: Theme.accent
+                }
+
+                GradientStop {
+                    position: 1
+                    color: Theme.accentComplementary
+                }
+
+            }
+
         }
 
     }
@@ -67,6 +80,8 @@ ListView {
 
         width: 64
         height: Constants.size5Xl
+        QQC2.ToolTip.visible: hoverHandler.hovered
+        QQC2.ToolTip.text: modelData.label
 
         Rectangle {
             anchors.fill: parent
