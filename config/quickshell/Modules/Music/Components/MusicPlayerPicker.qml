@@ -62,23 +62,12 @@ Item {
     Popup {
         id: menu
 
-        property bool editing: false
-
-        function saveCommand() {
-            const command = input.text.trim();
-            if (command) {
-                MprisService.setDefaultPlayer("custom", command);
-                close();
-            }
-        }
-
         y: root.height + Constants.size2Xs
         width: root.width
         padding: Constants.size2Xs
         margins: Constants.sizeXs
         focus: true
         onAboutToShow: {
-            editing = false;
             players.currentIndex = Math.max(0, players.model.indexOf(SettingsService.musicPlayer));
         }
         onOpened: players.positionViewAtIndex(players.currentIndex, ListView.Contain)
@@ -88,93 +77,48 @@ Item {
             border.color: Theme.border
         }
 
-        contentItem: ColumnLayout {
-            spacing: Constants.size2Xs
+        contentItem: ListView {
+            id: players
 
-            ListView {
-                id: players
+            implicitHeight: Math.min(count, 4) * Constants.size3Xl
+            model: MprisService.playerOptions.filter(player => player !== "custom")
+            clip: true
+            focus: true
+            Keys.onReturnPressed: currentItem?.click()
+            ScrollIndicator.vertical: ScrollIndicator {}
 
-                visible: !menu.editing
-                Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(count, 4) * Constants.size3Xl
-                model: MprisService.playerOptions
-                clip: true
-                focus: visible
-                Keys.onReturnPressed: currentItem?.click()
-                ScrollIndicator.vertical: ScrollIndicator {}
+            delegate: ItemDelegate {
+                id: option
 
-                delegate: ItemDelegate {
-                    id: option
+                required property string modelData
+                readonly property bool selected: modelData === (SettingsService.musicPlayer || "none")
 
-                    required property string modelData
-                    readonly property bool selected: modelData === (SettingsService.musicPlayer || "none")
-
-                    width: ListView.view.width
-                    height: Constants.size3Xl
-                    onClicked: {
-                        if (modelData === "custom") {
-                            input.text = SettingsService.musicPlayer === "custom" ? SettingsService.musicPlayerCommand : "";
-                            menu.editing = true;
-                            input.textField.forceActiveFocus();
-                        } else {
-                            MprisService.setDefaultPlayer(modelData);
-                            menu.close();
-                        }
+                width: ListView.view.width
+                height: Constants.size3Xl
+                onClicked: {
+                    MprisService.setDefaultPlayer(modelData);
+                    menu.close();
+                }
+                background: Rectangle {
+                    radius: Constants.sizeXs
+                    color: option.hovered || option.ListView.isCurrentItem ? Theme.bgSecondary : Qt.alpha(Theme.bg, 0)
+                }
+                contentItem: RowLayout {
+                    ThemedText {
+                        Layout.fillWidth: true
+                        text: MprisService.getDisplayName(option.modelData)
+                        color: option.selected ? Theme.accent : Theme.fg
+                        elide: Text.ElideRight
                     }
-                    background: Rectangle {
-                        radius: Constants.sizeXs
-                        color: option.hovered || option.ListView.isCurrentItem ? Theme.bgSecondary : Qt.alpha(Theme.bg, 0)
-                    }
-                    contentItem: RowLayout {
-                        ThemedText {
-                            Layout.fillWidth: true
-                            text: MprisService.getDisplayName(option.modelData)
-                            color: option.selected ? Theme.accent : Theme.fg
-                            elide: Text.ElideRight
-                        }
 
-                        SvgIcon {
-                            visible: option.selected
-                            icon: "check"
-                            flat: true
-                            iconSize: Constants.sizeMd
-                            iconColor: Theme.accent
-                        }
+                    SvgIcon {
+                        visible: option.selected
+                        icon: "check"
+                        flat: true
+                        iconSize: Constants.sizeMd
+                        iconColor: Theme.accent
                     }
                 }
-            }
-
-            RowLayout {
-                visible: menu.editing
-                spacing: Constants.size2Xs
-
-                SvgIconButton {
-                    flat: true
-                    padding: Constants.size2Xs
-                    icon: "chevron-left"
-                    onClicked: menu.editing = false
-                }
-                ThemedText {
-                    Layout.fillWidth: true
-                    text: "Custom Command"
-                }
-                SvgIconButton {
-                    flat: true
-                    padding: Constants.size2Xs
-                    icon: "check"
-                    iconColor: Theme.accent
-                    disabled: !input.text.trim()
-                    onClicked: menu.saveCommand()
-                }
-            }
-
-            ThemedTextField {
-                id: input
-
-                visible: menu.editing
-                placeholderText: "Command to launch player"
-                showSubmitHint: false
-                textField.onAccepted: menu.saveCommand()
             }
         }
     }
