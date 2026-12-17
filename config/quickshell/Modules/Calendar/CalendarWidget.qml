@@ -14,6 +14,9 @@ Item {
     readonly property var today: SystemInfoService.currentTime
     property int viewMonth: new Date().getMonth()
     property int viewYear: new Date().getFullYear()
+    readonly property int firstColumn: (new Date(viewYear, viewMonth, 1).getDay() - Qt.locale().firstDayOfWeek + 7) % 7
+    readonly property int daysInMonth: new Date(viewYear, viewMonth + 1, 0).getDate()
+    readonly property int weekCount: Math.ceil((firstColumn + daysInMonth) / 7)
     property int navigationDirection: 1
     readonly property bool isCurrentMonth: viewMonth === today.getMonth() && viewYear === today.getFullYear()
 
@@ -61,8 +64,8 @@ Item {
             return ;
         }
         gridTransition.stop();
-        grid.opacity = 0.45;
-        gridTranslate.x = navigationDirection * 18;
+        grid.opacity = Constants.secondaryTextOpacity;
+        gridTranslate.x = navigationDirection * Constants.size3Xl;
         gridTransition.start();
     }
 
@@ -163,6 +166,33 @@ Item {
 
             }
 
+            Rectangle {
+                visible: !root.isCurrentMonth
+                implicitHeight: Constants.size3Xl
+                implicitWidth: todayText.implicitWidth + Constants.sizeXl
+                radius: height / 2
+                color: todayHover.hovered ? Theme.bgAccent : Theme.bgSecondary
+
+                ThemedText {
+                    id: todayText
+
+                    anchors.centerIn: parent
+                    text: "Today"
+                    font.weight: Font.Medium
+                }
+
+                HoverHandler {
+                    id: todayHover
+
+                    cursorShape: Qt.PointingHandCursor
+                }
+
+                TapHandler {
+                    onTapped: root.goToToday()
+                }
+
+            }
+
             Repeater {
                 model: [{
                     "icon": "chevron-left",
@@ -172,31 +202,13 @@ Item {
                     "delta": 1
                 }]
 
-                delegate: Rectangle {
+                delegate: SvgIconButton {
                     required property var modelData
 
-                    Layout.preferredWidth: 28
-                    Layout.preferredHeight: 28
-                    radius: Constants.sizeXs
-                    color: navArea.containsMouse ? Theme.bgSecondary : "transparent"
-
-                    SvgIcon {
-                        anchors.centerIn: parent
-                        icon: modelData.icon
-                        iconColor: Theme.muted
-                        iconSize: Constants.sizeLg
-                        flat: true
-                    }
-
-                    MouseArea {
-                        id: navArea
-
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.shiftMonth(modelData.delta)
-                    }
-
+                    padding: Constants.sizeXs
+                    icon: modelData.icon
+                    hoverColor: Theme.accent
+                    onClicked: root.shiftMonth(modelData.delta)
                 }
 
             }
@@ -205,57 +217,93 @@ Item {
 
         DayOfWeekRow {
             Layout.fillWidth: true
+            spacing: 0
             locale: Qt.locale()
 
             delegate: ThemedText {
                 text: model.shortName
                 horizontalAlignment: Text.AlignHCenter
-                customSize: Constants.sizeXs + 2
+                customSize: Constants.captionSize
                 font.bold: true
-                color: (model.dayOfWeek === 0 || model.dayOfWeek === 6) ? Theme.fg : Theme.muted
+                color: Qt.alpha(Theme.fg, Constants.secondaryIconOpacity)
             }
 
         }
 
-        MonthGrid {
+        GridLayout {
             id: grid
 
             Layout.fillWidth: true
-            month: root.viewMonth
-            year: root.viewYear
-            locale: Qt.locale()
+            columns: 7
+            columnSpacing: 0
+            rowSpacing: Constants.size2Xs
+            uniformCellWidths: true
+
+            Repeater {
+                model: root.weekCount * 7
+
+                delegate: Item {
+                    id: cell
+
+                    required property int index
+                    readonly property date date: new Date(root.viewYear, root.viewMonth, index - root.firstColumn + 1, 12)
+                    readonly property bool inMonth: date.getMonth() === root.viewMonth
+                    readonly property bool isToday: date.toDateString() === root.today.toDateString()
+
+                    Layout.fillWidth: true
+                    implicitHeight: Constants.size3Xl + Constants.size2Xs
+
+                    HoverHandler {
+                        id: dayHover
+                    }
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: Math.min(parent.width, parent.height)
+                        height: width
+                        radius: width / 2
+                        color: dayHover.hovered ? Theme.bgSecondary : Qt.alpha(Theme.bg, 0)
+                        gradient: cell.isToday ? todayGradient : null
+                        rotation: -45
+                        antialiasing: true
+
+                        Gradient {
+                            id: todayGradient
+
+                            GradientStop {
+                                position: 0
+                                color: Theme.accent
+                            }
+
+                            GradientStop {
+                                position: 1
+                                color: Theme.accentComplementary
+                            }
+
+                        }
+
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: Constants.animFast
+                            }
+
+                        }
+
+                    }
+
+                    ThemedText {
+                        anchors.centerIn: parent
+                        text: cell.date.getDate()
+                        font.bold: cell.isToday
+                        color: cell.isToday ? Theme.opaqueBg : cell.inMonth ? Theme.fg : Theme.muted
+                    }
+
+                }
+
+            }
 
             transform: Translate {
                 id: gridTranslate
-            }
-
-            delegate: Item {
-                id: cell
-
-                readonly property bool inMonth: model.month === root.viewMonth
-                readonly property bool isToday: model.day === root.today.getDate() && model.month === root.today.getMonth() && model.year === root.today.getFullYear()
-                readonly property bool isWeekend: model.dayOfWeek === 0 || model.dayOfWeek === 6
-
-                implicitWidth: 40
-                implicitHeight: 36
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: Math.min(parent.width, parent.height)
-                    height: width
-                    radius: width / 2
-                    color: cell.isToday ? Theme.accent : "transparent"
-                }
-
-                ThemedText {
-                    anchors.centerIn: parent
-                    text: model.day
-                    customSize: Constants.sizeSm
-                    font.bold: cell.isToday
-                    opacity: cell.inMonth ? (cell.isWeekend ? 0.75 : 1) : 0.3
-                    color: cell.isToday ? Theme.bg : Theme.fg
-                }
-
             }
 
         }
