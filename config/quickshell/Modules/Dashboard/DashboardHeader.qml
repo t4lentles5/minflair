@@ -26,8 +26,8 @@ Item {
         id: cover
 
         width: parent.width
-        height: 120
-        radius: Constants.sizeLg
+        height: Constants.size5Xl * 2 + Constants.sizeXs
+        radius: Constants.panelCardRadius
         color: Theme.bgSecondary
         layer.enabled: true
 
@@ -83,22 +83,32 @@ Item {
         }
 
         Rectangle {
-            anchors.fill: parent
-            opacity: Theme.isDark ? 1 : 0.45
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: Constants.size4Xl
 
             gradient: Gradient {
                 GradientStop {
-                    position: Theme.isDark ? 0.2 : 0.55
+                    position: 0
                     color: Qt.alpha(Theme.bg, 0)
                 }
 
                 GradientStop {
                     position: 1
-                    color: Theme.bg
+                    color: Qt.alpha(Theme.bg, Theme.isDark ? Constants.secondaryTextOpacity : 1 - Constants.secondaryTextOpacity)
                 }
 
             }
 
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: cover.radius
+            color: Qt.alpha(Theme.bg, 0)
+            border.width: Constants.hairline
+            border.color: Theme.border
+            antialiasing: true
         }
 
         HoverHandler {
@@ -113,8 +123,11 @@ Item {
 
         layer.effect: MultiEffect {
             maskEnabled: true
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
 
             maskSource: ShaderEffectSource {
+                smooth: true
                 visible: false
                 hideSource: true
 
@@ -122,6 +135,8 @@ Item {
                     width: cover.width
                     height: cover.height
                     radius: cover.radius
+                    antialiasing: true
+                    color: Theme.white
                 }
 
             }
@@ -163,40 +178,87 @@ Item {
             ThemedText {
                 Layout.fillWidth: true
                 text: Qt.formatDate(root.now, "dddd, d MMMM")
-                color: Qt.alpha(Theme.fg, 0.7)
+                color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                 elide: Text.ElideRight
             }
 
         }
 
-        ColumnLayout {
+        RowLayout {
             visible: DashboardWeather.temperature !== ""
-            spacing: Constants.size3Xs
+            spacing: Constants.sizeXs
 
-            RowLayout {
-                Layout.alignment: Qt.AlignRight
-                spacing: Constants.size2Xs
+            Item {
+                visible: DashboardWeather.icon !== ""
+                implicitWidth: weatherMask.implicitWidth
+                implicitHeight: weatherMask.implicitHeight
 
-                ThemedText {
-                    text: DashboardWeather.symbol
-                    customSize: Constants.sizeXl
-                    color: Theme.accent
+                SvgIcon {
+                    id: weatherMask
+
+                    visible: false
+                    layer.enabled: true
+                    icon: DashboardWeather.icon
+                    flat: true
+                    iconSize: Constants.size3Xl
+                    useOriginalColors: true
                 }
 
+                Item {
+                    anchors.fill: parent
+                    clip: true
+                    layer.enabled: true
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: parent.width * Math.SQRT2
+                        height: width
+                        rotation: -45
+
+                        gradient: Gradient {
+                            GradientStop {
+                                position: 0
+                                color: Theme.accent
+                            }
+
+                            GradientStop {
+                                position: 1
+                                color: Theme.accentComplementary
+                            }
+
+                        }
+
+                    }
+
+                    layer.effect: MultiEffect {
+                        maskEnabled: true
+                        maskSource: weatherMask
+                        maskThresholdMin: 0.5
+                        maskSpreadAtMin: 1
+                    }
+
+                }
+
+            }
+
+            ColumnLayout {
+                spacing: Constants.size3Xs
+
                 ThemedText {
+                    Layout.alignment: Qt.AlignRight
                     text: DashboardWeather.temperature
                     font.bold: true
                     customSize: Constants.sizeLg
                 }
 
-            }
+                ThemedText {
+                    Layout.alignment: Qt.AlignRight
+                    Layout.maximumWidth: Math.floor(root.width * 0.28)
+                    elide: Text.ElideRight
+                    text: DashboardWeather.city
+                    color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
+                }
 
-            ThemedText {
-                Layout.alignment: Qt.AlignRight
-                Layout.maximumWidth: Math.floor(root.width * 0.28)
-                elide: Text.ElideRight
-                text: DashboardWeather.city
-                color: Qt.alpha(Theme.fg, 0.7)
             }
 
             TapHandler {

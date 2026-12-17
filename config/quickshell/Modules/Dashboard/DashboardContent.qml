@@ -10,8 +10,8 @@ GridLayout {
     readonly property real bodyHeight: isVertical ? header.implicitHeight + usage.implicitHeight + github.implicitHeight + updates.implicitHeight + 3 * rowSpacing : Math.max(header.implicitHeight, github.implicitHeight) + rowSpacing + Math.max(usage.implicitHeight, updates.implicitHeight)
 
     columns: isVertical ? 1 : 2
-    rowSpacing: Constants.sizeLg
-    columnSpacing: Constants.sizeLg
+    rowSpacing: Constants.panelCardSpacing
+    columnSpacing: Constants.panelCardSpacing
     implicitWidth: isVertical ? 440 : header.implicitWidth + github.implicitWidth + columnSpacing
     implicitHeight: bodyHeight + quote.implicitHeight + rowSpacing
 

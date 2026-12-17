@@ -9,7 +9,8 @@ Card {
 
     backgroundColor: Theme.bgTertiary
     clip: true
-    contentPadding: Constants.sizeSm
+    cardRadius: Constants.panelCardRadius
+    contentPadding: Constants.panelCardPadding
     implicitWidth: 420
     implicitHeight: (GithubService.username !== "" ? profileLayout.implicitHeight : errorLayout.implicitHeight) + root.contentPadding * 2
 
@@ -107,7 +108,7 @@ Card {
 
                     ThemedText {
                         text: stat.modelData.label
-                        color: Qt.alpha(Theme.fg, 0.68)
+                        color: Qt.alpha(Theme.fg, Constants.secondaryIconOpacity)
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
@@ -127,7 +128,7 @@ Card {
 
         ThemedText {
             text: calendar.total.toLocaleString(Qt.locale(), "f", 0) + " contributions"
-            color: Qt.alpha(Theme.fg, 0.68)
+            color: Qt.alpha(Theme.fg, Constants.secondaryIconOpacity)
             visible: calendar.contributionData.length > 0 && calendar.total >= 0
         }
 
@@ -176,7 +177,7 @@ Card {
 
         ThemedText {
             text: "Configure your GitHub username in settings to view your statistics."
-            color: Qt.alpha(Theme.fg, 0.68)
+            color: Qt.alpha(Theme.fg, Constants.secondaryIconOpacity)
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             Layout.fillWidth: true

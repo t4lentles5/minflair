@@ -20,7 +20,8 @@ Card {
     }
 
     backgroundColor: Theme.bgTertiary
-    contentPadding: Constants.sizeSm
+    cardRadius: Constants.panelCardRadius
+    contentPadding: Constants.panelCardPadding
     implicitHeight: contentCol.implicitHeight + root.contentPadding * 2
 
     RowLayout {

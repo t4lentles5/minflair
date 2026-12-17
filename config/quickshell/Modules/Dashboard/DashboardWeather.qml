@@ -18,7 +18,7 @@ Item {
 
         return fahrenheit ? Math.round(celsius * 1.8 + 32) + "°F" : Math.round(celsius) + "°C";
     }
-    property string symbol: ""
+    property string icon: ""
     property double nextRefresh: 0
     property var request: null
 
@@ -30,7 +30,7 @@ Item {
             pending.abort();
         }
         celsius = NaN;
-        symbol = "";
+        icon = "";
         nextRefresh = 0;
         if (AppState.isWidgetOpen("dashboard"))
             Qt.callLater(refresh);
@@ -61,25 +61,25 @@ Item {
         xhr.send();
     }
 
-    function weatherSymbol(code, daytime) {
+    function weatherIcon(code, daytime) {
         if (code <= 1)
-            return daytime ? "☀" : "☽";
+            return daytime ? "sun" : "moon-stars";
         if (code <= 3)
-            return "☁";
+            return "cloud";
         if (code === 45 || code === 48)
-            return "≋";
+            return "cloud-fog";
         if (code >= 95)
-            return "⚡";
+            return "cloud-storm";
         if ((code >= 71 && code <= 77) || code === 85 || code === 86)
-            return "❄";
-        return "☂";
+            return "cloud-snow";
+        return "cloud-rain";
     }
 
     function finish(current) {
         timeout.stop();
         request = null;
         const value = current?.temperature_2m;
-        symbol = Number.isFinite(current?.weather_code) ? weatherSymbol(current.weather_code, current.is_day) : "";
+        icon = Number.isFinite(current?.weather_code) ? weatherIcon(current.weather_code, current.is_day) : "";
         celsius = Number.isFinite(value) ? value : NaN;
         nextRefresh = Date.now() + (temperature ? 30 : 5) * 60000;
     }

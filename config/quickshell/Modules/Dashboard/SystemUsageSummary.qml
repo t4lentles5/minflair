@@ -19,7 +19,8 @@ Card {
     }
 
     implicitHeight: meters.implicitHeight + contentPadding * 2
-    contentPadding: Constants.sizeSm
+    cardRadius: Constants.panelCardRadius
+    contentPadding: Constants.panelCardPadding
 
     RowLayout {
         id: meters
@@ -82,6 +83,22 @@ Card {
         readonly property bool active: hover.hovered || menu.visible
         signal chosen(string key)
 
+        onChosen: {
+            if (visible && Constants.durationFactor > 0)
+                deviceChange.restart();
+        }
+
+        NumberAnimation {
+            id: deviceChange
+
+            target: gauge
+            property: "scale"
+            from: Constants.controlPressedScale
+            to: 1
+            duration: Constants.animNormal
+            easing.type: Easing.OutCubic
+        }
+
         Layout.fillWidth: true
         implicitWidth: gauge.width + 2 * Constants.sizeXs
         implicitHeight: caption.y + caption.implicitHeight
@@ -92,6 +109,7 @@ Card {
             anchors.horizontalCenter: parent.horizontalCenter
             y: Constants.sizeXs
             diameter: Constants.size5Xl + Constants.sizeXs
+            endColor: Theme.accentComplementary
             sweep: 250
             start: -90 - sweep / 2
             thickness: Constants.size2Xs
@@ -120,7 +138,8 @@ Card {
                     height: major ? Constants.size2Xs + Constants.size3Xs : Constants.size2Xs
                     radius: width / 2
                     antialiasing: true
-                    color: gauge.progress > 0 && fraction <= gauge.progress ? Theme.accent
+                    color: gauge.progress > 0 && fraction <= gauge.progress
+                        ? Qt.tint(gauge.accentColor, Qt.alpha(gauge.endColor, fraction))
                         : Qt.alpha(Theme.fg, major ? Constants.secondaryTextOpacity : meter.inactiveOpacity)
                     Behavior on color {
                         enabled: meter.visible && Constants.durationFactor > 0
