@@ -107,75 +107,74 @@ Item {
 
     }
     implicitWidth: 400
-    implicitHeight: 450
+    implicitHeight: Constants.notificationCenterHeight
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: Constants.sizeLg
+        spacing: Constants.panelCardSpacing
 
         RowLayout {
+            id: header
+
             Layout.fillWidth: true
             spacing: Constants.sizeXs
 
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: Constants.size3Xs
+            ThemedText {
+                text: "Notifications"
+                customSize: Constants.sizeLg
+                font.bold: true
+            }
+
+            Rectangle {
+                visible: root.historyCount > 0
+                implicitHeight: Constants.sizeXl
+                implicitWidth: Math.max(implicitHeight, countLabel.implicitWidth + Constants.sizeSm)
+                radius: height / 2
+                color: Theme.bgAccent
 
                 ThemedText {
-                    text: "Notifications"
-                    customSize: Constants.sizeLg
+                    id: countLabel
+
+                    anchors.centerIn: parent
+                    text: root.historyCount
+                    customSize: Constants.captionSize
                     font.bold: true
-                    color: Theme.fg
                 }
-
-                ThemedText {
-                    text: (root.historyCount > 0 && !root.isClearingAll) ? (root.historyCount + (root.historyCount === 1 ? " active notification" : " active notifications")) : "All caught up"
-                    customSize: Constants.sizeXs + 2
-                    color: Theme.muted
-                }
-
             }
 
-            Item {
-                Layout.fillWidth: true
-            }
+            Item { Layout.fillWidth: true }
 
-            RowLayout {
-                spacing: Constants.sizeXs
-                Layout.alignment: Qt.AlignVCenter
+            SvgIconButton {
+                id: mute
 
-                SvgIconButton {
-                    isActive: root.notificationService && root.notificationService.dndEnabled
-                    icon: isActive ? "bell-off" : "bell"
-                    iconColor: isActive ? Theme.fg : Theme.accent
-                    iconSize: Constants.sizeSm
-                    textIcon: isActive ? "Unmute" : "Mute"
-                    textIconSize: Constants.sizeSm
-                    useCustomWidth: true
-                    onClicked: {
-                        if (root.notificationService)
-                            root.notificationService.dndEnabled = !root.notificationService.dndEnabled;
-
-                    }
+                isActive: root.notificationService?.dndEnabled ?? false
+                icon: isActive ? "bell-off" : "bell"
+                iconColor: isActive ? Theme.bg : Theme.fg
+                padding: Constants.sizeXs
+                onClicked: {
+                    if (root.notificationService)
+                        root.notificationService.dndEnabled = !isActive;
                 }
 
-                SvgIconButton {
-                    icon: "trash"
-                    iconSize: Constants.sizeSm
-                    iconColor: Theme.accent
-                    textIcon: "Clear All"
-                    textIconSize: Constants.sizeSm
-                    onClicked: {
-                        if (notificationService && root.historyCount > 0)
-                            root.startClearAllAnimation();
-
-                    }
-                    useCustomWidth: true
-                    disabled: root.historyCount === 0 || root.isClearingAll
+                ThemedTooltip {
+                    visible: mute.hovered
+                    text: mute.isActive ? "Unmute" : "Mute"
                 }
-
             }
 
+            SvgIconButton {
+                id: clearAll
+
+                icon: "trash"
+                padding: Constants.sizeXs
+                disabled: root.historyCount === 0 || root.isClearingAll
+                onClicked: root.startClearAllAnimation()
+
+                ThemedTooltip {
+                    visible: clearAll.hovered
+                    text: "Clear all"
+                }
+            }
         }
 
         RowLayout {
@@ -197,24 +196,16 @@ Item {
                     opacity: (root.historyCount === 0 && !root.isClearingAll) ? 1 : 0
 
                     SvgIcon {
-                        icon: "bell"
-                        iconSize: Constants.size5Xl
-                        iconColor: Theme.muted
+                        icon: "bell-check"
+                        iconSize: Constants.size3Xl
+                        iconColor: Theme.accent
                         Layout.alignment: Qt.AlignHCenter
                         flat: true
                     }
 
                     ThemedText {
-                        text: "All caught up!"
-                        font.bold: true
-                        color: Theme.fg
-                        Layout.alignment: Qt.AlignHCenter
-                    }
-
-                    ThemedText {
-                        text: "No new notifications at the moment."
-                        customSize: Constants.sizeXs + 2
-                        color: Theme.muted
+                        text: "All caught up"
+                        color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                         Layout.alignment: Qt.AlignHCenter
                     }
 
@@ -242,9 +233,11 @@ Item {
                         id: historyView
 
                         anchors.fill: parent
-                        interactive: true
+                        interactive: contentHeight > height
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollIndicator.vertical: ScrollIndicator {}
                         model: root.groupedModel
-                        spacing: Constants.sizeXs
+                        spacing: Constants.panelCardSpacing
 
                         displaced: Transition {
                             NumberAnimation {

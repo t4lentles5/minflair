@@ -17,7 +17,7 @@ Rectangle {
     property bool expanded: false
     property bool isDeletingAnim: false
     property bool flat: false
-    readonly property real targetHeight: isDeletingAnim ? 0 : (delegateLayout.implicitHeight + Constants.sizeLg * 2)
+    readonly property real targetHeight: isDeletingAnim ? 0 : (delegateLayout.implicitHeight + Constants.panelCardPadding * 2)
     readonly property var parsedNotif: NotificationUtils.parse(notifData)
 
     function startDeleteAnimation() {
@@ -29,8 +29,10 @@ Rectangle {
 
     width: ListView.view ? ListView.view.width : 400
     height: targetHeight
-    color: delegateRoot.flat ? "transparent" : (delegateMouseArea.containsMouse && !delegateRoot.isDeletingAnim ? Theme.bgSecondary : Theme.bgTertiary)
-    radius: delegateRoot.flat ? 0 : Constants.sizeXl
+    color: delegateRoot.flat ? Qt.alpha(Theme.bg, 0) : (delegateMouseArea.containsMouse && !delegateRoot.isDeletingAnim ? Theme.bgSecondary : Theme.bgTertiary)
+    radius: delegateRoot.flat ? 0 : Constants.panelCardRadius
+    border.width: flat ? 0 : Constants.hairline
+    border.color: Theme.border
     z: isDeletingAnim ? 1 : 2
     clip: true
     opacity: isDeletingAnim ? 0 : 1
@@ -42,7 +44,7 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: Constants.size2Xs
         radius: Constants.sizeLg
-        color: delegateMouseArea.containsMouse && !delegateRoot.isDeletingAnim ? Theme.bgSecondary : "transparent"
+        color: delegateMouseArea.containsMouse && !delegateRoot.isDeletingAnim ? Theme.bgSecondary : Qt.alpha(Theme.bg, 0)
 
         Behavior on color {
             ColorAnimation {
@@ -82,7 +84,7 @@ Rectangle {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.margins: Constants.sizeLg
+            anchors.margins: Constants.panelCardPadding
             spacing: Constants.sizeSm
 
             NotificationIcon {
@@ -93,7 +95,7 @@ Rectangle {
                 Layout.preferredWidth: iconContainer.isUrgencyIcon ? Constants.sizeLg : Constants.size3Xl
                 Layout.preferredHeight: iconContainer.isUrgencyIcon ? Constants.sizeLg : Constants.size3Xl
                 notifData: delegateRoot.notifData
-                bgColor: "transparent"
+                bgColor: Qt.alpha(Theme.bg, 0)
             }
 
             ColumnLayout {
@@ -106,20 +108,16 @@ Rectangle {
                     spacing: Constants.sizeXs
 
                     ThemedText {
-                        id: summaryText
-
-                        text: delegateRoot.parsedNotif.title
-                        color: Theme.fg
-                        font.weight: Font.Medium
-                        elide: Text.ElideRight
                         Layout.fillWidth: true
-                        maximumLineCount: delegateRoot.expanded ? 100 : 1
-                        wrapMode: Text.Wrap
+                        text: delegateRoot.notifData?.appName || "Other"
+                        color: Theme.accent
+                        font.weight: Font.DemiBold
+                        customSize: Constants.captionSize
+                        elide: Text.ElideRight
                     }
 
                     ThemedText {
-                        Layout.alignment: Qt.AlignTop
-                        Layout.topMargin: Constants.size2Xs
+                        Layout.alignment: Qt.AlignVCenter
                         text: {
                             if (!delegateRoot.notifData)
                                 return "";
@@ -130,8 +128,8 @@ Rectangle {
 
                             return TimeUtils.timeAgo(ts, delegateRoot.currentTime);
                         }
-                        color: Theme.muted
-                        customSize: Constants.sizeXs + 2
+                        color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
+                        customSize: Constants.captionSize
                     }
 
                     SvgIconButton {
@@ -139,7 +137,7 @@ Rectangle {
 
                         Layout.alignment: Qt.AlignVCenter
                         padding: Constants.size2Xs
-                        iconSize: Constants.sizeXs + 2
+                        iconSize: Constants.captionSize
                         icon: "chevron-down"
                         iconColor: Theme.muted
                         rotation: delegateRoot.expanded ? 180 : 0
@@ -163,11 +161,23 @@ Rectangle {
                 }
 
                 ThemedText {
+                    id: summaryText
+
+                    Layout.fillWidth: true
+                    text: delegateRoot.parsedNotif.title
+                    visible: text !== "" && text !== delegateRoot.notifData?.appName
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                    maximumLineCount: delegateRoot.expanded ? 100 : 2
+                    wrapMode: Text.Wrap
+                }
+
+                ThemedText {
                     id: bodyText
 
                     text: delegateRoot.parsedNotif.message
-                    color: Theme.muted
-                    customSize: Constants.sizeXs + 2
+                    color: Qt.alpha(Theme.fg, Constants.secondaryIconOpacity)
+                    customSize: Constants.sizeSm
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
                     maximumLineCount: delegateRoot.expanded ? 100 : 2

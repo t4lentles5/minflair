@@ -11,7 +11,7 @@ Item {
     property int iconSize: Constants.size3Xl
     property color iconColor: Theme.accent
     property color bgColor: Theme.bgSecondary
-    property bool hasAppIcon: (notifData && notifData.appIcon && notifData.appIcon !== "") || (notifData && notifData.image)
+    readonly property bool hasAppIcon: Boolean(notifData?.appIcon || notifData?.image)
     property bool isUrgencyIcon: !hasAppIcon
 
     function getUrgencyIcon() {

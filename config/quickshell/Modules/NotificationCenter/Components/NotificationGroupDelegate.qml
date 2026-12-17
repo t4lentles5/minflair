@@ -45,8 +45,10 @@ Item {
         visible: root.isGroup
         implicitHeight: cardColumn.implicitHeight
         height: implicitHeight
+        border.color: Theme.border
+        border.width: Constants.hairline
         color: Theme.bgTertiary
-        radius: Constants.sizeXl
+        radius: Constants.panelCardRadius
         clip: true
 
         Column {
@@ -58,13 +60,13 @@ Item {
                 id: cover
 
                 width: cardColumn.width
-                implicitHeight: coverLayout.implicitHeight + Constants.sizeLg * 2
+                implicitHeight: coverLayout.implicitHeight + Constants.panelCardPadding * 2
                 height: implicitHeight
 
                 Rectangle {
                     anchors.fill: parent
-                    color: coverHover.hovered ? Theme.bgSecondary : "transparent"
-                    radius: Constants.sizeXl
+                    color: coverHover.hovered ? Theme.bgSecondary : Qt.alpha(Theme.bg, 0)
+                    radius: Constants.panelCardRadius
 
                     Behavior on color {
                         ColorAnimation {
@@ -93,7 +95,7 @@ Item {
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    anchors.margins: Constants.sizeLg
+                    anchors.margins: Constants.panelCardPadding
                     spacing: Constants.size2Xs
 
                     RowLayout {
@@ -104,7 +106,7 @@ Item {
                             Layout.alignment: Qt.AlignVCenter
                             Layout.preferredHeight: Constants.size2Xl
                             Layout.preferredWidth: Constants.size2Xl
-                            bgColor: "transparent"
+                            bgColor: Qt.alpha(Theme.bg, 0)
                             notifData: root.groupData ? root.groupData.iconData : null
                         }
 
@@ -112,18 +114,16 @@ Item {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             color: Theme.accent
-                            customSize: Constants.sizeXs + 2
+                            customSize: Constants.captionSize
                             elide: Text.ElideRight
-                            font.capitalization: Font.AllUppercase
-                            font.letterSpacing: 0.5
                             font.weight: Font.DemiBold
                             text: root.groupData ? root.groupData.appName : ""
                         }
 
                         ThemedText {
                             Layout.alignment: Qt.AlignVCenter
-                            color: Theme.muted
-                            customSize: Constants.sizeXs + 2
+                            color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
+                            customSize: Constants.captionSize
                             text: root.latest ? TimeUtils.timeAgo(root.latest.timestamp, root.currentTime) : ""
                         }
 
@@ -131,7 +131,7 @@ Item {
                             id: clearButton
 
                             Layout.alignment: Qt.AlignVCenter
-                            color: "transparent"
+                            color: Qt.alpha(Theme.bg, 0)
                             implicitHeight: Constants.size2Xl
                             implicitWidth: Constants.size2Xl
                             opacity: coverHover.hovered ? 1 : 0
@@ -171,7 +171,7 @@ Item {
                         color: Theme.fg
                         elide: Text.ElideRight
                         font.weight: Font.Medium
-                        maximumLineCount: 2
+                        maximumLineCount: root.expanded ? 100 : 2
                         text: root.latestParsed.title
                         visible: text !== ""
                         wrapMode: Text.Wrap
@@ -179,10 +179,10 @@ Item {
 
                     ThemedText {
                         Layout.fillWidth: true
-                        color: Theme.muted
-                        customSize: Constants.sizeXs + 2
+                        color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
+                        customSize: Constants.sizeSm
                         elide: Text.ElideRight
-                        maximumLineCount: 2
+                        maximumLineCount: root.expanded ? 100 : 2
                         text: root.latestParsed.message
                         visible: text !== ""
                         wrapMode: Text.Wrap
@@ -196,7 +196,7 @@ Item {
                         ThemedText {
                             Layout.alignment: Qt.AlignVCenter
                             color: Theme.accent
-                            customSize: Constants.sizeXs + 2
+                            customSize: Constants.captionSize
                             font.weight: Font.Medium
                             text: root.expanded ? "Show less" : (root.restItems.length + (root.restItems.length === 1 ? " more notification" : " more notifications"))
                         }
@@ -206,7 +206,7 @@ Item {
                             flat: true
                             icon: "chevron-down"
                             iconColor: Theme.accent
-                            iconSize: Constants.sizeXs + 2
+                            iconSize: Constants.captionSize
                             rotation: root.expanded ? 180 : 0
 
                             Behavior on rotation {
@@ -248,9 +248,9 @@ Item {
                             width: restColumn.width
 
                             Rectangle {
-                                x: Constants.sizeLg
-                                width: parent.width - Constants.sizeLg * 2
-                                height: 1
+                                x: Constants.panelCardPadding
+                                width: parent.width - Constants.panelCardPadding * 2
+                                height: Constants.hairline
                                 color: Theme.border
                             }
 
