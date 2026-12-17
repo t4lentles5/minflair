@@ -9,6 +9,7 @@ pragma Singleton
 Item {
     id: root
 
+    readonly property int positionInterval: 1000
     property var managedPlayers: []
     property var availablePlayers: []
     property var availablePlayerIds: []
@@ -372,7 +373,7 @@ Item {
 
     Timer {
         running: root.isPlaying
-        interval: 1000
+        interval: root.positionInterval
         repeat: true
         onTriggered: {
             if (root.activePlayer)

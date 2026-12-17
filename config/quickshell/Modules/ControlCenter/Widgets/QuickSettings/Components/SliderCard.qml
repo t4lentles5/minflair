@@ -4,9 +4,34 @@ import qs.Core
 import qs.Core.Components
 
 Card {
+    id: root
+
+    property bool isVisible: false
+
     Layout.fillWidth: true
     contentPadding: Constants.sizeSm
-    backgroundColor: surfaceHover.hovered ? Theme.bgSecondary : Theme.bgTertiary
+    implicitHeight: sliders.implicitHeight + 2 * contentPadding
 
-    HoverHandler { id: surfaceHover }
+    ColumnLayout {
+        id: sliders
+
+        anchors.fill: parent
+        spacing: Constants.sizeSm
+
+        BrightnessSlider {
+            variant: ThemedSlider.Circular
+            isVisible: root.isVisible
+        }
+
+        AudioVolumeSlider {
+            variant: ThemedSlider.Circular
+        }
+
+        AudioVolumeSlider {
+            variant: ThemedSlider.Circular
+            input: true
+        }
+
+    }
+
 }

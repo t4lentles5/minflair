@@ -128,7 +128,7 @@ Rectangle {
     visible: opacity > 0
     clip: true
     radius: 0
-    color: "transparent"
+    color: Qt.alpha(Theme.bg, 0)
     border.width: 0
 
     ColumnLayout {
@@ -180,7 +180,7 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             text: "Make sure device is in pairing mode"
             color: Theme.muted
-            customSize: Constants.sizeXs + 2
+            customSize: Constants.sizeXs + Constants.size3Xs
             visible: !root.isScanning
         }
 
@@ -197,7 +197,7 @@ Rectangle {
             visible: root.connectionStatus !== "" || root.isConnecting
             text: root.isConnecting ? "Connecting…" : root.connectionStatus
             color: root.connectionStatus === "Connected" ? Theme.accent : Theme.muted
-            customSize: Constants.sizeXs + 2
+            customSize: Constants.sizeXs + Constants.size3Xs
             elide: Text.ElideRight
         }
 
@@ -221,9 +221,9 @@ Rectangle {
 
                     ThemedText {
                         text: "PAIRED DEVICES"
-                        customSize: Constants.sizeXs + 2
+                        customSize: Constants.sizeXs + Constants.size3Xs
                         font.weight: Font.Bold
-                        font.letterSpacing: 0.8
+                        font.letterSpacing: Constants.sectionLetterSpacing
                         color: Theme.muted
                         Layout.fillWidth: true
                         Layout.leftMargin: Constants.size2Xs
@@ -271,9 +271,9 @@ Rectangle {
 
                     ThemedText {
                         text: "AVAILABLE DEVICES"
-                        customSize: Constants.sizeXs + 2
+                        customSize: Constants.sizeXs + Constants.size3Xs
                         font.weight: Font.Bold
-                        font.letterSpacing: 0.8
+                        font.letterSpacing: Constants.sectionLetterSpacing
                         color: Theme.muted
                         Layout.fillWidth: true
                         Layout.leftMargin: Constants.size2Xs

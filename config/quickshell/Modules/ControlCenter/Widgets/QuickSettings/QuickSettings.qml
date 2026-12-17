@@ -34,7 +34,7 @@ Item {
     Timer {
         id: resetPageTimer
 
-        interval: Math.round(300 * Constants.durationFactor)
+        interval: Constants.controlCenterResetDelay
         repeat: false
         onTriggered: {
             if (!root.quickSettingsOpen)
@@ -53,96 +53,71 @@ Item {
             id: mainPage
 
             width: parent.width
-            spacing: Constants.sizeSm
+            spacing: Constants.sizeLg
             x: root.activePageIndex === 0 ? 0 : -parent.width
 
-            ColumnLayout {
+            GridLayout {
+                id: topControlsGrid
+
                 Layout.fillWidth: true
-                spacing: Constants.sizeSm
+                columns: 2
+                rowSpacing: Constants.sizeMd
+                columnSpacing: Constants.sizeMd
+                uniformCellWidths: true
 
-                GridLayout {
-                    id: topControlsGrid
+                WifiControl {
+                    id: wifiControl
 
                     Layout.fillWidth: true
-                    columns: 2
-                    rowSpacing: Constants.sizeMd
-                    columnSpacing: Constants.sizeSm
+                    isVisible: root.quickSettingsOpen
+                    expanded: root.activePageIndex === 1
+                    onMenuClicked: {
+                        if (isActive)
+                            root.activePageIndex = 1;
 
-                    WifiControl {
-                        id: wifiControl
-
-                        Layout.fillWidth: true
-                        isVisible: root.quickSettingsOpen
-                        expanded: root.activePageIndex === 1
-                        onMenuClicked: {
-                            if (isActive)
-                                root.activePageIndex = 1;
-
-                        }
-                        onIsActiveChanged: {
-                            if (!isActive && root.activePageIndex === 1)
-                                root.activePageIndex = 0;
-
-                        }
                     }
+                    onIsActiveChanged: {
+                        if (!isActive && root.activePageIndex === 1)
+                            root.activePageIndex = 0;
 
-                    BluetoothControl {
-                        id: btControl
-
-                        Layout.fillWidth: true
-                        isVisible: root.quickSettingsOpen
-                        expanded: root.activePageIndex === 2
-                        onMenuClicked: {
-                            if (isActive)
-                                root.activePageIndex = 2;
-
-                        }
-                        onIsActiveChanged: {
-                            if (!isActive && root.activePageIndex === 2)
-                                root.activePageIndex = 0;
-
-                        }
                     }
-
                 }
 
-                GridLayout {
+                BluetoothControl {
+                    id: btControl
+
                     Layout.fillWidth: true
-                    columns: 4
-                    columnSpacing: Constants.sizeXs
+                    isVisible: root.quickSettingsOpen
+                    expanded: root.activePageIndex === 2
+                    onMenuClicked: {
+                        if (isActive)
+                            root.activePageIndex = 2;
 
-                    NightLightControl { Layout.fillWidth: true }
-                    CaffeineControl { Layout.fillWidth: true }
-                    GameModeControl { Layout.fillWidth: true }
+                    }
+                    onIsActiveChanged: {
+                        if (!isActive && root.activePageIndex === 2)
+                            root.activePageIndex = 0;
 
-                    BatteryLimitControl {
-                        Layout.fillWidth: true
-                        isVisible: root.quickSettingsOpen
                     }
                 }
 
-                SliderCard {
-                    BrightnessSlider {
-                        anchors.fill: parent
-                        thickTrack: true
-                        isVisible: root.quickSettingsOpen
-                    }
+                NightLightControl {
                 }
 
-                SliderCard {
-                    AudioVolumeSlider {
-                        anchors.fill: parent
-                        thickTrack: true
-                    }
+                CaffeineControl {
                 }
 
-                SliderCard {
-                    AudioVolumeSlider {
-                        anchors.fill: parent
-                        thickTrack: true
-                        input: true
-                    }
+                GameModeControl {
                 }
+
+                BatteryLimitControl {
+                    isVisible: root.quickSettingsOpen
+                }
+
+            }
+
+            SliderCard {
+                isVisible: root.quickSettingsOpen
             }
 
             Behavior on x {

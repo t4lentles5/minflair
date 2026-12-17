@@ -31,6 +31,7 @@ AppGroup {
     }
 
     AudioVolumeSlider {
+        variant: ThemedSlider.Circular
         input: root.input
         visible: enabled
     }

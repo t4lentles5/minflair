@@ -97,7 +97,7 @@ Rectangle {
     visible: opacity > 0
     clip: true
     radius: 0
-    color: "transparent"
+    color: Qt.alpha(Theme.bg, 0)
     border.width: 0
 
     ColumnLayout {
@@ -149,7 +149,7 @@ Rectangle {
             Layout.alignment: Qt.AlignHCenter
             text: "Make sure Wi-Fi is turned on or tap reload"
             color: Theme.muted
-            customSize: Constants.sizeXs + 2
+            customSize: Constants.sizeXs + Constants.size3Xs
             visible: !root.isScanning
         }
 
@@ -166,7 +166,7 @@ Rectangle {
             visible: root.connectionStatus !== ""
             text: root.connectionStatus
             color: root.connectionStatus === "Connected" ? Theme.accent : Theme.muted
-            customSize: Constants.sizeXs + 2
+            customSize: Constants.sizeXs + Constants.size3Xs
             elide: Text.ElideRight
         }
 
@@ -190,9 +190,9 @@ Rectangle {
 
                     ThemedText {
                         text: "SAVED NETWORKS"
-                        customSize: Constants.sizeXs + 2
+                        customSize: Constants.sizeXs + Constants.size3Xs
                         font.weight: Font.Bold
-                        font.letterSpacing: 0.8
+                        font.letterSpacing: Constants.sectionLetterSpacing
                         color: Theme.muted
                         Layout.fillWidth: true
                         Layout.leftMargin: Constants.size2Xs
@@ -291,9 +291,9 @@ Rectangle {
 
                     ThemedText {
                         text: "AVAILABLE NETWORKS"
-                        customSize: Constants.sizeXs + 2
+                        customSize: Constants.sizeXs + Constants.size3Xs
                         font.weight: Font.Bold
-                        font.letterSpacing: 0.8
+                        font.letterSpacing: Constants.sectionLetterSpacing
                         color: Theme.muted
                         Layout.fillWidth: true
                         Layout.leftMargin: Constants.size2Xs

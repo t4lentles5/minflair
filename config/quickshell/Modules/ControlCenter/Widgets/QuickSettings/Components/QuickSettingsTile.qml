@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Core
 import qs.Core.Components
+import qs.Core.Utils
 
 Rectangle {
     id: root
@@ -11,65 +12,104 @@ Rectangle {
     property string label: ""
     property string subtitle: ""
     property bool hasMenu: false
+    property bool available: true
+    readonly property bool showArrow: hasMenu && isActive && available
+    readonly property bool highlighted: hover.hovered && available
 
     signal clicked()
     signal menuClicked()
 
-    implicitHeight: hasMenu ? 64 : 60
-    implicitWidth: hasMenu ? 200 : 88
-    radius: Constants.sizeSm
-    border.width: 1
+    Accessible.name: label
+    Accessible.description: subtitle
+    Layout.fillWidth: true
+    implicitHeight: Math.max(Constants.size4Xl + 2 * Constants.sizeXs, labels.implicitHeight + 2 * Constants.sizeXs)
+    implicitWidth: Constants.quickTileWidth
+    radius: height / 2
+    color: highlighted ? Theme.bgSecondary : Theme.bgTertiary
+    border.width: Constants.hairline
     border.color: Theme.border
-    color: hover.hovered ? Theme.bgSecondary : Theme.bgTertiary
 
-    HoverHandler { id: hover }
-
-    ThemedTooltip {
-        visible: hover.hovered && root.subtitle !== "" && (!root.hasMenu || detail.truncated)
-        text: root.label + " · " + root.subtitle
+    HoverHandler {
+        id: hover
     }
 
-    Item {
+    ThemedTooltip {
+        visible: hover.hovered && (title.truncated || detail.truncated || !root.available)
+        text: root.subtitle ? root.label + " · " + root.subtitle : root.label
+    }
+
+    Rectangle {
         id: iconArea
 
-        anchors.left: root.hasMenu ? parent.left : undefined
+        anchors.left: parent.left
         anchors.leftMargin: Constants.sizeXs
-        anchors.horizontalCenter: root.hasMenu ? undefined : parent.horizontalCenter
-        anchors.verticalCenter: root.hasMenu ? parent.verticalCenter : undefined
-        anchors.top: root.hasMenu ? undefined : parent.top
-        anchors.topMargin: Constants.size2Xs
-        width: root.hasMenu ? 36 : Constants.size3Xl
+        anchors.verticalCenter: parent.verticalCenter
+        width: Constants.size4Xl
         height: width
+        radius: width / 2
+        color: root.isActive && root.available ? Theme.accent : Theme.bgSecondary
+        scale: !root.available ? 1 : body.pressed || toggle.pressed ? Constants.controlPressedScale : hover.hovered ? Constants.controlHoverScale : 1
+
         SvgIcon {
             anchors.centerIn: parent
             flat: true
             icon: root.icon
             iconSize: Constants.sizeXl
-            iconColor: root.isActive ? Theme.accent : Theme.muted
+            iconColor: {
+                if (!root.available)
+                    return Theme.muted;
+
+                if (root.isActive)
+                    return ColorUtils.isDark(Theme.accent) ? Theme.white : Theme.black;
+
+                return root.highlighted ? Theme.fg : Qt.alpha(Theme.fg, Constants.secondaryIconOpacity);
+            }
 
             Behavior on iconColor {
-                ColorAnimation { duration: Constants.animFast }
+                ColorAnimation {
+                    duration: Constants.animFast
+                }
+
             }
+
         }
+
+        Behavior on color {
+            ColorAnimation {
+                duration: Constants.animFast
+            }
+
+        }
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: Constants.animFast
+                easing.type: Easing.OutCubic
+            }
+
+        }
+
     }
 
     ColumnLayout {
+        id: labels
+
         anchors.left: parent.left
-        anchors.leftMargin: root.hasMenu ? iconArea.x + iconArea.width + Constants.sizeXs : Constants.size2Xs
+        anchors.leftMargin: iconArea.x + iconArea.width + Constants.sizeSm
         anchors.right: parent.right
-        anchors.rightMargin: root.hasMenu ? Constants.size3Xl : Constants.size2Xs
+        anchors.rightMargin: root.showArrow ? Constants.size3Xl : Constants.sizeLg
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: root.hasMenu ? 0 : Constants.sizeSm
-        spacing: Constants.size3Xs
+        spacing: Constants.size2Xs
 
         ThemedText {
+            id: title
+
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             text: root.label
-            font.bold: root.hasMenu
-            color: root.hasMenu || root.isActive || hover.hovered ? Theme.fg : Theme.muted
+            font.bold: true
+            color: root.available ? Theme.fg : Theme.muted
             customSize: Constants.sizeSm
-            horizontalAlignment: root.hasMenu ? Text.AlignLeft : Text.AlignHCenter
             elide: Text.ElideRight
         }
 
@@ -78,29 +118,31 @@ Rectangle {
 
             Layout.fillWidth: true
             Layout.minimumWidth: 0
-            visible: root.hasMenu && text !== ""
+            visible: text !== ""
             text: root.subtitle
-            color: Theme.muted
-            customSize: Constants.sizeSm
+            color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
+            customSize: Constants.captionSize
             elide: Text.ElideRight
         }
+
     }
 
     SvgIcon {
         anchors.right: parent.right
         anchors.rightMargin: Constants.sizeSm
         anchors.verticalCenter: parent.verticalCenter
-        visible: root.hasMenu && root.isActive
+        visible: root.showArrow
         flat: true
         icon: "chevron-right"
         iconSize: Constants.sizeLg
-        iconColor: hover.hovered ? Theme.fg : Theme.muted
+        iconColor: root.highlighted ? Theme.fg : Theme.muted
     }
 
     MouseArea {
         id: body
 
         anchors.fill: parent
+        enabled: root.available
         cursorShape: Qt.PointingHandCursor
         onClicked: root.hasMenu && root.isActive ? root.menuClicked() : root.clicked()
     }
@@ -110,11 +152,16 @@ Rectangle {
 
         anchors.fill: iconArea
         visible: root.hasMenu
+        enabled: root.available
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }
 
     Behavior on color {
-        ColorAnimation { duration: Constants.animFast }
+        ColorAnimation {
+            duration: Constants.animFast
+        }
+
     }
+
 }

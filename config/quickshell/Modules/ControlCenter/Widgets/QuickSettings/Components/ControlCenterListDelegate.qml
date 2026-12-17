@@ -35,7 +35,7 @@ ColumnLayout {
         implicitHeight: content.implicitHeight
         radius: Constants.sizeMd
         color: rowHover.hovered ? Theme.bgSecondary : Theme.bgTertiary
-        border.width: 1
+        border.width: Constants.hairline
         border.color: Theme.border
         clip: true
 
@@ -49,7 +49,7 @@ ColumnLayout {
 
             Item {
                 Layout.fillWidth: true
-                implicitHeight: 60
+                implicitHeight: Constants.deviceRowHeight
 
                 MouseArea {
                     anchors.fill: parent
@@ -69,8 +69,8 @@ ColumnLayout {
 
                     Rectangle {
                         Layout.alignment: Qt.AlignVCenter
-                        implicitWidth: 32
-                        implicitHeight: 32
+                        implicitWidth: Constants.size3Xl
+                        implicitHeight: Constants.size3Xl
                         radius: Constants.sizeSm
                         color: Theme.bgSecondary
 
@@ -86,7 +86,7 @@ ColumnLayout {
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 1
+                        spacing: Constants.hairline
 
                         ThemedText {
                             text: root.titleText
@@ -102,7 +102,7 @@ ColumnLayout {
                                 return s !== "";
                             }).join(" · ")
                             color: Theme.muted
-                            customSize: 11
+                            customSize: Constants.captionSize
                             textFormat: Text.PlainText
                             Layout.fillWidth: true
                             elide: Text.ElideRight
@@ -113,8 +113,8 @@ ColumnLayout {
 
                     Rectangle {
                         Layout.alignment: Qt.AlignVCenter
-                        implicitWidth: 6
-                        implicitHeight: 6
+                        implicitWidth: Constants.size2Xs + Constants.size3Xs
+                        implicitHeight: Constants.size2Xs + Constants.size3Xs
                         radius: implicitWidth / 2
                         color: Theme.accent
                         visible: root.isActive
@@ -125,7 +125,7 @@ ColumnLayout {
                         icon: "chevron-down"
                         rotation: root.menuExpanded ? 180 : 0
                         iconColor: Theme.muted
-                        iconSize: Constants.sizeSm + 2
+                        iconSize: Constants.sizeMd
                         flat: true
 
                         Behavior on rotation {
@@ -155,7 +155,7 @@ ColumnLayout {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: 1
+                    implicitHeight: Constants.hairline
                     color: Theme.border
                 }
 
@@ -175,7 +175,7 @@ ColumnLayout {
                             ThemedText {
                                 text: modelData.label
                                 color: Theme.muted
-                                customSize: 11
+                                customSize: Constants.captionSize
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                             }
@@ -194,7 +194,7 @@ ColumnLayout {
                                     ThemedText {
                                         text: modelData.copyable && root.copiedValue === String(modelData.value) ? "Copied" : String(modelData.value)
                                         color: Theme.fg
-                                        customSize: 11
+                                        customSize: Constants.captionSize
                                         textFormat: Text.PlainText
                                         elide: Text.ElideRight
                                         horizontalAlignment: Text.AlignRight
@@ -231,8 +231,8 @@ ColumnLayout {
 
                         Rectangle {
                             Layout.fillWidth: true
-                            implicitHeight: 3
-                            radius: 2
+                            implicitHeight: Constants.deviceProgressHeight
+                            radius: Constants.size3Xs
                             color: Theme.bgSecondary
                             visible: modelData.progress !== undefined
 
@@ -269,10 +269,10 @@ ColumnLayout {
 
                         Rectangle {
                             implicitWidth: actionText.implicitWidth + Constants.sizeSm
-                            implicitHeight: 30
-                            radius: 8
+                            implicitHeight: Constants.deviceActionHeight
+                            radius: Constants.sizeXs
                             color: actionHover.hovered ? Theme.bgSecondary : Theme.bgTertiary
-                            border.width: 1
+                            border.width: Constants.hairline
                             border.color: Theme.border
 
                             ThemedText {
@@ -281,7 +281,7 @@ ColumnLayout {
                                 anchors.centerIn: parent
                                 text: modelData
                                 color: modelData === "Forget" ? Theme.accentComplementary : Theme.fg
-                                customSize: 11
+                                customSize: Constants.captionSize
                             }
 
                             TapHandler {
@@ -321,10 +321,10 @@ ColumnLayout {
 
                 Rectangle {
                     implicitWidth: primaryLabel.implicitWidth + Constants.sizeLg
-                    implicitHeight: 30
+                    implicitHeight: Constants.deviceActionHeight
                     radius: Constants.sizeXs
                     color: primaryHover.hovered ? Theme.bgSecondary : Theme.bgTertiary
-                    border.width: 1
+                    border.width: Constants.hairline
                     border.color: Theme.border
 
                     ThemedText {
@@ -334,7 +334,7 @@ ColumnLayout {
                         text: root.isActive ? "Disconnect" : "Connect"
                         color: root.isActive ? Theme.fg : Theme.accent
                         font.bold: true
-                        customSize: 11
+                        customSize: Constants.captionSize
                     }
 
                     TapHandler {

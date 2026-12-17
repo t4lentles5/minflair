@@ -10,6 +10,7 @@ Item {
 
     property string label: ""
     property string icon: ""
+    property string iconTooltip: ""
     property string suffix: "%"
     property int decimals: 0
     property color accentColor: Theme.accent
@@ -20,15 +21,29 @@ Item {
     property bool enabled: true
     property bool isMuted: false
     property bool showValue: true
-    property bool compact: false
-    property bool thickTrack: false
+    enum Variant {
+        Default,
+        Circular,
+        Compact
+    }
+
+    property int variant: ThemedSlider.Default
+    property bool interactive: true
+    property bool acceptWheel: true
+    property int motionDuration: Constants.animFast
+    property int motionEasing: Easing.OutCubic
+    readonly property bool circular: variant === ThemedSlider.Circular
+    readonly property int rowHeight: circular ? Constants.size3Xl : variant === ThemedSlider.Compact ? Constants.sizeLg : Constants.size2Xl + Constants.size3Xs
     readonly property bool pressed: internalSlider.pressed
+    readonly property real liveValue: internalSlider.value
+    readonly property bool showHeaderValue: label !== "" && icon === ""
+    readonly property string valueText: (decimals > 0 ? value.toFixed(decimals) : Math.round(value)) + suffix
 
     signal moved(real val)
     signal iconClicked()
 
     Layout.fillWidth: true
-    implicitHeight: root.label !== "" ? (labelRow.implicitHeight + mainRow.implicitHeight + 4) : Constants.size2Xl + 2
+    implicitHeight: root.label !== "" ? (labelRow.implicitHeight + mainRow.implicitHeight + Constants.size2Xs) : root.rowHeight
 
     ColumnLayout {
         anchors.fill: parent
@@ -48,13 +63,10 @@ Item {
             }
 
             ThemedText {
-                text: {
-                    let v = root.decimals > 0 ? root.value.toFixed(root.decimals) : Math.round(root.value);
-                    return v + (root.suffix !== "" ? root.suffix : "");
-                }
+                text: root.valueText
                 font.bold: true
                 color: Theme.muted
-                visible: root.showValue && root.icon === ""
+                visible: root.showValue && root.showHeaderValue
             }
 
         }
@@ -63,7 +75,7 @@ Item {
             id: mainRow
 
             Layout.fillWidth: true
-            Layout.preferredHeight: Constants.size2Xl + 2
+            Layout.preferredHeight: root.rowHeight
             spacing: Constants.sizeSm
 
             // Left Icon
@@ -71,15 +83,26 @@ Item {
                 id: sliderIcon
 
                 icon: root.icon
-                iconSize: 18
-                flat: true
+                iconSize: root.circular ? Constants.sizeLg : Constants.sizeLg + Constants.size3Xs
+                flat: !root.circular
+                isCircle: root.circular
+                Layout.preferredWidth: root.circular ? root.rowHeight : implicitWidth
+                Layout.preferredHeight: root.circular ? root.rowHeight : implicitHeight
                 iconColor: (root.enabled && !root.isMuted) ? Theme.fg : Theme.muted
-                bgColor: "transparent"
+                bgColor: !root.circular ? Qt.alpha(Theme.bg, 0) : root.enabled && !root.isMuted ? Theme.bgAccent : Theme.bgSecondary
                 visible: root.icon !== ""
                 Layout.alignment: Qt.AlignVCenter
 
+                ThemedTooltip {
+                    text: root.iconTooltip
+                    visible: text !== "" && iconMouse.containsMouse
+                }
+
                 MouseArea {
+                    id: iconMouse
+
                     anchors.fill: parent
+                    hoverEnabled: root.iconTooltip !== ""
                     cursorShape: parent.visible ? Qt.PointingHandCursor : Qt.ArrowCursor
                     onClicked: root.iconClicked()
                 }
@@ -99,12 +122,12 @@ Item {
 
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
-                implicitHeight: Constants.size2Xl + 2
+                implicitHeight: root.rowHeight
                 from: root.from
                 to: root.to
                 stepSize: root.stepSize
                 value: root.value
-                enabled: root.enabled && !root.isMuted
+                enabled: root.interactive && root.enabled && !root.isMuted
                 leftPadding: 0
                 rightPadding: 0
                 topPadding: 0
@@ -116,13 +139,14 @@ Item {
                 HoverHandler {
                     id: sliderHover
 
-                    cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    cursorShape: internalSlider.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                 }
 
                 WheelHandler {
+                    enabled: root.acceptWheel && internalSlider.enabled
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                     onWheel: (event) => {
-                        let step = (root.to - root.from) / 20;
+                        let step = (root.to - root.from) / Constants.sliderWheelSteps;
                         if (root.stepSize > 0 && root.stepSize > step)
                             step = root.stepSize;
 
@@ -134,68 +158,34 @@ Item {
                     }
                 }
 
-                background: Rectangle {
-                    id: trackRect
+                background: SliderTrack {
+                    id: track
 
                     x: internalSlider.leftPadding
                     y: Math.round(internalSlider.topPadding + (internalSlider.availableHeight - height) / 2)
                     width: internalSlider.availableWidth
-                    height: root.thickTrack ? Constants.sizeSm : (root.compact ? Constants.size2Xs : Constants.size2Xs + 2)
-                    radius: height / 2
-                    color: Theme.bgSecondary
-
-                    Rectangle {
-                        id: progressRect
-
-                        width: {
-                            if (internalSlider.value <= internalSlider.from)
-                                return 0;
-
-                            if (internalSlider.value >= internalSlider.to)
-                                return parent.width;
-
-                            return Math.max(0, Math.min(parent.width, sliderHandle.x + sliderHandle.width / 2));
-                        }
-                        height: parent.height
-                        radius: height / 2
-                        color: (root.enabled && !root.isMuted) ? root.accentColor : Theme.muted
-
-                        Behavior on color {
-                            ColorAnimation {
-                                duration: Constants.animFast
-                            }
-
-                        }
-
-                        Behavior on width {
-                            enabled: CompositorService.shellAnimationsEnabled && !internalSlider.pressed && !sliderHover.hovered
-
-                            NumberAnimation {
-                                duration: Constants.animFast
-                                easing.type: Easing.OutQuad
-                            }
-
-                        }
-
+                    height: root.variant === ThemedSlider.Compact ? Constants.size2Xs : Constants.sizeXs
+                    position: internalSlider.position
+                    transform: Scale {
+                        origin.x: track.width / 2
+                        xScale: internalSlider.mirrored ? -1 : 1
                     }
-
+                    fillColor: root.enabled && !root.isMuted ? root.accentColor : Theme.muted
+                    motionDuration: internalSlider.pressed ? 0 : root.motionDuration
+                    motionEasing: root.motionEasing
                 }
 
                 handle: Rectangle {
-                    id: sliderHandle
+                    readonly property real fraction: internalSlider.mirrored ? 1 - track.displayPosition : track.displayPosition
 
-                    readonly property real trackWidth: internalSlider.availableWidth - width
-
-                    x: Math.round(internalSlider.leftPadding + internalSlider.visualPosition * trackWidth)
+                    x: internalSlider.leftPadding + fraction * (internalSlider.availableWidth - width)
                     y: Math.round(internalSlider.topPadding + (internalSlider.availableHeight - height) / 2)
-                    width: root.thickTrack ? Constants.sizeSm : (root.compact ? 4 : 5)
-                    height: root.thickTrack ? width : (root.compact ? Constants.sizeLg : Constants.size2Xl)
-                    opacity: !root.thickTrack || internalSlider.pressed || sliderHover.hovered ? 1 : 0
-                    border.width: root.thickTrack ? 2 : 0
-                    border.color: Theme.border
+                    width: root.variant === ThemedSlider.Compact ? Constants.sizeSm : Constants.sizeMd
+                    height: width
+                    opacity: internalSlider.enabled && (internalSlider.pressed || sliderHover.hovered) ? 1 : 0
                     radius: height / 2
                     color: (root.enabled && !root.isMuted) ? root.accentColor : Theme.muted
-                    scale: internalSlider.pressed ? 1.15 : (sliderHover.hovered ? 1.08 : 1)
+                    scale: internalSlider.pressed ? Constants.sliderHandlePressedScale : (sliderHover.hovered ? Constants.sliderHandleHoverScale : 1)
                     transformOrigin: Item.Center
 
                     Behavior on opacity {
@@ -220,33 +210,19 @@ Item {
 
                     }
 
-                    Behavior on x {
-                        enabled: CompositorService.shellAnimationsEnabled && !internalSlider.pressed && !sliderHover.hovered
-
-                        NumberAnimation {
-                            duration: Constants.animFast
-                            easing.type: Easing.OutQuad
-                        }
-
-                    }
-
                 }
-
             }
 
             // Right Value
             ThemedText {
                 id: valueLabel
 
-                text: {
-                    let v = root.decimals > 0 ? root.value.toFixed(root.decimals) : Math.round(root.value);
-                    return v + (root.suffix !== "" ? root.suffix : "");
-                }
+                text: root.valueText
                 font.bold: true
                 color: (root.enabled && !root.isMuted) ? Theme.fg : Theme.muted
-                visible: root.showValue
+                visible: root.showValue && !root.showHeaderValue
                 Layout.alignment: Qt.AlignVCenter
-                Layout.preferredWidth: 38
+                Layout.preferredWidth: Constants.sliderValueWidth
                 horizontalAlignment: Text.AlignRight
             }
 

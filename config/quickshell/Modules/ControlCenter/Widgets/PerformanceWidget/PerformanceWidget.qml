@@ -1,11 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Io
 import qs.Core
 import qs.Core.Components
 import qs.Core.Services
-import qs.Core.Windows
 
 Card {
     id: root
@@ -22,18 +19,42 @@ Card {
     useBorder: true
     backgroundColor: Theme.bgTertiary
     contentPadding: Constants.sizeSm
+    implicitHeight: profileSelect.implicitHeight + 2 * contentPadding
 
-    ColumnLayout {
+    ThemedSelect {
+        id: profileSelect
+
         anchors.fill: parent
-        spacing: Constants.sizeLg
+        label: "Power Profile"
+        description: {
+            switch (SystemInfoService.powerProfile) {
+            case "power-saver":
+                return "Reduces power usage";
+            case "balanced":
+                return "Balances speed and efficiency";
+            case "performance":
+                return "Prioritizes speed";
+            default:
+                return "";
+            }
+        }
+        comboWidth: Constants.powerProfileWidth
+        model: root.profilesList
+        Component.onCompleted: {
+            for (let i = 0; i < root.profilesList.length; i++) {
+                if (root.profilesList[i] === SystemInfoService.powerProfile) {
+                    profileSelect.currentIndex = i;
+                    return ;
+                }
+            }
+            profileSelect.currentIndex = 0;
+        }
+        onActivated: (index) => {
+            SystemInfoService.applyProfile(root.profilesList[index]);
+        }
 
-        ThemedSelect {
-            id: profileSelect
-
-            label: "Performance"
-            comboWidth: 140
-            model: root.profilesList
-            Component.onCompleted: {
+        Connections {
+            function onPowerProfileChanged() {
                 for (let i = 0; i < root.profilesList.length; i++) {
                     if (root.profilesList[i] === SystemInfoService.powerProfile) {
                         profileSelect.currentIndex = i;
@@ -42,24 +63,8 @@ Card {
                 }
                 profileSelect.currentIndex = 0;
             }
-            onActivated: (index) => {
-                SystemInfoService.applyProfile(root.profilesList[index]);
-            }
 
-            Connections {
-                function onPowerProfileChanged() {
-                    for (let i = 0; i < root.profilesList.length; i++) {
-                        if (root.profilesList[i] === SystemInfoService.powerProfile) {
-                            profileSelect.currentIndex = i;
-                            return ;
-                        }
-                    }
-                    profileSelect.currentIndex = 0;
-                }
-
-                target: SystemInfoService
-            }
-
+            target: SystemInfoService
         }
 
     }

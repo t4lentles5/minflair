@@ -26,7 +26,7 @@ Rectangle {
 
     implicitHeight: row.implicitHeight + Constants.sizeLg
     radius: Constants.sizeSm
-    color: hover.hovered ? Theme.bgSecondary : "transparent"
+    color: hover.hovered ? Theme.bgSecondary : Qt.alpha(Theme.bg, 0)
 
     HoverHandler {
         id: hover
@@ -95,7 +95,14 @@ Rectangle {
 
             ThemedSlider {
                 Layout.fillWidth: true
-                compact: true
+                variant: ThemedSlider.Circular
+                icon: root.muted ? "volume-off" : "volume"
+                iconTooltip: root.muted ? "Unmute" : "Mute"
+                onIconClicked: {
+                    if (root.audio)
+                        root.audio.muted = !root.muted;
+
+                }
                 value: root.volume
                 isMuted: root.muted
                 onMoved: (val) => {
@@ -103,25 +110,6 @@ Rectangle {
                         root.audio.volume = val / 100;
 
                 }
-            }
-
-        }
-
-        SvgIconButton {
-            id: muteButton
-
-            flat: true
-            icon: root.muted ? "volume-off" : "volume"
-            iconColor: root.muted ? Theme.muted : Theme.fg
-            onClicked: {
-                if (root.audio)
-                    root.audio.muted = !root.muted;
-
-            }
-
-            ThemedTooltip {
-                visible: muteButton.hovered
-                text: root.muted ? "Unmute" : "Mute"
             }
 
         }

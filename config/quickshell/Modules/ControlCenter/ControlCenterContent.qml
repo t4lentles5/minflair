@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import qs.Core
 import qs.Core.Components
@@ -20,8 +19,14 @@ ColumnLayout {
 
     }
 
-    spacing: Constants.sizeSm
-    implicitWidth: Math.max(500, quickSettings.implicitWidth)
+    function openSettings(tab) {
+        AppState.pendingSettingsTab = tab;
+        AppState.closeWidget("controlCenter");
+        AppState.openWidget("minflair_settings");
+    }
+
+    spacing: Constants.sizeLg
+    implicitWidth: Math.max(Constants.controlCenterWidth, quickSettings.implicitWidth)
     Layout.fillWidth: true
     Layout.fillHeight: true
 
@@ -34,6 +39,70 @@ ColumnLayout {
         ignoreUnknownSignals: true
     }
 
+    RowLayout {
+        Layout.fillWidth: true
+        visible: quickSettings.activePageIndex === 0
+        spacing: Constants.sizeXs
+
+        ThemedText {
+            Layout.fillWidth: true
+            text: "Control Center"
+            customSize: Constants.sizeLg
+            font.bold: true
+            elide: Text.ElideRight
+        }
+
+        RowLayout {
+            visible: SystemInfoService.hasBattery
+            spacing: Constants.size2Xs
+
+            SvgIcon {
+                flat: true
+                icon: SystemInfoService.batteryStatus === "Charging" ? "charger-filled" : "charger"
+                iconColor: Theme.accent
+            }
+
+            ThemedText {
+                text: SystemInfoService.batteryPercentage
+                color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
+            }
+
+        }
+
+        SvgIconButton {
+            id: audioSettings
+
+            flat: true
+            icon: "volume"
+            iconSize: Constants.sizeXl
+            padding: Constants.sizeXs
+            onClicked: root.openSettings(9)
+
+            ThemedTooltip {
+                visible: audioSettings.hovered
+                text: "Audio settings"
+            }
+
+        }
+
+        SvgIconButton {
+            id: generalSettings
+
+            flat: true
+            icon: "tune"
+            iconSize: Constants.sizeXl
+            padding: Constants.sizeXs
+            onClicked: root.openSettings(0)
+
+            ThemedTooltip {
+                visible: generalSettings.hovered
+                text: "Settings"
+            }
+
+        }
+
+    }
+
     QuickSettings {
         id: quickSettings
 
@@ -43,41 +112,9 @@ ColumnLayout {
         notificationService: root.notificationService
     }
 
-    RowLayout {
+    PerformanceWidget {
         Layout.fillWidth: true
         visible: quickSettings.activePageIndex === 0
-        spacing: Constants.sizeSm
-
-        PerformanceWidget {
-            id: performanceWidget
-
-            Layout.fillWidth: true
-        }
-
-        SvgIconButton {
-            id: audioSettings
-
-            Layout.preferredWidth: performanceWidget.implicitHeight
-            Layout.preferredHeight: performanceWidget.implicitHeight
-            icon: "tune"
-            iconSize: Constants.sizeXl
-            radius: Constants.sizeSm
-            bgColor: Theme.bgTertiary
-            border.color: Theme.border
-            border.width: 1
-            onClicked: {
-                AppState.pendingSettingsTab = 9;
-                AppState.closeWidget("controlCenter");
-                AppState.openWidget("minflair_settings");
-            }
-
-            ThemedTooltip {
-                visible: audioSettings.hovered
-                text: "Audio settings"
-            }
-
-        }
-
     }
 
 }

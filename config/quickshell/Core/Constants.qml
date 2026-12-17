@@ -18,6 +18,26 @@ QtObject {
     property int size3Xl: 32
     property int size4Xl: 40
     property int size5Xl: 48
+    // Shared control geometry and interaction states.
+    readonly property int hairline: 1
+    readonly property int captionSize: 11
+    readonly property real sectionLetterSpacing: 0.8
+    readonly property real secondaryTextOpacity: 0.68
+    readonly property real secondaryIconOpacity: 0.78
+    readonly property real controlPressedScale: 0.95
+    readonly property real controlHoverScale: 1.05
+    readonly property int sliderValueWidth: 38
+    readonly property real sliderHandleHoverScale: 1.08
+    readonly property real sliderHandlePressedScale: 1.15
+    readonly property int sliderWheelSteps: 20
+    // Control Center
+    readonly property int controlCenterWidth: 500
+    readonly property int quickTileWidth: 200
+    readonly property int powerProfileWidth: 140
+    readonly property int deviceRowHeight: size5Xl + sizeSm
+    readonly property int deviceActionHeight: size3Xl - size3Xs
+    readonly property int deviceProgressHeight: 3
+    readonly property int controlCenterResetDelay: Math.round(300 * durationFactor)
     // Gaming bar surface height. The surface, its exclusive zone and the overlay
     // must always use the same value, so it lives here as a single source of truth.
     property int gamingBarHeight: size3Xl + 2

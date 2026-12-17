@@ -232,29 +232,11 @@ Item {
                 iconSize: Constants.sizeMd
             }
 
-            Rectangle {
+            SliderTrack {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
-                height: Constants.size2Xs + 2
-                radius: height / 2
-                color: Theme.bgSecondary
-
-                Rectangle {
-                    height: parent.height
-                    radius: parent.radius
-                    color: OsdService.isMuted ? Theme.muted : Theme.accent
-                    width: Math.max(0, Math.min(1, OsdService.level)) * parent.width
-
-                    Behavior on width {
-                        NumberAnimation {
-                            duration: Constants.animFast
-                            easing.type: Easing.OutQuad
-                        }
-
-                    }
-
-                }
-
+                position: OsdService.level
+                fillColor: OsdService.isMuted ? Theme.muted : Theme.accent
             }
 
             ThemedText {

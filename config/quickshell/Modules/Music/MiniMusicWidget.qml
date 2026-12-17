@@ -164,6 +164,7 @@ Item {
                 }
 
                 MusicProgressBar {
+                    isVisibleOnScreen: root.isVisibleOnScreen
                 }
 
                 // CONTROLS
