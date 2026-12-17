@@ -3,8 +3,10 @@ import sys
 
 sys.dont_write_bytecode = True
 
+import hashlib
 import json
 import os
+from contextlib import redirect_stdout
 
 from theme_extractors.image_utils import prepare_image
 from theme_extractors.magick_utils import extract_histogram_colors, get_brightness
@@ -70,7 +72,57 @@ def select_variant(directory, index):
     return selected
 
 
+def extract_variants(magick_path):
+    histogram = extract_histogram_colors(magick_path)
+    if not histogram:
+        raise ValueError("ImageMagick returned no colors.")
+    variants = generate_palettes(histogram)
+    if not variants:
+        raise ValueError("Error processing colors.")
+    return variants
+
+
+def preview_variants(image_path):
+    """Cache both modes without selecting a variant or touching the active theme."""
+    stat = os.stat(image_path)
+    fingerprint = [stat.st_mtime_ns, stat.st_size, 1]
+    key = hashlib.sha256(os.fsencode(os.path.abspath(image_path))).hexdigest()
+    path = os.path.join(cache_dir(), "palette-previews", key + ".json")
+    try:
+        with open(path) as f:
+            cached = json.load(f)
+        if (
+            isinstance(cached, dict)
+            and cached.get("fingerprint") == fingerprint
+            and cached.get("variants")
+        ):
+            return cached["variants"]
+    except (OSError, ValueError):
+        pass
+
+    _, magick_path = prepare_image(image_path)
+    variants = extract_variants(magick_path)
+    try:
+        write_json(path, {"fingerprint": fingerprint, "variants": variants})
+    except OSError as error:
+        print(f"Unable to cache palette preview: {error}", file=sys.stderr)
+    return variants
+
+
 def main():
+    if len(sys.argv) >= 2 and sys.argv[1] == "--preview":
+        if len(sys.argv) != 3:
+            sys.exit("Usage: generate_theme.py --preview <image_path>")
+        try:
+            # Extractors may print diagnostics. Keep stdout exclusively JSON.
+            with redirect_stdout(sys.stderr):
+                variants = preview_variants(sys.argv[2])
+            print(json.dumps(variants))
+        except (OSError, ValueError) as error:
+            print("[]")
+            sys.exit(f"Error previewing wallpaper: {error}")
+        return
+
     if len(sys.argv) >= 2 and sys.argv[1] == "--select":
         if len(sys.argv) < 3:
             print("Usage: generate_theme.py --select <index>", file=sys.stderr)
@@ -95,14 +147,10 @@ def main():
     brightness = get_brightness(magick_path)
     is_dark = brightness <= 0.4
 
-    histogram_colors = extract_histogram_colors(magick_path)
-    if not histogram_colors:
-        print("Error: ImageMagick returned no colors.")
-        sys.exit(1)
-
-    variants = generate_palettes(histogram_colors)
-    if not variants:
-        print("Error processing colors.")
+    try:
+        variants = extract_variants(magick_path)
+    except ValueError as error:
+        print(f"Error: {error}")
         sys.exit(1)
 
     directory = cache_dir()

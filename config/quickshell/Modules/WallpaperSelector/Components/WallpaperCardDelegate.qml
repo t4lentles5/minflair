@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import qs.Core
+import qs.Core.Components
 
 Item {
     id: delegateRoot
@@ -26,12 +27,39 @@ Item {
         radius: Constants.sizeLg
         color: Theme.bgSecondary
 
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            opacity: delegateRoot.emphasis
+
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+
+                GradientStop {
+                    position: 0
+                    color: Theme.accent
+                }
+
+                GradientStop {
+                    position: 1
+                    color: Theme.accentComplementary
+                }
+
+            }
+
+        }
+
         Item {
             id: imageMaskContainer
 
             anchors.fill: parent
-            anchors.margins: cardBorder.border.width
+            anchors.margins: Constants.hairline * (1 + delegateRoot.emphasis)
             layer.enabled: true
+
+            Rectangle {
+                anchors.fill: parent
+                color: Theme.opaqueBg
+            }
 
             Image {
                 id: thumbImg
@@ -60,7 +88,7 @@ Item {
                     sourceItem: Rectangle {
                         width: imageMaskContainer.width
                         height: imageMaskContainer.height
-                        radius: Math.max(0, Constants.sizeLg - cardBorder.border.width)
+                        radius: Math.max(0, Constants.sizeLg - imageMaskContainer.anchors.margins)
                         antialiasing: true
                         color: Theme.white
                     }
@@ -71,13 +99,26 @@ Item {
 
         }
 
+        SvgIcon {
+            visible: thumbImg.frameCount > 1
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: Constants.sizeXs
+            icon: "movie"
+            iconSize: Constants.sizeMd
+            bgColor: Qt.alpha(Theme.opaqueBg, Constants.secondaryIconOpacity)
+            iconColor: Theme.fg
+            isCircle: true
+        }
+
         Rectangle {
             id: cardBorder
 
             anchors.fill: parent
             radius: Constants.sizeLg
             color: Qt.alpha(Theme.bg, 0)
-            border.width: 1
+            opacity: 1 - delegateRoot.emphasis
+            border.width: Constants.hairline
             border.color: hoverHandler.hovered ? Theme.fg : Theme.border
         }
 

@@ -27,6 +27,71 @@ Item {
     property bool positioning: false
     // Interpolate one index so scrolling and card geometry stay in sync.
     property real visualIndex: 0
+    readonly property string previewSource: wallView.currentItem?.rawPath ?? ""
+
+    ListModel { id: swatches }
+
+    function updateSwatches(variants) {
+        // Keep existing delegates alive so shared positions animate between palettes.
+        const accents = variants.map(variant => variant.accent).filter(Boolean);
+        for (let i = 0; i < accents.length; ++i) {
+            if (i < swatches.count)
+                swatches.setProperty(i, "accent", accents[i]);
+            else
+                swatches.append({accent: accents[i]});
+        }
+        if (swatches.count > accents.length)
+            swatches.remove(accents.length, swatches.count - accents.length);
+    }
+
+    onPreviewSourceChanged: {
+        paletteDelay.stop();
+        if (previewSource)
+            paletteDelay.restart();
+    }
+
+    function requestPreview() {
+        if (!previewSource || previewWorker.running)
+            return;
+
+        previewWorker.sourcePath = previewSource;
+        previewWorker.command = ["python3", Quickshell.shellDir + "/Scripts/theme/generate_theme.py", "--preview", previewSource];
+        previewWorker.running = true;
+    }
+
+    Timer {
+        id: paletteDelay
+
+        interval: Constants.animUltraFast
+        onTriggered: root.requestPreview()
+    }
+
+    Process {
+        id: previewWorker
+
+        property string sourcePath: ""
+
+        stdout: StdioCollector { id: previewOutput }
+        onExited: exitCode => {
+            // While extracting, skip intermediate selections and only process the latest.
+            if (sourcePath !== root.previewSource) {
+                if (!paletteDelay.running)
+                    Qt.callLater(root.requestPreview);
+                return;
+            }
+
+            let variants = [];
+            if (exitCode === 0) {
+                try {
+                    variants = JSON.parse(previewOutput.text);
+                } catch (error) {
+                    console.warn("Invalid wallpaper preview:", error);
+                }
+            }
+            root.updateSwatches(variants);
+        }
+    }
+
     readonly property int middleSlot: Math.floor(visibleCards / 2)
 
     function firstSlot(selected) {
@@ -301,8 +366,8 @@ Item {
 
                     target: root
                     property: "visualIndex"
-                    duration: Math.round(180 * Constants.durationFactor)
-                    easing.type: Easing.OutCubic
+                    duration: Constants.animNormal
+                    easing.type: Easing.InOutSine
                 }
 
                 WheelHandler {
@@ -341,18 +406,57 @@ Item {
         anchors.fill: parent
         visible: wallView.currentIndex >= 0 && filteredModel.count > 0
 
+        spacing: Constants.sizeXs
+
         ThemedText {
-            Layout.fillWidth: true
-            text: wallView.currentItem ? wallView.currentItem.name : ""
+            Layout.minimumWidth: 0
+            text: (wallView.currentItem?.name ?? "").replace(/\.[^.]+$/, "")
             customSize: Constants.sizeSm
             color: Theme.fg
             elide: Text.ElideRight
         }
 
+        ListView {
+            orientation: ListView.Horizontal
+            interactive: false
+            spacing: Constants.size2Xs
+            implicitHeight: Constants.sizeSm
+            implicitWidth: count * Constants.sizeSm + Math.max(0, count - 1) * spacing
+            model: swatches
+
+            add: Transition {
+                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Constants.animFast }
+            }
+            remove: Transition {
+                NumberAnimation { property: "opacity"; to: 0; duration: Constants.animFast }
+            }
+
+            delegate: Rectangle {
+                required property string accent
+
+                width: Constants.sizeSm
+                height: width
+                radius: width / 2
+                color: accent
+                border.width: Constants.hairline
+                border.color: Theme.border
+
+                Behavior on color {
+                    enabled: root.visible && Constants.durationFactor > 0
+                    ColorAnimation {
+                        duration: Constants.animSlow
+                        easing.type: Easing.InOutSine
+                    }
+                }
+            }
+        }
+
+        Item { Layout.fillWidth: true }
+
         ThemedText {
-            text: (wallView.currentIndex + 1) + "/" + filteredModel.count
-            customSize: Constants.sizeSm
-            color: Theme.fg
+            text: (wallView.currentIndex + 1) + " / " + filteredModel.count
+            customSize: Constants.captionSize
+            color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
         }
 
     }

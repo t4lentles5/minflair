@@ -1,3 +1,4 @@
+import hashlib
 import os
 import subprocess
 
@@ -11,7 +12,8 @@ def prepare_image(image_path):
         home = os.path.expanduser("~")
         frames_dir = os.path.join(home, ".cache", "quickshell", "frames")
         os.makedirs(frames_dir, exist_ok=True)
-        base_name = os.path.basename(image_path)
+        # Wallpapers in different collections can share the same filename.
+        base_name = hashlib.sha256(os.fsencode(os.path.abspath(image_path))).hexdigest()
         cached_frame = os.path.join(frames_dir, base_name + ".jpg")
 
         need_extract = True
