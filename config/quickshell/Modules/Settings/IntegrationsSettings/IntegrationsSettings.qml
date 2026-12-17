@@ -149,6 +149,9 @@ AppContainer {
 
     }
 
+    WeatherSettings {
+    }
+
     AppGroup {
         title: "Quotes"
         icon: "quote"

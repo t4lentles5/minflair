@@ -1,75 +1,55 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.Core
-import qs.Core.Components
 
 GridLayout {
     id: root
 
     property var widget
     property bool isVertical: false
+    readonly property real bodyHeight: isVertical ? header.implicitHeight + github.implicitHeight + updates.implicitHeight + 2 * rowSpacing : Math.max(header.implicitHeight + rowSpacing + updates.implicitHeight, github.implicitHeight)
 
     columns: isVertical ? 1 : 2
-    rows: isVertical ? 2 : 1
-    rowSpacing: isVertical ? Constants.sizeLg : Constants.sizeMd
-    columnSpacing: Constants.sizeMd
-    implicitWidth: isVertical ? 440 : (leftCol.implicitWidth + rightCol.implicitWidth + columnSpacing)
-    implicitHeight: isVertical ? (leftCol.implicitHeight + rightCol.implicitHeight + rowSpacing) : Math.max(leftCol.implicitHeight, rightCol.implicitHeight)
+    rowSpacing: Constants.sizeLg
+    columnSpacing: Constants.sizeLg
+    implicitWidth: isVertical ? 440 : header.implicitWidth + github.implicitWidth + columnSpacing
+    implicitHeight: bodyHeight + quote.implicitHeight + rowSpacing
 
-    ColumnLayout {
-        id: leftCol
+    DashboardHeader {
+        id: header
 
-        spacing: root.isVertical ? Constants.sizeLg : Constants.sizeMd
+        inlineProfile: !root.isVertical
+        Layout.row: 0
+        Layout.column: 0
+        Layout.alignment: Qt.AlignTop
         Layout.fillWidth: true
-        Layout.preferredWidth: root.isVertical ? -1 : githubWidget.implicitWidth
-        Layout.fillHeight: !root.isVertical
-        implicitWidth: githubWidget.implicitWidth
-        implicitHeight: githubWidget.implicitHeight
-
-        GithubWidget {
-            id: githubWidget
-
-            Layout.fillWidth: true
-            Layout.fillHeight: !root.isVertical
-        }
-
     }
 
-    ColumnLayout {
-        id: rightCol
+    GithubWidget {
+        id: github
 
-        readonly property real contentColWidth: Math.max(githubContributionsWidget.implicitWidth, updatesCard.implicitWidth, quoteWidget.implicitWidth)
-
-        Layout.alignment: Qt.AlignTop
-        spacing: root.isVertical ? Constants.sizeLg : Constants.sizeMd
-        Layout.fillWidth: true
-        Layout.preferredWidth: root.isVertical ? -1 : contentColWidth
+        Layout.row: root.isVertical ? 1 : 0
+        Layout.column: root.isVertical ? 0 : 1
+        Layout.rowSpan: root.isVertical ? 1 : 2
         Layout.fillHeight: !root.isVertical
-        implicitWidth: contentColWidth
-        implicitHeight: githubContributionsWidget.implicitHeight + updatesCard.implicitHeight + quoteWidget.implicitHeight + spacing * 2
+        Layout.fillWidth: true
+    }
 
-        GithubContributionsWidget {
-            id: githubContributionsWidget
+    UpdatesCard {
+        id: updates
 
-            Layout.fillWidth: true
-            Layout.fillHeight: false
-        }
+        Layout.row: root.isVertical ? 2 : 1
+        Layout.column: 0
+        Layout.fillWidth: true
+    }
 
-        UpdatesCard {
-            id: updatesCard
+    QuoteWidget {
+        id: quote
 
-            widget: root.widget
-            Layout.fillWidth: true
-            Layout.fillHeight: false
-        }
-
-        QuoteWidget {
-            id: quoteWidget
-
-            Layout.fillWidth: true
-            Layout.fillHeight: !root.isVertical
-        }
-
+        Layout.row: root.isVertical ? 3 : 2
+        Layout.column: 0
+        Layout.columnSpan: root.columns
+        Layout.fillWidth: true
     }
 
 }

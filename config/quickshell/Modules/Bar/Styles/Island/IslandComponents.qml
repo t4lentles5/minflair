@@ -1,5 +1,7 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 import Quickshell
 import qs.Core
 import qs.Core.Services
@@ -102,8 +104,33 @@ Item {
     Component {
         id: dashboardComp
 
-        DashboardModule.DashboardContent {
-            widget: root.islandBar
+        Flickable {
+            id: dashboardView
+
+            readonly property int panelPadding: root.getTargetPadding("dashboard")
+            readonly property int availableHeight: Math.max(0, Math.floor(Screen.height * 0.85) - 2 * panelPadding)
+
+            implicitWidth: dashboard.implicitWidth
+            implicitHeight: Math.min(dashboard.implicitHeight, availableHeight)
+            contentWidth: width
+            contentHeight: dashboard.implicitHeight
+            flickableDirection: Flickable.VerticalFlick
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
+            clip: true
+
+            DashboardModule.DashboardContent {
+                id: dashboard
+
+                width: dashboardView.width
+                widget: root.islandBar
+                isVertical: true
+            }
+
+            ScrollIndicator.vertical: ScrollIndicator {
+                visible: dashboardView.interactive
+            }
+
         }
 
     }

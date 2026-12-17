@@ -1,0 +1,105 @@
+pragma Singleton
+import QtQuick
+import qs.Core.Services
+
+Item {
+    id: root
+
+    readonly property var location: SettingsService.weatherLocation
+    readonly property string city: location?.name || ""
+    readonly property bool configured: city !== "" && Number.isFinite(location.latitude)
+        && Number.isFinite(location.longitude) && Math.abs(location.latitude) <= 90 && Math.abs(location.longitude) <= 180
+    readonly property bool fahrenheit: SettingsService.temperatureUnit === "fahrenheit"
+        || (SettingsService.temperatureUnit === "system" && Qt.locale().measurementSystem === Locale.ImperialUSSystem)
+    property real celsius: NaN
+    readonly property string temperature: {
+        if (!Number.isFinite(celsius))
+            return "";
+
+        return fahrenheit ? Math.round(celsius * 1.8 + 32) + "°F" : Math.round(celsius) + "°C";
+    }
+    property string symbol: ""
+    property double nextRefresh: 0
+    property var request: null
+
+    onLocationChanged: {
+        const pending = request;
+        if (pending) {
+            timeout.stop();
+            request = null;
+            pending.abort();
+        }
+        celsius = NaN;
+        symbol = "";
+        nextRefresh = 0;
+        if (AppState.isWidgetOpen("dashboard"))
+            Qt.callLater(refresh);
+    }
+
+    function refresh() {
+        if (!configured || request || Date.now() < nextRefresh)
+            return;
+
+        const xhr = new XMLHttpRequest();
+        request = xhr;
+        xhr.open("GET", "https://api.open-meteo.com/v1/forecast?latitude=" + location.latitude + "&longitude=" + location.longitude + "&current=temperature_2m,weather_code,is_day&temperature_unit=celsius");
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== XMLHttpRequest.DONE || root.request !== xhr)
+                return;
+
+            let value = null;
+            if (xhr.status === 200) {
+                try {
+                    value = JSON.parse(xhr.responseText).current;
+                } catch (error) {
+                    console.warn("Dashboard weather: invalid response");
+                }
+            }
+            root.finish(value);
+        };
+        timeout.restart();
+        xhr.send();
+    }
+
+    function weatherSymbol(code, daytime) {
+        if (code <= 1)
+            return daytime ? "☀" : "☽";
+        if (code <= 3)
+            return "☁";
+        if (code === 45 || code === 48)
+            return "≋";
+        if (code >= 95)
+            return "⚡";
+        if ((code >= 71 && code <= 77) || code === 85 || code === 86)
+            return "❄";
+        return "☂";
+    }
+
+    function finish(current) {
+        timeout.stop();
+        request = null;
+        const value = current?.temperature_2m;
+        symbol = Number.isFinite(current?.weather_code) ? weatherSymbol(current.weather_code, current.is_day) : "";
+        celsius = Number.isFinite(value) ? value : NaN;
+        nextRefresh = Date.now() + (temperature ? 30 : 5) * 60000;
+    }
+
+    Timer {
+        id: timeout
+
+        interval: 10000
+        onTriggered: {
+            const pending = root.request;
+            root.finish(null);
+            pending.abort();
+        }
+    }
+
+    Timer {
+        running: root.configured && AppState.isWidgetOpen("dashboard")
+        triggeredOnStart: true
+        repeat: true
+        interval: 60000
+        onTriggered: root.refresh()
+    }
+}

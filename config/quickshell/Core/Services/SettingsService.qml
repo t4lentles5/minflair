@@ -12,6 +12,8 @@ Item {
     property string aurHelper: "yay"
     property int clipboardMaxItems: 100
     property var enabledKbLayouts: ["us", "latam"]
+    property var weatherLocation: null
+    property string temperatureUnit: "celsius"
     property string githubUsername: ""
     property string githubToken: ""
     property string musicPlayer: "none"
@@ -109,6 +111,16 @@ Item {
 
     }
     onEnabledKbLayoutsChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onTemperatureUnitChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onWeatherLocationChanged: {
         if (settingsLoaded)
             saveSettings();
 
@@ -241,6 +253,8 @@ Item {
                 "niriShellShadow": niriShellShadow,
                 "niriShellShadowRange": niriShellShadowRange,
                 "niriShellShadowSpread": niriShellShadowSpread,
+                "weatherLocation": settingsService.weatherLocation,
+                "temperatureUnit": settingsService.temperatureUnit,
                 "githubUsername": settingsService.githubUsername,
                 "githubToken": settingsService.githubToken,
                 "musicPlayer": settingsService.musicPlayer,
@@ -338,15 +352,21 @@ fi"];
 
                         if (prefs.animationSpeedFactor !== undefined)
                             HyprlandService.animationSpeedFactor = prefs.animationSpeedFactor;
+
                         if (prefs.niriShellAnimationSpeed !== undefined)
                             settingsService.niriShellAnimationSpeed = prefs.niriShellAnimationSpeed;
+
                         if (prefs.niriShellShadow !== undefined)
                             settingsService.niriShellShadow = prefs.niriShellShadow;
+
                         if (prefs.niriShellShadowRange !== undefined)
                             settingsService.niriShellShadowRange = prefs.niriShellShadowRange;
+
                         if (prefs.niriShellShadowSpread !== undefined)
                             settingsService.niriShellShadowSpread = prefs.niriShellShadowSpread;
 
+                        settingsService.weatherLocation = prefs.weatherLocation ?? null;
+                        settingsService.temperatureUnit = ["system", "fahrenheit"].includes(prefs.temperatureUnit) ? prefs.temperatureUnit : "celsius";
                         if (prefs.githubUsername !== undefined)
                             settingsService.githubUsername = prefs.githubUsername;
 
