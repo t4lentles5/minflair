@@ -20,6 +20,9 @@ Item {
     property string musicPlayerCommand: ""
     property var availableBrowsers: []
     property string launcherBrowser: ""
+    property bool launcherFrequentApps: false
+    property var launcherLaunchCounts: ({
+    })
     property bool isSettingsLoading: settingsLoader.running
     property string quoteCategory: "All"
     property string fontFamily: "Geist"
@@ -100,6 +103,17 @@ Item {
         launcherBrowser = "";
     }
 
+    function recordLauncherApp(desktopId) {
+        if (!launcherFrequentApps || !desktopId || !settingsLoaded)
+            return ;
+
+        const counts = Object.assign({
+        }, launcherLaunchCounts);
+        counts[desktopId] = (counts[desktopId] || 0) + 1;
+        launcherLaunchCounts = counts;
+        saveSettings();
+    }
+
     Component.onCompleted: {
         load();
         browsersProc.running = true;
@@ -144,6 +158,15 @@ Item {
         if (settingsLoaded)
             saveSettings();
 
+    }
+    onLauncherFrequentAppsChanged: {
+        if (settingsLoaded) {
+            if (!launcherFrequentApps)
+                launcherLaunchCounts = {
+            };
+
+            saveSettings();
+        }
     }
     onLauncherBrowserChanged: {
         if (settingsLoaded)
@@ -260,6 +283,8 @@ Item {
                 "musicPlayer": settingsService.musicPlayer,
                 "musicPlayerCommand": settingsService.musicPlayerCommand,
                 "launcherBrowser": settingsService.launcherBrowser,
+                "launcherFrequentApps": settingsService.launcherFrequentApps,
+                "launcherLaunchCounts": settingsService.launcherLaunchCounts,
                 "nightLightActive": DisplayProfileService.nightLightActive,
                 "caffeineActive": DisplayProfileService.caffeineActive,
                 "gameModeActive": DisplayProfileService.gameModeActive,
@@ -379,6 +404,10 @@ fi"];
                         if (prefs.musicPlayerCommand !== undefined)
                             settingsService.musicPlayerCommand = prefs.musicPlayerCommand;
 
+                        settingsService.launcherFrequentApps = prefs.launcherFrequentApps === true;
+                        settingsService.launcherLaunchCounts = settingsService.launcherFrequentApps ? (prefs.launcherLaunchCounts || {
+                        }) : {
+                        };
                         if (prefs.launcherBrowser !== undefined)
                             settingsService.launcherBrowser = prefs.launcherBrowser;
 

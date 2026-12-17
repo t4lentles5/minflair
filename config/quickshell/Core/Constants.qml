@@ -30,6 +30,11 @@ QtObject {
     readonly property real sliderHandleHoverScale: 1.08
     readonly property real sliderHandlePressedScale: 1.15
     readonly property int sliderWheelSteps: 20
+    // Shared panel geometry
+    readonly property int panelCardRadius: sizeLg
+    readonly property int panelCardPadding: sizeSm
+    readonly property int panelCardSpacing: sizeLg
+    readonly property int notificationCenterHeight: 450
     // Control Center
     readonly property int controlCenterWidth: 500
     readonly property int quickTileWidth: 200

@@ -9,6 +9,8 @@ FocusScope {
 
     property int customSize: Constants.sizeSm
     property alias text: searchInput.text
+    property string searchIcon: "search"
+    property string statusText: ""
     property string placeholderText: "Search..."
     property int preferredHeight: Constants.size4Xl
     property bool showClearButton: true
@@ -46,7 +48,7 @@ FocusScope {
         anchors.rightMargin: Constants.sizeLg
 
         SvgIcon {
-            icon: "search"
+            icon: root.searchIcon
             iconColor: Theme.muted
             iconSize: Constants.sizeLg
             flat: true
@@ -66,6 +68,14 @@ FocusScope {
             background: null
             onTextChanged: root.searchRequested(text)
             onAccepted: root.accepted()
+        }
+
+        ThemedText {
+            visible: text !== ""
+            text: root.statusText
+            textFormat: Text.PlainText
+            customSize: Constants.captionSize
+            color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
         }
 
         SvgIconButton {

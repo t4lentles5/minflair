@@ -8,12 +8,20 @@ import qs.Core.Services
 Item {
     id: root
 
+    enum Variant {
+        Default,
+        Circular,
+        Compact
+    }
+
     property string label: ""
     property string icon: ""
     property string iconTooltip: ""
     property string suffix: "%"
     property int decimals: 0
     property color accentColor: Theme.accent
+    property color endColor: accentColor
+    property color iconBackground: enabled && !isMuted ? Theme.bgAccent : Theme.bgSecondary
     property real from: 0
     property real to: 100
     property real stepSize: 1
@@ -21,12 +29,6 @@ Item {
     property bool enabled: true
     property bool isMuted: false
     property bool showValue: true
-    enum Variant {
-        Default,
-        Circular,
-        Compact
-    }
-
     property int variant: ThemedSlider.Default
     property bool interactive: true
     property bool acceptWheel: true
@@ -89,7 +91,7 @@ Item {
                 Layout.preferredWidth: root.circular ? root.rowHeight : implicitWidth
                 Layout.preferredHeight: root.circular ? root.rowHeight : implicitHeight
                 iconColor: (root.enabled && !root.isMuted) ? Theme.fg : Theme.muted
-                bgColor: !root.circular ? Qt.alpha(Theme.bg, 0) : root.enabled && !root.isMuted ? Theme.bgAccent : Theme.bgSecondary
+                bgColor: root.circular ? root.iconBackground : Qt.alpha(Theme.bg, 0)
                 visible: root.icon !== ""
                 Layout.alignment: Qt.AlignVCenter
 
@@ -166,13 +168,16 @@ Item {
                     width: internalSlider.availableWidth
                     height: root.variant === ThemedSlider.Compact ? Constants.size2Xs : Constants.sizeXs
                     position: internalSlider.position
+                    fillColor: root.enabled && !root.isMuted ? root.accentColor : Theme.muted
+                    endColor: root.enabled && !root.isMuted ? root.endColor : Theme.muted
+                    motionDuration: internalSlider.pressed ? 0 : root.motionDuration
+                    motionEasing: root.motionEasing
+
                     transform: Scale {
                         origin.x: track.width / 2
                         xScale: internalSlider.mirrored ? -1 : 1
                     }
-                    fillColor: root.enabled && !root.isMuted ? root.accentColor : Theme.muted
-                    motionDuration: internalSlider.pressed ? 0 : root.motionDuration
-                    motionEasing: root.motionEasing
+
                 }
 
                 handle: Rectangle {
@@ -184,7 +189,7 @@ Item {
                     height: width
                     opacity: internalSlider.enabled && (internalSlider.pressed || sliderHover.hovered) ? 1 : 0
                     radius: height / 2
-                    color: (root.enabled && !root.isMuted) ? root.accentColor : Theme.muted
+                    color: track.endColor
                     scale: internalSlider.pressed ? Constants.sliderHandlePressedScale : (sliderHover.hovered ? Constants.sliderHandleHoverScale : 1)
                     transformOrigin: Item.Center
 
@@ -211,6 +216,7 @@ Item {
                     }
 
                 }
+
             }
 
             // Right Value

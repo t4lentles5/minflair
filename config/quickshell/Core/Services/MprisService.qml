@@ -15,6 +15,15 @@ Item {
     property var availablePlayerIds: []
     property var playerDisplayNames: ({
     })
+    readonly property var playerOptions: {
+        const ids = ["none"];
+        for (const id of availablePlayerIds.concat(SettingsService.musicPlayer)) {
+            if (id && id !== "custom" && !ids.includes(id))
+                ids.push(id);
+        }
+        ids.push("custom");
+        return ids;
+    }
     property var activePlayer: null
     readonly property bool isPlaying: root.activePlayer !== null && (root.activePlayer.playbackState === 1 || root.activePlayer.playbackState === Mpris.Playing || String(root.activePlayer.playbackState).toLowerCase().includes("playing"))
     readonly property string activePlayerName: {
@@ -85,6 +94,19 @@ Item {
             mprisControlProc.running = false;
             mprisControlProc.running = true;
         }
+    }
+
+    function setDefaultPlayer(id, command) {
+        if (!playerOptions.includes(id))
+            return;
+
+        if (id === "custom") {
+            if (command !== undefined)
+                SettingsService.musicPlayerCommand = command;
+        } else {
+            SettingsService.musicPlayerCommand = id === "none" ? "" : (getPlayerById(id)?.exec || id);
+        }
+        SettingsService.musicPlayer = id;
     }
 
     function getDisplayName(id) {
