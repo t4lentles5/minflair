@@ -53,7 +53,7 @@ Item {
             id: mainPage
 
             width: parent.width
-            spacing: Constants.sizeLg
+            spacing: Constants.panelCardSpacing
             x: root.activePageIndex === 0 ? 0 : -parent.width
 
             GridLayout {
@@ -61,8 +61,8 @@ Item {
 
                 Layout.fillWidth: true
                 columns: 2
-                rowSpacing: Constants.sizeMd
-                columnSpacing: Constants.sizeMd
+                rowSpacing: Constants.panelCardSpacing
+                columnSpacing: Constants.panelCardSpacing
                 uniformCellWidths: true
 
                 WifiControl {

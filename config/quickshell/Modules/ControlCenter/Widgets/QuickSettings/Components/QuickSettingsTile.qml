@@ -24,7 +24,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: Math.max(Constants.size4Xl + 2 * Constants.sizeXs, labels.implicitHeight + 2 * Constants.sizeXs)
     implicitWidth: Constants.quickTileWidth
-    radius: height / 2
+    radius: Constants.sizeSm
     color: highlighted ? Theme.bgSecondary : Theme.bgTertiary
     border.width: Constants.hairline
     border.color: Theme.border
@@ -57,12 +57,12 @@ Rectangle {
             iconSize: Constants.sizeXl
             iconColor: {
                 if (!root.available)
-                    return Theme.muted;
+                    return Qt.alpha(Theme.fg, Constants.secondaryTextOpacity);
 
                 if (root.isActive)
                     return ColorUtils.isDark(Theme.accent) ? Theme.white : Theme.black;
 
-                return root.highlighted ? Theme.fg : Qt.alpha(Theme.fg, Constants.secondaryIconOpacity);
+                return root.highlighted ? Theme.accent : Theme.fg;
             }
 
             Behavior on iconColor {
@@ -108,7 +108,7 @@ Rectangle {
             Layout.minimumWidth: 0
             text: root.label
             font.bold: true
-            color: root.available ? Theme.fg : Theme.muted
+            color: root.available ? Theme.fg : Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
             customSize: Constants.sizeSm
             elide: Text.ElideRight
         }
@@ -120,7 +120,7 @@ Rectangle {
             Layout.minimumWidth: 0
             visible: text !== ""
             text: root.subtitle
-            color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
+            color: Qt.alpha(Theme.fg, Constants.secondaryIconOpacity)
             customSize: Constants.captionSize
             elide: Text.ElideRight
         }

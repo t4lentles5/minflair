@@ -9,7 +9,8 @@ Card {
     property bool isVisible: false
 
     Layout.fillWidth: true
-    contentPadding: Constants.sizeSm
+    cardRadius: Constants.panelCardRadius
+    contentPadding: Constants.panelCardPadding
     implicitHeight: sliders.implicitHeight + 2 * contentPadding
 
     ColumnLayout {
@@ -20,15 +21,21 @@ Card {
 
         BrightnessSlider {
             variant: ThemedSlider.Circular
+            iconBackground: Theme.bgSecondary
+            endColor: Theme.accentComplementary
             isVisible: root.isVisible
         }
 
         AudioVolumeSlider {
             variant: ThemedSlider.Circular
+            iconBackground: Theme.bgSecondary
+            endColor: Theme.accentComplementary
         }
 
         AudioVolumeSlider {
             variant: ThemedSlider.Circular
+            iconBackground: Theme.bgSecondary
+            endColor: Theme.accentComplementary
             input: true
         }
 

@@ -19,13 +19,13 @@ ColumnLayout {
 
     }
 
-    function openSettings(tab) {
-        AppState.pendingSettingsTab = tab;
+    function openSettings() {
+        AppState.pendingSettingsTab = 0;
         AppState.closeWidget("controlCenter");
         AppState.openWidget("minflair_settings");
     }
 
-    spacing: Constants.sizeLg
+    spacing: Constants.panelCardSpacing
     implicitWidth: Math.max(Constants.controlCenterWidth, quickSettings.implicitWidth)
     Layout.fillWidth: true
     Layout.fillHeight: true
@@ -52,47 +52,15 @@ ColumnLayout {
             elide: Text.ElideRight
         }
 
-        RowLayout {
-            visible: SystemInfoService.hasBattery
-            spacing: Constants.size2Xs
-
-            SvgIcon {
-                flat: true
-                icon: SystemInfoService.batteryStatus === "Charging" ? "charger-filled" : "charger"
-                iconColor: Theme.accent
-            }
-
-            ThemedText {
-                text: SystemInfoService.batteryPercentage
-                color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
-            }
-
-        }
-
-        SvgIconButton {
-            id: audioSettings
-
-            flat: true
-            icon: "volume"
-            iconSize: Constants.sizeXl
-            padding: Constants.sizeXs
-            onClicked: root.openSettings(9)
-
-            ThemedTooltip {
-                visible: audioSettings.hovered
-                text: "Audio settings"
-            }
-
-        }
-
         SvgIconButton {
             id: generalSettings
 
-            flat: true
-            icon: "tune"
-            iconSize: Constants.sizeXl
+            bgColor: Theme.bgSecondary
+            hoverColor: Theme.accent
+            icon: "settings"
+            iconSize: Constants.sizeLg
             padding: Constants.sizeXs
-            onClicked: root.openSettings(0)
+            onClicked: root.openSettings()
 
             ThemedTooltip {
                 visible: generalSettings.hovered

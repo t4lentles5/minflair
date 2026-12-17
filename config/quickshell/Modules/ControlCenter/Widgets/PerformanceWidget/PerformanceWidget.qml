@@ -15,29 +15,53 @@ Card {
         return m;
     }
 
-    cardRadius: Constants.sizeSm
     useBorder: true
     backgroundColor: Theme.bgTertiary
-    contentPadding: Constants.sizeSm
-    implicitHeight: profileSelect.implicitHeight + 2 * contentPadding
+    cardRadius: Constants.panelCardRadius
+    contentPadding: Constants.panelCardPadding
+    implicitHeight: Math.max(profileInfo.implicitHeight, profileSelect.implicitHeight) + 2 * contentPadding
+
+    ColumnLayout {
+        id: profileInfo
+
+        anchors.left: parent.left
+        anchors.right: profileSelect.left
+        anchors.rightMargin: Constants.sizeXs
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: Constants.size3Xs
+
+        ThemedText {
+            text: "Power Profile"
+            font.weight: Font.Medium
+        }
+
+        RowLayout {
+            visible: SystemInfoService.hasBattery
+            spacing: Constants.size2Xs
+
+            ThemedText {
+                text: "Battery"
+                customSize: Constants.captionSize
+                color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
+            }
+
+            ThemedText {
+                text: SystemInfoService.batteryPercentage
+                customSize: Constants.captionSize
+                font.weight: Font.DemiBold
+                color: Qt.tint(Theme.fg, Qt.alpha(Theme.accentComplementary, Constants.secondaryTextOpacity))
+            }
+
+        }
+
+    }
 
     ThemedSelect {
         id: profileSelect
 
-        anchors.fill: parent
-        label: "Power Profile"
-        description: {
-            switch (SystemInfoService.powerProfile) {
-            case "power-saver":
-                return "Reduces power usage";
-            case "balanced":
-                return "Balances speed and efficiency";
-            case "performance":
-                return "Prioritizes speed";
-            default:
-                return "";
-            }
-        }
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        width: comboWidth
         comboWidth: Constants.powerProfileWidth
         model: root.profilesList
         Component.onCompleted: {
