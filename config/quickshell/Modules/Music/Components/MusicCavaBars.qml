@@ -1,73 +1,52 @@
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Layouts
-import Quickshell.Services.Mpris
 import qs.Core
-import qs.Core.Components
-import qs.Core.Services
 
 Item {
-    id: cavaBars
+    id: root
 
-    property var cavaData: []
-    property int barCount: 28
-    property int barWidth: 3
-    property real maxBarHeight: 18
-    property real minBarHeight: Constants.size3Xs
-    property int spacing: Constants.size3Xs
+    required property var samples
+    required property real progress
+    required property bool playing
 
-    Layout.fillWidth: true
-    implicitHeight: maxBarHeight
-    Layout.preferredHeight: maxBarHeight
-    Layout.topMargin: Constants.size3Xs
-    Layout.bottomMargin: 0
+    implicitHeight: Constants.size3Xl
 
     Row {
-        anchors.centerIn: parent
-        spacing: cavaBars.spacing
-        height: cavaBars.maxBarHeight
+        anchors.fill: parent
+        spacing: Constants.size3Xs
 
         Repeater {
-            model: cavaBars.barCount
+            id: bars
+            model: 36
 
             Item {
-                required property int index
+                id: slot
 
-                width: cavaBars.barWidth
-                height: cavaBars.maxBarHeight
+                required property int index
+                readonly property real amplitude: root.playing ? Math.max(0, Math.min(1, (root.samples?.[index] ?? 0) / 100)) : 0
+                readonly property color playedColor: Qt.tint(Theme.accent, Qt.alpha(Theme.accentComplementary, index / (bars.model - 1)))
+                readonly property real fill: Math.max(0, Math.min(1, root.progress * bars.count - index))
+
+                width: Math.max(0, (root.width - (bars.count - 1) * parent.spacing) / bars.count)
+                height: root.height
 
                 Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: (parent.height - height) / 2
-                    width: cavaBars.barWidth
-                    height: {
-                        if (!MprisService.isPlaying || SystemInfoService.powerProfile === "power-saver")
-                            return cavaBars.minBarHeight;
-
-                        let sampleIdx = Math.min(35, Math.floor(index * 35 / (cavaBars.barCount - 1)));
-                        if (cavaBars.cavaData && cavaBars.cavaData.length > sampleIdx) {
-                            let val = cavaBars.cavaData[sampleIdx];
-                            return Math.max(cavaBars.minBarHeight, cavaBars.minBarHeight + (val / 100) * (cavaBars.maxBarHeight - cavaBars.minBarHeight));
-                        }
-                        return cavaBars.minBarHeight;
-                    }
-                    radius: cavaBars.barWidth / 2
-                    color: Theme.accent
+                    // Keep the midpoint fixed even when the animated height is fractional.
+                    y: (slot.height - height) / 2
+                    width: slot.width
+                    height: Constants.size3Xs + slot.amplitude * Constants.sizeXl
+                    radius: Math.min(width, height) / 2
+                    antialiasing: true
+                    color: Qt.tint(Theme.muted, Qt.alpha(slot.playedColor, slot.fill))
 
                     Behavior on height {
+                        enabled: root.visible && Constants.durationFactor > 0
                         NumberAnimation {
-                            duration: Math.round(100 * Constants.durationFactor)
+                            duration: root.playing ? Constants.animUltraFast : Constants.animNormal
                             easing.type: Easing.OutQuad
                         }
-
                     }
-
                 }
-
             }
-
         }
-
     }
-
 }
