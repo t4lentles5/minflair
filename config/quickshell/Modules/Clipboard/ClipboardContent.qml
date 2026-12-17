@@ -29,12 +29,24 @@ Item {
     property int visibleItems: targetVisibleItems
     property int preferredContentWidth: 640
     readonly property int searchBarHeight: Constants.size4Xl
-    readonly property int itemHeight: 38
-    readonly property int selectedItemHeight: 54
+    readonly property int itemHeight: 44
+    readonly property int selectedItemHeight: 44
+    readonly property int imageItemHeight: 56
+    readonly property int selectedImageItemHeight: 56
     readonly property int listSpacing: Constants.sizeXs
     readonly property int layoutSpacing: Constants.sizeSm
-    readonly property int visibleListHeight: (targetVisibleItems > 0 ? selectedItemHeight + ((targetVisibleItems - 1) * itemHeight) : 0) + Math.max(0, (targetVisibleItems - 1) * listSpacing)
+    readonly property int visibleListHeight: {
+        let totalHeight = 0;
+        let count = Math.min(targetVisibleItems, currentItemCount);
+        for (let i = 0; i < count; i++) {
+            let item = ClipboardService.filteredModel.get(i);
+            let selected = i === clipboardView.currentIndex;
+            totalHeight += item.isImage ? (selected ? selectedImageItemHeight : imageItemHeight) : (selected ? selectedItemHeight : itemHeight);
+        }
+        return totalHeight + Math.max(0, count - 1) * listSpacing;
+    }
     property bool isClearingAll: false
+    property string previewImageId: ""
 
     function closeWidget() {
         if (root.widget && typeof root.widget.close === "function")
@@ -90,7 +102,7 @@ Item {
                 anchors.centerIn: parent
                 visible: opacity > 0.001
                 opacity: (ClipboardService.filteredModel.count === 0 && !ClipboardService.isDeleting && !root.isClearingAll) ? 1 : 0
-                text: searchField.text === "" ? "Clipboard is empty" : "No results found"
+                text: ClipboardService.model.count === 0 ? "Clipboard is empty" : "No matching items"
                 isAnimating: visible
 
                 Behavior on opacity {
@@ -162,6 +174,16 @@ Item {
                                 }
                                 event.accepted = true;
                             }
+                        } else if (event.key === Qt.Key_Space) {
+                            let idx = clipboardView.currentIndex;
+                            if (idx >= 0 && idx < ClipboardService.filteredModel.count) {
+                                let item = ClipboardService.filteredModel.get(idx);
+                                if (item.isImage) {
+                                    root.previewImageId = item.itemId;
+                                    imagePreview.open();
+                                    event.accepted = true;
+                                }
+                            }
                         }
                     }
 
@@ -174,7 +196,9 @@ Item {
                         Rectangle {
                             anchors.fill: parent
                             radius: Constants.sizeLg
-                            color: Theme.bgSecondary
+                            color: Theme.bgAccent
+                            border.width: 1
+                            border.color: Qt.alpha(Theme.accent, 0.45)
                         }
 
                         Behavior on opacity {
@@ -302,7 +326,8 @@ Item {
 
             Layout.fillWidth: true
             preferredHeight: Constants.size4Xl
-            placeholderText: "Search clipboard history..."
+            placeholderText: "Search... (img, url, color, text)"
+            statusText: ClipboardService.filteredModel.count + " items"
             onSearchRequested: (text) => {
                 return ClipboardService.filterClipboard(text);
             }
@@ -332,6 +357,16 @@ Item {
                         }
                         event.accepted = true;
                     }
+                } else if (event.key === Qt.Key_Space) {
+                    let idx = clipboardView.currentIndex;
+                    if (idx >= 0 && idx < ClipboardService.filteredModel.count) {
+                        let item = ClipboardService.filteredModel.get(idx);
+                        if (item.isImage) {
+                            root.previewImageId = item.itemId;
+                            imagePreview.open();
+                            event.accepted = true;
+                        }
+                    }
                 } else if (event.key === Qt.Key_Escape) {
                     root.closeWidget();
                     event.accepted = true;
@@ -346,6 +381,67 @@ Item {
             visible: ClipboardService.filteredModel.count > 0 || root.isClearingAll
             disabled: root.isClearingAll
             onClicked: root.startClearAllAnimation()
+        }
+
+    }
+
+    Popup {
+        id: imagePreview
+
+        parent: root
+        x: 0
+        y: 0
+        width: root.width
+        height: root.height
+        modal: true
+        focus: true
+        closePolicy: Popup.CloseOnEscape
+        onOpened: previewImage.forceActiveFocus()
+
+        background: Rectangle {
+            color: Qt.alpha(Theme.opaqueBg, 0.96)
+            radius: Constants.sizeLg
+            border.width: 1
+            border.color: Theme.border
+        }
+
+        contentItem: Item {
+            Image {
+                id: previewImage
+
+                anchors.fill: parent
+                anchors.margins: Constants.sizeXl
+                source: root.previewImageId ? "file:///tmp/quickshell-clipboard/" + root.previewImageId + ".png" : ""
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                cache: true
+                smooth: true
+                mipmap: true
+                focus: true
+                Keys.onPressed: function(event) {
+                    if (event.key === Qt.Key_Escape || event.key === Qt.Key_Space) {
+                        imagePreview.close();
+                        event.accepted = true;
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: imagePreview.close()
+                }
+
+            }
+
+            SvgIconButton {
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: Constants.sizeSm
+                icon: "x"
+                iconColor: Theme.fg
+                iconSize: Constants.sizeLg
+                onClicked: imagePreview.close()
+            }
+
         }
 
     }

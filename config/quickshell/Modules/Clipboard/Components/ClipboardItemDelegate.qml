@@ -30,7 +30,7 @@ Item {
         let match = normalizedText.match(/^https?:\/\/[^/?#]+([^#]*)/i);
         return match && match[1] ? match[1] : "/";
     }
-    readonly property real baseHeight: isImg ? 100 : (isCurrent && !isColor ? 54 : 38)
+    readonly property real baseHeight: isImg ? 56 : 44
 
     signal copyRequested(string itemId)
     signal deleteRequested(string fullLine)
@@ -60,13 +60,15 @@ Item {
             anchors.fill: parent
             radius: Constants.sizeLg
             color: Theme.bgSecondary
+            border.width: 1
+            border.color: Theme.border
             visible: hoverHandler.hovered && !delegateRoot.isCurrent && !delegateRoot.isDeletingAnim
         }
 
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: Constants.sizeSm
-            anchors.rightMargin: Constants.size2Xs
+            anchors.rightMargin: Constants.sizeXs
             spacing: Constants.sizeSm
 
             Rectangle {
@@ -131,22 +133,53 @@ Item {
             }
 
             Item {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 84
+                Layout.preferredWidth: 88
+                Layout.preferredHeight: 44
                 Layout.alignment: Qt.AlignVCenter
                 visible: delegateRoot.isImg
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Constants.sizeSm
+                    color: Theme.bgTertiary
+                    border.width: 1
+                    border.color: Theme.border
+                }
 
                 Image {
                     id: clipThumb
 
                     anchors.fill: parent
-                    fillMode: Image.PreserveAspectFit
-                    horizontalAlignment: Image.AlignLeft
+                    anchors.margins: 2
+                    fillMode: Image.PreserveAspectCrop
                     source: delegateRoot.isImg && delegateRoot.itemId ? ("file:///tmp/quickshell-clipboard/" + delegateRoot.itemId + ".png") : ""
                     asynchronous: true
                     cache: true
                     smooth: true
                     mipmap: true
+                }
+
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                spacing: Constants.size2Xs
+                visible: delegateRoot.isImg
+
+                ThemedText {
+                    Layout.fillWidth: true
+                    text: "Image"
+                    color: delegateRoot.isCurrent ? Theme.accent : Theme.fg
+                    font.bold: true
+                    customSize: Constants.sizeSm
+                }
+
+                ThemedText {
+                    Layout.fillWidth: true
+                    text: "Press Space to preview"
+                    color: Theme.muted
+                    customSize: Constants.captionSize
                 }
 
             }
@@ -158,6 +191,7 @@ Item {
                 flat: true
                 Layout.alignment: Qt.AlignVCenter
                 enabled: !delegateRoot.isDeletingAnim
+                opacity: hoverHandler.hovered || delegateRoot.isCurrent ? 1 : 0.55
                 onClicked: delegateRoot.startDeleteAnimation()
             }
 

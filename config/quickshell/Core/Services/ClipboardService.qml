@@ -55,13 +55,23 @@ Item {
     function filterClipboard(query) {
         currentSearchQuery = query;
         let matchedItems = [];
-        let queryLower = query.toLowerCase();
+        let normalizedQuery = query.trim().toLowerCase();
+        let queryParts = normalizedQuery.split(/\s+/);
+        let typeFilter = "";
+        if (queryParts.length > 0 && ["img", "image", "url", "link", "color", "colour", "text"].includes(queryParts[0]))
+            typeFilter = queryParts.shift();
+
+        let queryLower = queryParts.join(" ");
         for (let i = 0; i < clipboardModel.count; i++) {
             let item = clipboardModel.get(i);
             let isImage = item.isImage !== undefined ? item.isImage : false;
-            let textMatches = !isImage && item.text && item.text.toLowerCase().includes(queryLower);
+            let text = item.text || "";
+            let isUrl = !isImage && /^https?:\/\//i.test(text.trim());
+            let isColor = !isImage && /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(text.trim());
+            let matchesType = typeFilter === "" || ((typeFilter === "img" || typeFilter === "image") && isImage) || ((typeFilter === "url" || typeFilter === "link") && isUrl) || ((typeFilter === "color" || typeFilter === "colour") && isColor) || (typeFilter === "text" && !isImage && !isUrl && !isColor);
+            let textMatches = !isImage && text.toLowerCase().includes(queryLower);
             let imageMatches = isImage && queryLower === "";
-            if (textMatches || imageMatches)
+            if (matchesType && (textMatches || imageMatches))
                 matchedItems.push({
                 "itemId": item.itemId,
                 "text": item.text,
