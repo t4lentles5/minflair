@@ -6,18 +6,18 @@ Item {
     id: delegateRoot
 
     required property Item selectorRoot
-    required property ListView targetView
     required property int index
     required property string name
     required property string filePath
     required property string rawPath
-    readonly property real distance: Math.abs(index - targetView.currentIndex)
+    readonly property real distance: Math.abs(index - selectorRoot.visualIndex)
+    readonly property real emphasis: Math.max(0, 1 - distance)
 
     width: selectorRoot.cardItemWidth
     height: selectorRoot.cardItemHeight * width / selectorRoot.selectedWidth
     z: 5 - distance
-    scale: (distance === 0 ? selectorRoot.selectedWidth : selectorRoot.previewWidth) / width
-    opacity: Math.max(0.48, 1 - 0.22 * distance)
+    scale: (selectorRoot.previewWidth + emphasis * (selectorRoot.selectedWidth - selectorRoot.previewWidth)) / width
+    opacity: 1 - Math.min(0.52, 0.22 * distance) * (Theme.isDark ? 1 : 0.45)
 
     Rectangle {
         id: cardBg
@@ -43,16 +43,6 @@ Item {
                 cache: true
                 sourceSize: Qt.size(450, 270)
                 mipmap: true
-                opacity: status === Image.Ready ? 1 : 0
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Constants.animNormal
-                        easing.type: Easing.OutCubic
-                    }
-
-                }
-
             }
 
             layer.effect: MultiEffect {
@@ -86,7 +76,7 @@ Item {
 
             anchors.fill: parent
             radius: Constants.sizeLg
-            color: "transparent"
+            color: Qt.alpha(Theme.bg, 0)
             border.width: 1
             border.color: hoverHandler.hovered ? Theme.fg : Theme.border
         }
@@ -105,32 +95,7 @@ Item {
 
     transform: Translate {
         y: (delegateRoot.selectorRoot.cardItemHeight - delegateRoot.height) / 2
-        x: delegateRoot.selectorRoot.cardOffset(delegateRoot.index, delegateRoot.targetView.currentIndex, delegateRoot.targetView.count)
-
-        Behavior on x {
-            NumberAnimation {
-                duration: delegateRoot.selectorRoot.motionDuration
-                easing.type: Easing.OutCubic
-            }
-
-        }
-
-    }
-
-    Behavior on scale {
-        NumberAnimation {
-            duration: delegateRoot.selectorRoot.motionDuration
-            easing.type: Easing.OutCubic
-        }
-
-    }
-
-    Behavior on opacity {
-        NumberAnimation {
-            duration: delegateRoot.selectorRoot.motionDuration
-            easing.type: Easing.OutCubic
-        }
-
+        x: delegateRoot.selectorRoot.cardOffset(delegateRoot.index)
     }
 
 }

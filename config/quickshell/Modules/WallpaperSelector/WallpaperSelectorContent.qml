@@ -24,13 +24,19 @@ Item {
     // Reserve the same extra width for the selection wherever it appears.
     readonly property int previewWidth: 188
     readonly property real selectedWidth: implicitWidth - (visibleCards - 1) * (previewWidth + layoutSpacing)
-    readonly property int motionDuration: Math.round(170 * Constants.durationFactor)
+    property bool positioning: false
+    // Interpolate one index so scrolling and card geometry stay in sync.
+    property real visualIndex: 0
+    readonly property int middleSlot: Math.floor(visibleCards / 2)
 
-    function cardOffset(index, selected, count) {
-        const first = Math.max(0, Math.min(selected - Math.floor(visibleCards / 2), count - visibleCards));
-        const slot = index - first;
+    function firstSlot(selected) {
+        return Math.max(0, Math.min(selected - middleSlot, filteredModel.count - visibleCards));
+    }
+
+    function cardOffset(index) {
+        const slot = index - (wallView.contentX - wallView.originX) / cardItemWidth;
         const extra = selectedWidth - previewWidth;
-        const shift = index < selected ? 0 : (index === selected ? extra / 2 : extra);
+        const shift = extra * Math.max(0, Math.min(1, (index - visualIndex + 1) / 2));
         return slot * (previewWidth + layoutSpacing - cardItemWidth) + (previewWidth - cardItemWidth) / 2 + shift;
     }
 
@@ -39,7 +45,9 @@ Item {
             return ;
 
         let newIdx = Math.max(0, Math.min(idx, filteredModel.count - 1));
+        wallView.cancelFlick();
         wallView.currentIndex = newIdx;
+        wallView.positionSelection();
     }
 
     function handleKey(event) {
@@ -80,6 +88,9 @@ Item {
     }
 
     function filterWallpapers(query) {
+        root.positioning = true;
+        slide.stop();
+        wallView.cancelFlick();
         filteredModel.clear();
         query = query.toLowerCase();
         for (let i = 0; i < wallModel.count; i++) {
@@ -88,18 +99,17 @@ Item {
                 filteredModel.append(wall);
 
         }
-        if (WallpaperManager.currentWallpaper) {
-            for (let j = 0; j < filteredModel.count; j++) {
-                if (filteredModel.get(j).name === WallpaperManager.currentWallpaper) {
-                    wallView.currentIndex = j;
-                    return ;
-                }
+        let selected = filteredModel.count ? 0 : -1;
+        for (let j = 0; j < filteredModel.count; j++) {
+            if (filteredModel.get(j).name === WallpaperManager.currentWallpaper) {
+                selected = j;
+                break;
             }
         }
-        if (filteredModel.count > 0)
-            wallView.currentIndex = 0;
-        else
-            wallView.currentIndex = -1;
+        wallView.currentIndex = selected;
+        wallView.forceLayout();
+        wallView.positionSelection();
+        root.positioning = false;
     }
 
     function setWallpaper(targetPath) {
@@ -127,6 +137,11 @@ Item {
         searchField.forceActiveFocus();
     }
 
+    onVisualIndexChanged: {
+        if (!wallView.moving)
+            wallView.contentX = wallView.originX + firstSlot(visualIndex) * cardItemWidth;
+
+    }
     implicitWidth: visibleCards * cardItemWidth
     implicitHeight: searchBarHeight + 2 * layoutSpacing + cardItemHeight + infoHeight
     width: implicitWidth
@@ -226,14 +241,20 @@ Item {
             ListView {
                 id: wallView
 
+                property real dragStart: 0
+                property real dragSelection: 0
+
                 function positionSelection() {
-                    if (currentIndex < 0 || moving)
+                    slide.stop();
+                    if (currentIndex < 0)
                         return ;
 
-                    const middle = Math.floor(root.visibleCards / 2);
-                    const first = Math.max(0, Math.min(currentIndex - middle, count - root.visibleCards));
-                    slide.stop();
-                    slide.to = originX + first * root.cardItemWidth;
+                    if (root.positioning || !Constants.durationFactor || root.visualIndex === currentIndex) {
+                        root.visualIndex = currentIndex;
+                        contentX = originX + root.firstSlot(currentIndex) * root.cardItemWidth;
+                        return ;
+                    }
+                    slide.to = currentIndex;
                     slide.start();
                 }
 
@@ -241,15 +262,36 @@ Item {
                 orientation: ListView.Horizontal
                 model: filteredModel
                 highlightFollowsCurrentItem: false
-                onCurrentIndexChanged: Qt.callLater(positionSelection)
-                onMovementStarted: slide.stop()
+                onMovementStarted: {
+                    slide.stop();
+                    dragStart = (contentX - originX) / root.cardItemWidth;
+                    dragSelection = root.visualIndex;
+                }
+                onContentXChanged: {
+                    if (!moving || root.positioning || count <= root.visibleCards)
+                        return ;
+
+                    const first = (contentX - originX) / root.cardItemWidth;
+                    const last = count - root.visibleCards;
+                    const start = Math.max(0, 1 - Math.abs(first - dragStart));
+                    const left = Math.max(0, 1 - first);
+                    const right = Math.max(0, 1 - (last - first));
+                    const centered = first + root.middleSlot;
+                    const target = centered + (right - left) * root.middleSlot;
+                    const initial = dragSelection + first - dragStart;
+                    root.visualIndex = target + (initial - target) * start;
+                }
                 snapMode: ListView.SnapToItem
                 onMovementEnded: {
+                    if (root.positioning || count <= root.visibleCards)
+                        return ;
+
                     const first = Math.round((contentX - originX) / root.cardItemWidth);
-                    const last = Math.max(0, count - root.visibleCards);
-                    currentIndex = first <= 0 ? 0 : (first >= last ? count - 1 : first + Math.floor(root.visibleCards / 2));
+                    const last = count - root.visibleCards;
+                    currentIndex = first <= 0 ? 0 : (first >= last ? count - 1 : first + root.middleSlot);
+                    positionSelection();
                 }
-                cacheBuffer: root.cardItemWidth
+                cacheBuffer: root.cardItemWidth * 2
                 boundsBehavior: Flickable.StopAtBounds
                 flickableDirection: Flickable.HorizontalFlick
                 visible: filteredModel.count > 0
@@ -257,15 +299,28 @@ Item {
                 NumberAnimation {
                     id: slide
 
-                    target: wallView
-                    property: "contentX"
-                    duration: root.motionDuration
+                    target: root
+                    property: "visualIndex"
+                    duration: Math.round(180 * Constants.durationFactor)
                     easing.type: Easing.OutCubic
+                }
+
+                WheelHandler {
+                    property real remainder: 0
+
+                    orientation: Qt.Vertical
+                    onWheel: (event) => {
+                        remainder += event.angleDelta.y;
+                        const steps = Math.trunc(remainder / 120);
+                        if (steps) {
+                            remainder -= steps * 120;
+                            root.selectIndex(wallView.currentIndex - steps);
+                        }
+                    }
                 }
 
                 delegate: WallpaperCardDelegate {
                     selectorRoot: root
-                    targetView: wallView
                 }
 
             }
