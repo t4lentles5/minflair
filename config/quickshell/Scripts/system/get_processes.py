@@ -193,7 +193,7 @@ def get_cpu_temp():
                     return f"{t // 1000}°C"
             except Exception:
                 pass
-    return "55°C"
+    return "N/A"
 
 
 def get_uptime():
@@ -465,7 +465,7 @@ def _get_intel_igpu_usage_engine(pci_slot, min_window=0.15):
 
 def _get_amd_drm_metrics(pci_slot):
     """Read AMD GPU busy%, VRAM and hwmon temp from sysfs."""
-    usage, temp, vram = 0, "50°C", "GPU Active"
+    usage, temp, vram = 0, "N/A", "GPU Active"
     drm_base = "/sys/class/drm"
     if not os.path.exists(drm_base):
         return usage, temp, vram
@@ -536,7 +536,7 @@ def get_gpus_info():
 
     result = []
     for g in gpus_meta:
-        temp = "50°C"
+        temp = "N/A"
         usage = 0
         vram = "GPU Active"
         vendor = g["vendor"]
@@ -555,6 +555,7 @@ def get_gpus_info():
         result.append(
             {
                 "has_gpu": True,
+                "pci": g["pci"],
                 "name": g["name"],
                 "temp": temp,
                 "usage": usage,

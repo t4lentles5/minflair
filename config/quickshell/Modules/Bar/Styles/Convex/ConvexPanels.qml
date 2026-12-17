@@ -13,7 +13,6 @@ Item {
     readonly property alias leftBlurItem: sidebarDashboard.blurItem
     readonly property alias rightBlurItem: rightHost.blurItem
     readonly property alias bottomBlurItem: bottomDrawer.blurItem
-
     required property int barHeight
     required property int bezelSize
     required property var notificationService
@@ -24,7 +23,7 @@ Item {
     readonly property bool hasAnySidebarOpen: (sidebarDashboard && (sidebarDashboard.isOpen || sidebarDashboard._visible)) || (rightHost && (rightHost.isOpen || rightHost._visible))
     readonly property bool hasAnyDrawerOpen: bottomDrawer && (bottomDrawer.isOpen || bottomDrawer._visible)
     readonly property bool hasAnyPanelOpen: hasAnyDrawerOpen || hasAnySidebarOpen
-    readonly property bool isConvexCenterOpen: SettingsService.barConvexMode && (AppState.isWidgetOpen("music") || AppState.isWidgetOpen("calendar") || AppState.isWidgetOpen("systemUsage"))
+    readonly property bool isConvexCenterOpen: SettingsService.barConvexMode && (AppState.isWidgetOpen("music") || AppState.isWidgetOpen("calendar"))
 
     anchors.fill: parent
 

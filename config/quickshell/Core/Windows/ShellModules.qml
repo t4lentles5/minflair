@@ -37,10 +37,6 @@ Item {
         widgetId: "calendar"
     }
 
-    WidgetLoader {
-        widgetId: "systemUsage"
-    }
-
     // Application & drawer widgets
     WidgetLoader {
         widgetId: "launcher"

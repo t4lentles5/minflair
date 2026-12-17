@@ -15,7 +15,6 @@ import qs.Modules.Music as MusicModule
 import qs.Modules.NotificationCenter as NotificationCenterModule
 import qs.Modules.PowerMenu as PowerMenuModule
 import qs.Modules.ScreenCapture as ScreenCaptureModule
-import qs.Modules.SystemUsage as SystemUsageModule
 import qs.Modules.WallpaperSelector as WallpaperModule
 
 Item {
@@ -84,8 +83,6 @@ Item {
             return musicComp;
         case "calendar":
             return calendarComp;
-        case "systemUsage":
-            return systemUsageComp;
         case "launcher":
             return launcherComp;
         case "clipboard":
@@ -168,15 +165,6 @@ Item {
         id: calendarComp
 
         CalendarModule.CalendarWidget {
-            widget: root.islandBar
-        }
-
-    }
-
-    Component {
-        id: systemUsageComp
-
-        SystemUsageModule.SystemUsageContent {
             widget: root.islandBar
         }
 

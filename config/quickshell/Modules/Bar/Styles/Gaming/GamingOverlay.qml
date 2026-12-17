@@ -17,7 +17,6 @@ import qs.Modules.Music
 import qs.Modules.NotificationCenter
 import qs.Modules.PowerMenu
 import qs.Modules.ScreenCapture
-import qs.Modules.SystemUsage as SystemUsageModule
 import qs.Modules.WallpaperSelector
 
 PanelWindow {
@@ -35,14 +34,13 @@ PanelWindow {
     readonly property bool isDashboard: root.isActive && AppState.isWidgetOpen("dashboard")
     readonly property bool isMusic: root.isActive && AppState.isWidgetOpen("music")
     readonly property bool isCalendar: root.isActive && AppState.isWidgetOpen("calendar")
-    readonly property bool isSystemUsage: root.isActive && AppState.isWidgetOpen("systemUsage")
     readonly property bool isLauncher: root.isActive && AppState.isWidgetOpen("launcher")
     readonly property bool isClipboard: root.isActive && AppState.isWidgetOpen("clipboard")
     readonly property bool isWallpaper: root.isActive && AppState.isWidgetOpen("wallpaper")
     readonly property bool isPowerMenu: root.isActive && AppState.isWidgetOpen("powerMenu")
     readonly property bool isScreenshot: root.isActive && AppState.isWidgetOpen("screenshot")
     readonly property bool isTray: root.isActive && (AppState.activeWidget || "").startsWith("systemTray_")
-    readonly property bool hasAnyOpen: isControlCenter || isNotificationsCenter || isDashboard || isMusic || isCalendar || isSystemUsage || isLauncher || isClipboard || isWallpaper || isPowerMenu || isScreenshot || isTray
+    readonly property bool hasAnyOpen: isControlCenter || isNotificationsCenter || isDashboard || isMusic || isCalendar || isLauncher || isClipboard || isWallpaper || isPowerMenu || isScreenshot || isTray
     readonly property bool needsFocus: isLauncher || isClipboard || isWallpaper || isPowerMenu || isScreenshot
     readonly property int activeTrayIndex: {
         let targetId = AppState.activeWidget && AppState.activeWidget.startsWith("systemTray_") ? AppState.activeWidget : "";
@@ -88,6 +86,54 @@ PanelWindow {
     }
     property var _pendingFocusItem: null
     property int _focusAttempts: 0
+    property Region gamingBlur
+
+    gamingBlur: Region {
+        SurfaceBlurRegion {
+            surfaceItem: ccContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: ncContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: dashboardContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: musicContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: calendarContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: trayContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: launcherContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: clipboardContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: wallpaperContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: powerMenuContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: screenshotContainer
+        }
+
+    }
 
     function getTrayItem(index) {
         if (index < 0)
@@ -174,7 +220,7 @@ PanelWindow {
             focusTimer.restart();
         }
     }
-
+    BackgroundEffect.blurRegion: CompositorService.isNiri ? gamingBlur : null
     anchors {
         top: true
         bottom: true
@@ -395,35 +441,6 @@ PanelWindow {
     }
 
     Rectangle {
-        id: systemUsageContainer
-
-        visible: root.isSystemUsage
-        enabled: visible
-        anchors.top: parent.top
-        anchors.topMargin: root.widgetOffset
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: Math.min(systemUsageContent.implicitWidth + 24, root.width - 24)
-        height: Math.min(systemUsageContent.implicitHeight + 24, root.height - 48)
-        color: Theme.bg
-        radius: 0
-        border.width: 1
-        border.color: Theme.border
-
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.AllButtons
-        }
-
-        SystemUsageModule.SystemUsageContent {
-            id: systemUsageContent
-
-            anchors.centerIn: parent
-            widget: widgetProxy
-        }
-
-    }
-
-    Rectangle {
         id: trayContainer
 
         visible: root.isTray
@@ -605,23 +622,6 @@ PanelWindow {
             widget: widgetProxy
         }
 
-    }
-
-    BackgroundEffect.blurRegion: CompositorService.isNiri ? gamingBlur : null
-
-    property Region gamingBlur: Region {
-        SurfaceBlurRegion { surfaceItem: ccContainer }
-        SurfaceBlurRegion { surfaceItem: ncContainer }
-        SurfaceBlurRegion { surfaceItem: dashboardContainer }
-        SurfaceBlurRegion { surfaceItem: musicContainer }
-        SurfaceBlurRegion { surfaceItem: calendarContainer }
-        SurfaceBlurRegion { surfaceItem: systemUsageContainer }
-        SurfaceBlurRegion { surfaceItem: trayContainer }
-        SurfaceBlurRegion { surfaceItem: launcherContainer }
-        SurfaceBlurRegion { surfaceItem: clipboardContainer }
-        SurfaceBlurRegion { surfaceItem: wallpaperContainer }
-        SurfaceBlurRegion { surfaceItem: powerMenuContainer }
-        SurfaceBlurRegion { surfaceItem: screenshotContainer }
     }
 
     mask: Region {

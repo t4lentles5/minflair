@@ -519,7 +519,6 @@ binds {
     Ctrl+Alt+D repeat=false hotkey-overlay-title="Open Dashboard" { spawn "qs" "ipc" "call" "widgets" "toggle" "dashboard"; }
     Ctrl+Alt+M repeat=false hotkey-overlay-title="Open Music" { spawn "qs" "ipc" "call" "widgets" "toggle" "music"; }
     Ctrl+Alt+N repeat=false hotkey-overlay-title="Open Notification Center" { spawn "qs" "ipc" "call" "widgets" "toggle" "notificationsCenter"; }
-    Ctrl+Alt+F repeat=false hotkey-overlay-title="Open System Usage" { spawn "qs" "ipc" "call" "widgets" "toggle" "systemUsage"; }
     Ctrl+Alt+C repeat=false hotkey-overlay-title="Open Calendar" { spawn "qs" "ipc" "call" "widgets" "toggle" "calendar"; }
     Mod+S repeat=false hotkey-overlay-title="Open Minflair Settings" { spawn "qs" "ipc" "call" "widgets" "toggle" "minflair_settings"; }
     Ctrl+Alt+P repeat=false hotkey-overlay-title="Open Package Manager" { spawn "qs" "ipc" "call" "widgets" "toggle" "packagemanager"; }

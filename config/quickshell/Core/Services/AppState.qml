@@ -57,7 +57,7 @@ Item {
         if (!id)
             return false;
 
-        return id === "dashboard" || id === "controlCenter" || id === "notificationsCenter" || id === "music" || id === "calendar" || id === "systemUsage" || id.startsWith("systemTray_");
+        return id === "dashboard" || id === "controlCenter" || id === "notificationsCenter" || id === "music" || id === "calendar" || id.startsWith("systemTray_");
     }
 
     function isFocusWidget(id) {
@@ -192,7 +192,7 @@ Item {
         if (widgetId === "dashboard")
             return "left";
 
-        if (widgetId === "music" || widgetId === "calendar" || widgetId === "systemUsage")
+        if (widgetId === "music" || widgetId === "calendar")
             return "center";
 
         if (widgetId === "controlCenter" || widgetId === "notificationsCenter" || widgetId.startsWith("systemTray_"))
