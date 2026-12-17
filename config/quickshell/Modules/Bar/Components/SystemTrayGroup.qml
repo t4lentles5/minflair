@@ -16,10 +16,10 @@ Rectangle {
     property bool hasBackground: true
     property int maxWidth: 240
     property int itemSize: compact ? 22 : SettingsService.barWidgetHeight
-    property int iconSize: compact ? (Constants.sizeSm - 1) : Constants.sizeSm
+    property int iconSize: compact ? Constants.sizeSm : Constants.sizeMd
     property int hitPadding: 0
     property real sideMargin: compact ? 6 : (hasBackground ? Constants.sizeXs : 0)
-    property real itemSpacing: compact ? 4 : (hasBackground ? Constants.sizeSm : Constants.size3Xs)
+    property real itemSpacing: compact || !hasBackground ? Constants.size2Xs : Constants.sizeSm
     property int customHeight: compact ? 22 : SettingsService.barWidgetHeight
     readonly property bool shouldShow: !forceHide && trayRow.implicitWidth > 0
     readonly property real targetWidth: Math.min(trayRow.implicitWidth + sideMargin * 2, Layout.maximumWidth)

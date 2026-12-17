@@ -14,7 +14,6 @@ Item {
     id: root
 
     readonly property alias blurItem: sidebarWindow.blurItem
-
     property var notificationService: null
     readonly property bool isControlCenter: AppState.isWidgetOpen("controlCenter")
     readonly property bool isNotificationsCenter: AppState.isWidgetOpen("notificationsCenter")
@@ -227,7 +226,7 @@ Item {
                 return ccContent.implicitHeight > 0 ? ccContent.implicitHeight : 600;
 
             if (root.displayedWidgetId === "notificationsCenter")
-                return ncContent.implicitHeight > 0 ? ncContent.implicitHeight : 450;
+                return Constants.notificationCenterHeight;
 
             if (root.displayedWidgetId.startsWith("systemTray_"))
                 return 340;

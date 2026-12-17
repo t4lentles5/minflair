@@ -121,9 +121,27 @@ Item {
                     }
                     scale: mouseAreaH.pressed ? 0.85 : (wsSlot.isHovered && !wsSlot.isActive ? 1.2 : 1)
 
+                    property real accentMix: wsSlot.isActive ? 1 : 0
+                    Behavior on accentMix {
+                        NumberAnimation {
+                            duration: Constants.animNormal
+                            easing.type: Easing.InOutSine
+                        }
+                    }
+
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: dotItem.color }
+                        GradientStop {
+                            position: 1
+                            color: Qt.tint(dotItem.color, Qt.alpha(Theme.accentComplementary, dotItem.accentMix))
+                        }
+                    }
+
                     Behavior on color {
                         ColorAnimation {
-                            duration: Constants.animFast
+                            duration: Constants.animNormal
+                            easing.type: Easing.InOutSine
                         }
 
                     }
@@ -155,7 +173,7 @@ Item {
                 Behavior on width {
                     NumberAnimation {
                         duration: Constants.animNormal
-                        easing.type: Easing.OutCubic
+                        easing.type: Easing.InOutSine
                     }
 
                 }

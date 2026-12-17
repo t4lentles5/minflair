@@ -56,7 +56,7 @@ Rectangle {
                 id: capsuleRow
 
                 anchors.centerIn: parent
-                spacing: Constants.size3Xs
+                spacing: Constants.size2Xs
 
                 ControlCenterButton {
                     id: ccBtn
