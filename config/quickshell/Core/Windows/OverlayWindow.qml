@@ -29,6 +29,7 @@ PanelWindow {
     property real smoothPreferredWidth: preferredWidth
     property real smoothPreferredHeight: preferredHeight
     property bool positionAtBottom: false
+    property int bottomOffset: Constants.sizeXs
     property bool _windowVisible: false
     property bool forceVisible: false
     property int contentPadding: Constants.sizeLg

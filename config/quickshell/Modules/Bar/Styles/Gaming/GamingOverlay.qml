@@ -16,7 +16,6 @@ import qs.Modules.Launcher
 import qs.Modules.Music
 import qs.Modules.NotificationCenter
 import qs.Modules.PowerMenu
-import qs.Modules.ScreenCapture
 import qs.Modules.WallpaperSelector
 
 PanelWindow {
@@ -38,10 +37,9 @@ PanelWindow {
     readonly property bool isClipboard: root.isActive && AppState.isWidgetOpen("clipboard")
     readonly property bool isWallpaper: root.isActive && AppState.isWidgetOpen("wallpaper")
     readonly property bool isPowerMenu: root.isActive && AppState.isWidgetOpen("powerMenu")
-    readonly property bool isScreenshot: root.isActive && AppState.isWidgetOpen("screenshot")
     readonly property bool isTray: root.isActive && (AppState.activeWidget || "").startsWith("systemTray_")
-    readonly property bool hasAnyOpen: isControlCenter || isNotificationsCenter || isDashboard || isMusic || isCalendar || isLauncher || isClipboard || isWallpaper || isPowerMenu || isScreenshot || isTray
-    readonly property bool needsFocus: isLauncher || isClipboard || isWallpaper || isPowerMenu || isScreenshot
+    readonly property bool hasAnyOpen: isControlCenter || isNotificationsCenter || isDashboard || isMusic || isCalendar || isLauncher || isClipboard || isWallpaper || isPowerMenu || isTray
+    readonly property bool needsFocus: isLauncher || isClipboard || isWallpaper || isPowerMenu
     readonly property int activeTrayIndex: {
         let targetId = AppState.activeWidget && AppState.activeWidget.startsWith("systemTray_") ? AppState.activeWidget : "";
         if (targetId && targetId.startsWith("systemTray_")) {
@@ -87,53 +85,6 @@ PanelWindow {
     property var _pendingFocusItem: null
     property int _focusAttempts: 0
     property Region gamingBlur
-
-    gamingBlur: Region {
-        SurfaceBlurRegion {
-            surfaceItem: ccContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: ncContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: dashboardContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: musicContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: calendarContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: trayContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: launcherContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: clipboardContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: wallpaperContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: powerMenuContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: screenshotContainer
-        }
-
-    }
 
     function getTrayItem(index) {
         if (index < 0)
@@ -206,14 +157,6 @@ PanelWindow {
             scheduleContentFocus(powerMenuContent ? powerMenuContent.initialFocusItem : null);
         }
     }
-    onIsScreenshotChanged: {
-        if (isScreenshot) {
-            if (screenshotContent && typeof screenshotContent.resetScreenCapture === "function")
-                screenshotContent.resetScreenCapture();
-
-            scheduleContentFocus(screenshotContent ? screenshotContent.initialFocusItem : null);
-        }
-    }
     onVisibleChanged: {
         if (visible && needsFocus && _pendingFocusItem) {
             _focusAttempts = 0;
@@ -221,6 +164,7 @@ PanelWindow {
         }
     }
     BackgroundEffect.blurRegion: CompositorService.isNiri ? gamingBlur : null
+
     anchors {
         top: true
         bottom: true
@@ -597,29 +541,45 @@ PanelWindow {
 
     }
 
-    Rectangle {
-        id: screenshotContainer
-
-        visible: root.isScreenshot
-        enabled: visible
-        anchors.centerIn: parent
-        width: screenshotContent.implicitWidth
-        height: screenshotContent.implicitHeight
-        color: Theme.bg
-        radius: 0
-        border.width: 1
-        border.color: Theme.border
-
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.AllButtons
+    gamingBlur: Region {
+        SurfaceBlurRegion {
+            surfaceItem: ccContainer
         }
 
-        ScreenCaptureContent {
-            id: screenshotContent
+        SurfaceBlurRegion {
+            surfaceItem: ncContainer
+        }
 
-            anchors.centerIn: parent
-            widget: widgetProxy
+        SurfaceBlurRegion {
+            surfaceItem: dashboardContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: musicContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: calendarContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: trayContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: launcherContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: clipboardContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: wallpaperContainer
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: powerMenuContainer
         }
 
     }

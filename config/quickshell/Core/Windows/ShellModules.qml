@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Core
 import qs.Core.Components
 import qs.Core.Services
 import qs.Modules.Clipboard
@@ -8,6 +9,7 @@ import qs.Modules.LockScreen
 import qs.Modules.PackageManager
 import qs.Modules.PackageManager.Components
 import qs.Modules.Pomodoro
+import qs.Modules.ScreenCapture
 import qs.Modules.Settings
 import qs.Modules.WallpaperSelector
 
@@ -73,6 +75,34 @@ Item {
 
     WidgetLoader {
         widgetId: "screenshot"
+
+        sourceComponent: Component {
+            OverlayWindow {
+                id: captureWindow
+
+                widgetId: "screenshot"
+                positionAtBottom: true
+                visible: _windowVisible && !toolbar.hidden
+                onWidgetClosed: toolbar.cancel()
+                bottomOffset: SettingsService.barConvexMode && !DisplayProfileService.gameModeActive ? Constants.sizeLg : Constants.sizeXs
+                contentPadding: 0
+                windowRadius: toolbar.outerRadius
+                enableShadow: true
+                initialFocusItem: toolbar.initialFocusItem
+                preferredWidth: toolbar.implicitWidth
+                preferredHeight: toolbar.implicitHeight
+
+                ScreenCaptureContent {
+                    id: toolbar
+
+                    widget: captureWindow
+                    anchors.fill: parent
+                }
+
+            }
+
+        }
+
     }
 
     WidgetLoader {

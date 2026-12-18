@@ -9,6 +9,7 @@ Item {
     id: appState
 
     property string activeWidget: ""
+    property string lastCaptureTarget: "full"
     property var activeWidgetsList: []
     readonly property bool isFocusWidgetOpen: isWidgetOpen("launcher") || isWidgetOpen("clipboard") || isWidgetOpen("wallpaper") || isWidgetOpen("powerMenu") || isWidgetOpen("screenshot")
     property int pendingSettingsTab: -1
@@ -65,7 +66,7 @@ Item {
     }
 
     function isBarOverlayWidget(id) {
-        return isFocusWidget(id) || isBarWidget(id);
+        return id !== "screenshot" && (isFocusWidget(id) || isBarWidget(id));
     }
 
     function isStandaloneWindow(id) {

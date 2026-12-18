@@ -24,7 +24,7 @@ Item {
     states: [
         State {
             name: "running"
-            when: RecorderService.running
+            when: RecorderService.counting
 
             PropertyChanges {
                 target: root
@@ -35,7 +35,7 @@ Item {
         },
         State {
             name: "hidden"
-            when: !RecorderService.running
+            when: !RecorderService.counting
 
             PropertyChanges {
                 target: root
@@ -119,7 +119,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
 
                         SequentialAnimation on opacity {
-                            running: RecorderService.running && Constants.durationFactor > 0
+                            running: RecorderService.counting && Constants.durationFactor > 0
                             loops: Animation.Infinite
 
                             NumberAnimation {
@@ -157,6 +157,7 @@ Item {
                     id: clickArea
 
                     anchors.fill: parent
+                    enabled: RecorderService.counting
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {

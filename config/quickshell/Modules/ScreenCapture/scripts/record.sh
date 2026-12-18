@@ -32,7 +32,7 @@ echo "--- Record started at $(date) ---" >>"$LOG"
 AUDIO_SOURCE=""
 REGION=""
 
-while getopts "sr" opt; do
+while getopts "srg:" opt; do
   case "$opt" in
   s)
     if command -v pactl >/dev/null 2>&1; then
@@ -41,6 +41,10 @@ while getopts "sr" opt; do
         AUDIO_SOURCE="${default_sink}.monitor"
       fi
     fi
+    ;;
+  g)
+    REGION="$OPTARG"
+    [[ -n "$REGION" ]] || exit 1
     ;;
   r)
     GEOM=$(slurp 2>/dev/null)

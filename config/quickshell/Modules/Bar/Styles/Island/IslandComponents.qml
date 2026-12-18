@@ -14,7 +14,6 @@ import qs.Modules.Launcher as LauncherModule
 import qs.Modules.Music as MusicModule
 import qs.Modules.NotificationCenter as NotificationCenterModule
 import qs.Modules.PowerMenu as PowerMenuModule
-import qs.Modules.ScreenCapture as ScreenCaptureModule
 import qs.Modules.WallpaperSelector as WallpaperModule
 
 Item {
@@ -24,7 +23,7 @@ Item {
     required property var notificationService
 
     function getTargetPadding(panel) {
-        if (panel === "" || panel === "screenshot" || panel === "powerMenu")
+        if (panel === "" || panel === "powerMenu")
             return 0;
 
         return Constants.sizeLg;
@@ -61,7 +60,7 @@ Item {
         if (panel === "")
             return getTargetHeight("", null) / 2;
 
-        if (panel === "screenshot" || panel === "powerMenu") {
+        if (panel === "powerMenu") {
             let optionRadius = Constants.sizeSm;
             return optionRadius + getTargetPadding(panel);
         }
@@ -89,8 +88,6 @@ Item {
             return clipboardComp;
         case "wallpaper":
             return wallpaperComp;
-        case "screenshot":
-            return screenshotComp;
         case "powerMenu":
             return powerMenuComp;
         default:
@@ -192,15 +189,6 @@ Item {
         id: wallpaperComp
 
         WallpaperModule.WallpaperSelectorContent {
-            widget: root.islandBar
-        }
-
-    }
-
-    Component {
-        id: screenshotComp
-
-        ScreenCaptureModule.ScreenCaptureContent {
             widget: root.islandBar
         }
 

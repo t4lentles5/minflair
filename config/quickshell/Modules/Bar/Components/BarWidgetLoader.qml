@@ -20,7 +20,7 @@ Item {
             return false;
 
         if (widgetType === "recording")
-            return RecorderService.running;
+            return RecorderService.counting;
 
         if (widgetType === "media") {
             let p = MprisService.activePlayer;

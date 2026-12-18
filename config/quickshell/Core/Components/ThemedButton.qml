@@ -7,6 +7,7 @@ Rectangle {
 
     property string text: ""
     property color textColor: Theme.accent
+    property bool primary: false
     property bool disabled: false
     property alias mouseArea: buttonMouse
 
@@ -16,9 +17,42 @@ Rectangle {
     implicitHeight: buttonLayout.implicitHeight + Constants.sizeLg
     radius: Constants.sizeLg
     color: root.disabled ? Theme.bgSecondary : (buttonMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary)
-    scale: (buttonMouse.pressed && !root.disabled) ? 0.95 : 1
+    scale: (buttonMouse.pressed && !root.disabled) ? Constants.controlPressedScale : 1
     border.width: root.disabled ? 0 : 1
     border.color: root.disabled ? Theme.muted : Theme.accent
+    gradient: primary && !disabled ? primaryFill : null
+
+    Gradient {
+        id: primaryFill
+
+        orientation: Gradient.Horizontal
+
+        GradientStop {
+            position: 0
+            color: Theme.accent
+        }
+
+        GradientStop {
+            position: 1
+            color: Theme.accentComplementary
+        }
+
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        radius: root.radius
+        color: Theme.white
+        opacity: root.primary && buttonMouse.containsMouse && !root.disabled ? Theme.bgAccent.a : 0
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Constants.animUltraFast
+            }
+
+        }
+
+    }
 
     Row {
         id: buttonLayout

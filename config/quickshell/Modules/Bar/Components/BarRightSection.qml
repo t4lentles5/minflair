@@ -34,7 +34,7 @@ Rectangle {
             id: recIndicator
 
             Layout.alignment: Qt.AlignVCenter
-            visible: RecorderService.running
+            visible: RecorderService.counting
         }
 
         Rectangle {

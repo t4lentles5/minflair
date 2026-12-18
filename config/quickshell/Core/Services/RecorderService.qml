@@ -9,6 +9,8 @@ Singleton {
     property bool running: false
     property string niriState: "idle"
     readonly property bool pending: CompositorService.isNiri && (niriState === "starting" || niriState === "stopping")
+    readonly property bool busy: running || pending
+    readonly property bool counting: running && !pending
     readonly property var niriCommand: ["python3", Quickshell.shellDir + "/Modules/ScreenCapture/scripts/record_niri.py"]
     property int durationInSeconds: 0
 
@@ -30,7 +32,11 @@ Singleton {
                 Quickshell.execDetached(niriCommand.concat("stop"));
                 niriState = "stopping";
             } else {
-                let cmd = niriCommand.concat(args.includes("-r") ? "area" : "full");
+                const geometryIndex = args.indexOf("-g");
+                let cmd = niriCommand.concat(args.includes("-r") || geometryIndex >= 0 ? "area" : "full");
+                if (geometryIndex >= 0)
+                    cmd.push("--geometry", args[geometryIndex + 1]);
+
                 if (args.includes("-s"))
                     cmd.push("--audio");
 
@@ -102,6 +108,9 @@ Singleton {
         command: root.niriCommand.concat("status")
         onExited: (code) => {
             const state = code === 0 ? niriStatus.text.trim() : "idle";
+            // Ignore an idle reply from a poll started before the helper bound its socket.
+            if (root.pending && checkDelay.running && (!state || state === "idle"))
+                return;
             root.niriState = state || "idle";
             if (state !== "stopping")
                 root.running = state === "recording";

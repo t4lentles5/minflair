@@ -9,14 +9,12 @@ import qs.Modules.Bar.Styles.Convex
 import qs.Modules.Clipboard
 import qs.Modules.Launcher
 import qs.Modules.PowerMenu
-import qs.Modules.ScreenCapture
 import qs.Modules.WallpaperSelector
 
 Item {
     id: root
 
     readonly property alias blurItem: blurInterior
-
     property int edge: Qt.BottomEdge
     readonly property bool isBottom: true
     readonly property string activeWidgetId: {
@@ -32,16 +30,13 @@ Item {
         if (AppState.isWidgetOpen("powerMenu"))
             return "powerMenu";
 
-        if (AppState.isWidgetOpen("screenshot"))
-            return "screenshot";
-
         return "";
     }
     property string displayedWidgetId: ""
     readonly property bool isOpen: activeWidgetId !== ""
     property bool isClosing: false
     property bool _visible: false
-    readonly property bool isCompactWidget: displayedWidgetId === "powerMenu" || displayedWidgetId === "screenshot"
+    readonly property bool isCompactWidget: displayedWidgetId === "powerMenu"
     property int cornerRadius: isCompactWidget ? Constants.sizeMd : Constants.sizeLg * 2
     property int contentPadding: isCompactWidget ? 0 : Constants.sizeLg
     property color backgroundColor: Theme.bg
@@ -65,8 +60,6 @@ Item {
             return wallpaperComp;
         case "powerMenu":
             return powerMenuComp;
-        case "screenshot":
-            return screenshotComp;
         default:
             return null;
         }
@@ -99,9 +92,6 @@ Item {
 
         if (typeof loader.item.resetPowerMenu === "function")
             loader.item.resetPowerMenu();
-
-        if (typeof loader.item.resetScreenCapture === "function")
-            loader.item.resetScreenCapture();
 
         Qt.callLater(() => {
             if (loader.item) {
@@ -214,6 +204,7 @@ Item {
 
             readonly property bool compressed: bg.ry < bg.rx
             readonly property real cornerRadius: compressed ? 0 : Math.ceil(bg.rx)
+
             x: Math.ceil(bg.rx)
             y: compressed ? Math.ceil(bg.ry) : 0
             width: Math.max(0, parent.width - 2 * x)
@@ -296,15 +287,6 @@ Item {
         id: powerMenuComp
 
         PowerMenuContent {
-            widget: widgetProxy
-        }
-
-    }
-
-    Component {
-        id: screenshotComp
-
-        ScreenCaptureContent {
             widget: widgetProxy
         }
 
