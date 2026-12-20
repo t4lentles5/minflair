@@ -26,58 +26,69 @@ AppWindow {
     readonly property var navOrder: [0, 8, 1, 2, 3, 5, 9, 6, 4, 7]
     readonly property var tabMetadata: ({
         "0": {
+            "icon": "color-palette",
+            "category": "Desktop",
             "title": "Appearance",
-            "subtitle": "Themes, dynamic colors, and system typography",
-            "category": "DESKTOP"
+            "subtitle": "Themes, dynamic colors, and system typography"
         },
         "1": {
+            "icon": "bar",
+            "category": "Desktop",
             "title": "Desktop Bar",
-            "subtitle": "Configure widgets, layout, style, and bar visibility",
-            "category": "DESKTOP"
+            "subtitle": "Configure widgets, layout, style, and bar visibility"
         },
         "2": {
+            "icon": "sparkles",
+            "category": "Desktop",
             "title": "Visual Effects",
-            "subtitle": "Blur, opacity, window animations, and shadow effects",
-            "category": "DESKTOP"
+            "subtitle": "Blur, opacity, window animations, and shadow effects"
         },
         "3": {
+            "icon": "monitor",
+            "category": "Desktop",
             "title": "Windows & Display",
-            "subtitle": CompositorService.isNiri ? "Window borders, gaps, and monitor settings" : "Window rules, borders, gaps, and monitor arrangements",
-            "category": "DESKTOP"
+            "subtitle": CompositorService.isNiri ? "Window borders, gaps, and monitor settings" : "Window rules, borders, gaps, and monitor arrangements"
         },
         "4": {
+            "icon": "apps",
+            "category": "Management",
             "title": "Integrations & Apps",
-            "subtitle": "Default applications, quotes, and GitHub status",
-            "category": "MANAGEMENT"
+            "subtitle": "Default applications, quotes, and GitHub status"
         },
         "5": {
+            "icon": "cursor",
+            "category": "Input & Hardware",
             "title": "Mouse & Touchpad",
-            "subtitle": "Cursor speed, acceleration, scrolling, and touchpad gestures",
-            "category": "INPUT & HARDWARE"
+            "subtitle": "Cursor speed, acceleration, scrolling, and touchpad gestures"
         },
         "6": {
+            "icon": "keyboard",
+            "category": "Input & Hardware",
             "title": "Keyboard & Clipboard",
-            "subtitle": "Keyboard layouts, repeat delay, and clipboard history",
-            "category": "INPUT & HARDWARE"
+            "subtitle": "Keyboard layouts, repeat delay, and clipboard history"
         },
         "7": {
+            "icon": "info",
+            "category": "About",
             "title": "About System",
-            "subtitle": "Hardware specifications, kernel, and software environment",
-            "category": "ABOUT"
+            "subtitle": "Hardware specifications, kernel, and software environment"
         },
         "9": {
+            "icon": "volume",
+            "category": "Input & Hardware",
             "title": "Audio",
-            "subtitle": "Output, input, and application volumes",
-            "category": "INPUT & HARDWARE"
+            "subtitle": "Output, input, and application volumes"
         },
         "8": {
+            "icon": "picture",
+            "category": "Desktop",
             "title": "Wallpaper",
-            "subtitle": "Screen crop preview, scaling modes, transitions, and shuffle",
-            "category": "DESKTOP"
+            "subtitle": "Screen crop preview, scaling modes, transitions, and shuffle"
         }
     })
     readonly property var currentTabMeta: tabMetadata[activeTab] || tabMetadata[0]
 
+    searchInput: sidebar.searchField.textField
     widgetId: "minflair_settings"
     windowTitle: "Minflair Settings"
     contentPadding: 0
@@ -112,6 +123,8 @@ AppWindow {
             id: sidebar
 
             Layout.fillHeight: true
+            tabs: root.tabMetadata
+            order: root.navOrder
             activeTab: root.activeTab
             onTabClicked: (id) => {
                 root.activeTab = id;
@@ -126,10 +139,8 @@ AppWindow {
             spacing: 0
 
             AppHeader {
+                icon: root.currentTabMeta.icon
                 title: root.currentTabMeta.title
-                category: root.currentTabMeta.category
-                subtitle: root.currentTabMeta.subtitle
-                showDivider: true
             }
 
             Item {

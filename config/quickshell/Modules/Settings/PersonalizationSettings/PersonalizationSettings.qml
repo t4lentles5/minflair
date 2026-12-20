@@ -150,12 +150,13 @@ AppContainer {
     }
 
     AppGroup {
+        sentenceCaseTitle: true
         title: "Color Theme"
         icon: "color-palette"
 
         SettingToggle {
             label: "Dynamic Colors"
-            description: "Generate color scheme from current wallpaper"
+            description: "Use colors from your wallpaper"
             bindTarget: Theme
             bindProperty: "generateFromWallpaper"
             onToggled: (checked) => {
@@ -183,8 +184,8 @@ AppContainer {
 
         ColorVariantPicker {
             visible: Theme.generateFromWallpaper && Theme.wallpaperVariants.length > 1
-            label: "Wallpaper Color"
-            description: "Accent color taken from the current wallpaper"
+            label: "Accent Color"
+            description: "Choose an accent from the wallpaper"
             variants: Theme.wallpaperVariants
             currentIndex: Theme.wallpaperVariant
             onActivated: (index) => {
@@ -194,9 +195,7 @@ AppContainer {
 
         ThemedSelect {
             label: "Static Theme"
-            description: "Color scheme when dynamic colors are off"
-            enabled: !Theme.generateFromWallpaper
-            opacity: enabled ? 1 : 0.5
+            visible: !Theme.generateFromWallpaper
             model: {
                 let m = [];
                 for (let i = 0; i < Theme.themes.length; i++) {
@@ -224,7 +223,6 @@ AppContainer {
 
         SettingToggle {
             label: "Dark Mode"
-            description: "Use dark variant of the selected theme"
             bindTarget: appearanceRoot
             bindProperty: "showingDark"
             onToggled: (checked) => {
@@ -236,6 +234,7 @@ AppContainer {
     }
 
     AppGroup {
+        sentenceCaseTitle: true
         title: "Fonts"
         icon: "font"
 
@@ -253,7 +252,7 @@ AppContainer {
             }
 
             label: "System Font"
-            description: "Global font for GTK, Qt and Shell"
+            description: "Quickshell, GTK and Qt"
             comboWidth: 260
             searchable: true
             model: appearanceRoot.availableFonts
@@ -317,7 +316,7 @@ AppContainer {
 
         SettingSpinBox {
             label: "Global Font Scale"
-            description: "Scales fonts across Quickshell, GTK, Qt and the terminals"
+            description: "Adjust text size across apps and terminals"
             from: 0.7
             to: 2.5
             stepSize: 0.05
