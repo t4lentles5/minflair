@@ -16,7 +16,7 @@ AppWindow {
     property string keybindError: ""
     property string searchText: ""
     property string selectedCategory: "All"
-    readonly property alias searchField: keybindsHeader.searchField
+    readonly property alias searchField: sidebar.searchField
     property var categories: {
         let cats = ["All"];
         for (let i = 0; i < keybindData.length; i++) {
@@ -234,6 +234,7 @@ AppWindow {
     widgetId: "minflair_keybinds"
     windowTitle: "Minflair Keybinds Cheat Sheet"
     contentPadding: 0
+    searchInput: sidebar.searchField.textField
     onIsOpenChanged: {
         if (isOpen)
             root.loadKeybinds();
@@ -241,16 +242,6 @@ AppWindow {
     }
     onWindowReadyForFocus: {
         searchField.textField.forceActiveFocus();
-    }
-
-    Shortcut {
-        sequence: "/"
-        onActivated: {
-            if (!searchField.textField.activeFocus) {
-                searchField.textField.forceActiveFocus();
-                searchField.textField.selectAll();
-            }
-        }
     }
 
     Shortcut {
@@ -293,13 +284,14 @@ AppWindow {
             if (exitCode !== 0) {
                 root.keybindError = "Could not load keyboard shortcuts.";
                 console.error(keybindStderr.text.trim() || root.keybindError);
-                return;
+                return ;
             }
             try {
                 const rawData = JSON.parse(keybindOutput.text);
                 root.keybindData = root.processKeybindData(rawData);
                 if (!root.categories.includes(root.selectedCategory))
                     root.selectCategory("All");
+
             } catch (error) {
                 root.keybindError = "Could not read keyboard shortcuts.";
                 console.error(root.keybindError + " " + error);
