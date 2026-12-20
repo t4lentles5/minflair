@@ -108,9 +108,6 @@ Card {
         }
 
         ThemedButton {
-            textColor: root.hasUpdates ? Theme.accent : Theme.fg
-            color: mouseArea.containsMouse ? Theme.bgSecondary : Qt.alpha(Theme.bg, 0)
-            border.width: root.hasUpdates ? 1 : 0
             text: root.hasUpdates && !root.isUpdating ? "Update" : "Check"
             onClicked: {
                 if (root.hasUpdates && !root.isUpdating)

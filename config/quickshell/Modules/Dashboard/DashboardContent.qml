@@ -7,7 +7,7 @@ GridLayout {
 
     property var widget
     property bool isVertical: false
-    readonly property real bodyHeight: isVertical ? header.implicitHeight + usage.implicitHeight + github.implicitHeight + updates.implicitHeight + 3 * rowSpacing : Math.max(header.implicitHeight, github.implicitHeight) + rowSpacing + Math.max(usage.implicitHeight, updates.implicitHeight)
+    readonly property real bodyHeight: isVertical ? profileColumn.implicitHeight + activityColumn.implicitHeight + rowSpacing : Math.max(profileColumn.implicitHeight, activityColumn.implicitHeight)
 
     columns: isVertical ? 1 : 2
     rowSpacing: Constants.panelCardSpacing
@@ -15,47 +15,52 @@ GridLayout {
     implicitWidth: isVertical ? 440 : header.implicitWidth + github.implicitWidth + columnSpacing
     implicitHeight: bodyHeight + quote.implicitHeight + rowSpacing
 
-    DashboardHeader {
-        id: header
+    ColumnLayout {
+        id: profileColumn
 
-        inlineProfile: !root.isVertical
-        Layout.row: 0
-        Layout.column: 0
-        Layout.alignment: Qt.AlignTop
         Layout.fillWidth: true
-    }
-
-    SystemUsageSummary {
-        id: usage
-
-        Layout.row: 1
-        Layout.column: 0
-        Layout.fillWidth: true
-    }
-
-    GithubWidget {
-        id: github
-
-        Layout.row: root.isVertical ? 2 : 0
-        Layout.column: root.isVertical ? 0 : 1
         Layout.fillHeight: !root.isVertical
-        Layout.fillWidth: true
+        Layout.preferredWidth: header.implicitWidth
+        spacing: root.rowSpacing
+
+        DashboardHeader {
+            id: header
+
+            inlineProfile: !root.isVertical
+            Layout.fillWidth: true
+            Layout.fillHeight: inlineProfile
+        }
+
+        SystemUsageSummary {
+            Layout.fillWidth: true
+        }
+
     }
 
-    UpdatesCard {
-        id: updates
+    ColumnLayout {
+        id: activityColumn
 
-        Layout.row: root.isVertical ? 3 : 1
-        Layout.column: root.isVertical ? 0 : 1
-        Layout.fillHeight: !root.isVertical
         Layout.fillWidth: true
+        Layout.fillHeight: !root.isVertical
+        Layout.preferredWidth: github.implicitWidth
+        spacing: root.rowSpacing
+
+        GithubWidget {
+            id: github
+
+            Layout.fillWidth: true
+            Layout.fillHeight: !root.isVertical
+        }
+
+        UpdatesCard {
+            Layout.fillWidth: true
+        }
+
     }
 
     QuoteWidget {
         id: quote
 
-        Layout.row: root.isVertical ? 4 : 2
-        Layout.column: 0
         Layout.columnSpan: root.columns
         Layout.fillWidth: true
     }

@@ -10,6 +10,7 @@ Item {
     id: root
 
     property bool inlineProfile: false
+    readonly property int coverHeight: Constants.size5Xl * 2 + Constants.sizeXs
     readonly property date now: SystemInfoService.currentTime
     readonly property string displayName: GithubService.username || Quickshell.env("USER")
     readonly property string coverUrl: WallpaperManager.currentWallpaperPath ? "file://" + WallpaperManager.currentWallpaperPath.split("/").map(encodeURIComponent).join("/") : ""
@@ -20,13 +21,13 @@ Item {
     }
 
     implicitWidth: 378
-    implicitHeight: details.y + details.height
+    implicitHeight: inlineProfile ? coverHeight + Constants.sizeXs + details.height : details.y + details.height
 
     Rectangle {
         id: cover
 
         width: parent.width
-        height: Constants.size5Xl * 2 + Constants.sizeXs
+        height: root.coverHeight + (root.inlineProfile ? Math.max(0, root.height - root.implicitHeight) : 0)
         radius: Constants.panelCardRadius
         color: Theme.bgSecondary
         layer.enabled: true
@@ -148,7 +149,7 @@ Item {
     RowLayout {
         id: details
 
-        y: root.inlineProfile ? cover.height - Constants.sizeSm : avatarWrapper.y + avatarWrapper.height + Constants.sizeXs
+        y: root.inlineProfile ? cover.height + Constants.sizeXs : avatarWrapper.y + avatarWrapper.height + Constants.sizeXs
         height: root.inlineProfile ? Math.max(implicitHeight, avatarWrapper.height) : implicitHeight
         anchors.left: parent.left
         anchors.right: parent.right

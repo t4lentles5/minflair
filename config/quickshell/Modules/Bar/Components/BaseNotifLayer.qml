@@ -25,7 +25,7 @@ Item {
         let h = activeContent ? activeContent.implicitHeight : 0;
         let extraH = isConvex ? 14 : 4;
         let minH = isConvex ? 76 : 36;
-        return Math.max(h + Constants.sizeSm * 2 + extraH, minH);
+        return Math.max(h + Constants.panelCardPadding * 2 + extraH, minH);
     }
     property string activeSlot: "A"
     property var notifDataA: null
@@ -265,7 +265,7 @@ Item {
     MouseArea {
         id: notifMouseArea
 
-        z: 50
+        // The active content above handles the expand button before this fallback.
         anchors.fill: parent
         enabled: root.notifProgress > 0 && root.openProgress === 0
         hoverEnabled: enabled
@@ -321,6 +321,7 @@ Item {
     Item {
         id: slotAHolder
 
+        enabled: root.activeSlot === "A" && notifMouseArea.enabled
         anchors.fill: parent
         opacity: 1
         scale: 1
@@ -331,7 +332,6 @@ Item {
 
             anchors.fill: parent
             notifData: root.notifDataA
-            isConvex: root.isConvex
         }
 
         transform: Translate {
@@ -345,6 +345,7 @@ Item {
     Item {
         id: slotBHolder
 
+        enabled: root.activeSlot === "B" && notifMouseArea.enabled
         anchors.fill: parent
         opacity: 0
         scale: 0.98
@@ -355,7 +356,6 @@ Item {
 
             anchors.fill: parent
             notifData: root.notifDataB
-            isConvex: root.isConvex
         }
 
         transform: Translate {
