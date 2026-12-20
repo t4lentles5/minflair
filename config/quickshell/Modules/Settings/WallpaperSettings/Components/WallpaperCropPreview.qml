@@ -113,7 +113,7 @@ Card {
             SvgIcon {
                 icon: "monitor"
                 iconSize: 18
-                iconColor: Theme.accent
+                iconColor: Theme.muted
                 flat: true
             }
 

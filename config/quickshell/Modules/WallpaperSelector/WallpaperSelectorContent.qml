@@ -27,6 +27,16 @@ Item {
     property bool positioning: false
     // Interpolate one index so scrolling and card geometry stay in sync.
     property real visualIndex: 0
+    property int repeatDirection: 0
+
+    onActiveFocusChanged: {
+        if (!activeFocus)
+            repeatDirection = 0;
+    }
+    onVisibleChanged: {
+        if (!visible)
+            repeatDirection = 0;
+    }
     readonly property string previewSource: wallView.currentItem?.rawPath ?? ""
 
     ListModel { id: swatches }
@@ -105,22 +115,35 @@ Item {
         return slot * (previewWidth + layoutSpacing - cardItemWidth) + (previewWidth - cardItemWidth) / 2 + shift;
     }
 
-    function selectIndex(idx) {
+    function selectIndex(idx, direction = 0) {
+        repeatDirection = direction;
         if (filteredModel.count === 0)
             return ;
 
         let newIdx = Math.max(0, Math.min(idx, filteredModel.count - 1));
+        if (newIdx === wallView.currentIndex && !wallView.moving)
+            return;
+
         wallView.cancelFlick();
         wallView.currentIndex = newIdx;
         wallView.positionSelection();
     }
 
+    function releaseKey(event) {
+        if (event.isAutoRepeat)
+            return;
+
+        if ((event.key === Qt.Key_Right && repeatDirection === 1) || (event.key === Qt.Key_Left && repeatDirection === -1))
+            repeatDirection = 0;
+    }
+
     function handleKey(event) {
-        if (event.key === Qt.Key_Right) {
-            root.selectIndex(wallView.currentIndex + 1);
-            event.accepted = true;
-        } else if (event.key === Qt.Key_Left) {
-            root.selectIndex(wallView.currentIndex - 1);
+        if (event.key === Qt.Key_Right || event.key === Qt.Key_Left) {
+            const direction = event.key === Qt.Key_Right ? 1 : -1;
+            // The first repeat starts continuous motion. Further repeats must not restart easing.
+            const continuous = event.isAutoRepeat && Constants.animUltraFast > 0;
+            if (!continuous || repeatDirection !== direction)
+                root.selectIndex(wallView.currentIndex + direction, continuous ? direction : 0);
             event.accepted = true;
         } else if (event.key === Qt.Key_Down || event.key === Qt.Key_PageDown) {
             root.selectIndex(wallView.currentIndex + root.visibleCards);
@@ -153,6 +176,7 @@ Item {
     }
 
     function filterWallpapers(query) {
+        root.repeatDirection = 0;
         root.positioning = true;
         slide.stop();
         wallView.cancelFlick();
@@ -213,6 +237,7 @@ Item {
     height: implicitHeight
     focus: true
     Keys.priority: Keys.BeforeItem
+    Keys.onReleased: event => root.releaseKey(event)
     Keys.onPressed: (event) => {
         return root.handleKey(event);
     }
@@ -319,6 +344,9 @@ Item {
                         contentX = originX + root.firstSlot(currentIndex) * root.cardItemWidth;
                         return ;
                     }
+                    const distance = Math.abs(currentIndex - root.visualIndex);
+                    slide.duration = root.repeatDirection ? Math.max(1, Math.round(distance * Constants.animUltraFast)) : Constants.animNormal;
+                    slide.easing.type = root.repeatDirection ? Easing.Linear : Easing.InOutSine;
                     slide.to = currentIndex;
                     slide.start();
                 }
@@ -328,6 +356,7 @@ Item {
                 model: filteredModel
                 highlightFollowsCurrentItem: false
                 onMovementStarted: {
+                    root.repeatDirection = 0;
                     slide.stop();
                     dragStart = (contentX - originX) / root.cardItemWidth;
                     dragSelection = root.visualIndex;
@@ -366,8 +395,11 @@ Item {
 
                     target: root
                     property: "visualIndex"
-                    duration: Constants.animNormal
-                    easing.type: Easing.InOutSine
+                    onFinished: {
+                        const direction = root.repeatDirection;
+                        if (direction && Constants.animUltraFast > 0)
+                            root.selectIndex(wallView.currentIndex + direction, direction);
+                    }
                 }
 
                 WheelHandler {
@@ -472,6 +504,7 @@ Item {
         onSearchRequested: (text) => {
             return root.filterWallpapers(text);
         }
+        textField.Keys.onReleased: event => root.releaseKey(event)
         textField.Keys.onPressed: (event) => {
             return root.handleKey(event);
         }
