@@ -12,6 +12,7 @@ Item {
     property string lastCaptureTarget: "full"
     property var activeWidgetsList: []
     readonly property bool isFocusWidgetOpen: isWidgetOpen("launcher") || isWidgetOpen("clipboard") || isWidgetOpen("wallpaper") || isWidgetOpen("powerMenu") || isWidgetOpen("screenshot")
+    readonly property int profileSettingsTab: 10
     property int pendingSettingsTab: -1
     property var launcherApps: []
     property bool socketsCleaned: true

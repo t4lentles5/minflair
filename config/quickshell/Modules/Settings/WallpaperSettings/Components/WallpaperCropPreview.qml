@@ -214,10 +214,7 @@ Card {
                 }
 
                 WallpaperCropFrame {
-                    id: cropFrameItem
-
                     previewRoot: root
-                    wallCanvas: wallCanvas
                 }
 
                 // Interactive Click & Drag Area over the full canvas

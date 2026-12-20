@@ -18,6 +18,11 @@ QtObject {
     property int size3Xl: 32
     property int size4Xl: 40
     property int size5Xl: 48
+    readonly property int profileAvatarSize: size5Xl + sizeLg
+    readonly property int profileCardWidth: 378
+    readonly property int cropEditorWidth: size5Xl * 12
+    readonly property int cropStageHeight: size5Xl * 6
+    readonly property real profileBannerHoverScale: 1.03
     // Shared control geometry and interaction states.
     readonly property int hairline: 1
     readonly property int captionSize: 11

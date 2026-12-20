@@ -20,7 +20,7 @@ ColumnLayout {
     }
 
     function openSettings() {
-        AppState.pendingSettingsTab = 0;
+        AppState.pendingSettingsTab = AppState.profileSettingsTab;
         AppState.closeWidget("controlCenter");
         AppState.openWidget("minflair_settings");
     }

@@ -14,6 +14,7 @@ import qs.Modules.Settings.InputAndClipboardSettings
 import qs.Modules.Settings.IntegrationsSettings
 import qs.Modules.Settings.MouseSettings
 import qs.Modules.Settings.PersonalizationSettings
+import qs.Modules.Settings.ProfileSettings
 import qs.Modules.Settings.SystemInfo
 import qs.Modules.Settings.WallpaperSettings
 import qs.Modules.Settings.WindowSettings
@@ -21,10 +22,16 @@ import qs.Modules.Settings.WindowSettings
 AppWindow {
     id: root
 
-    property var pageComponents: [personalizationComp, barSettingsComp, effectsComp, windowComp, integrationsComp, mouseComp, inputAndClipboardComp, systemInfoComp, wallpaperComp, audioComp]
-    property int activeTab: 0
-    readonly property var navOrder: [0, 8, 1, 2, 3, 5, 9, 6, 4, 7]
+    property var pageComponents: [personalizationComp, barSettingsComp, effectsComp, windowComp, integrationsComp, mouseComp, inputAndClipboardComp, systemInfoComp, wallpaperComp, audioComp, profileComp]
+    property int activeTab: navOrder[0]
+    readonly property var navOrder: [AppState.profileSettingsTab, 0, 8, 1, 2, 3, 5, 9, 6, 4, 7]
     readonly property var tabMetadata: ({
+        "10": {
+            "icon": "profile",
+            "category": "Desktop",
+            "title": "Profile",
+            "subtitle": "Display name, username, bio, avatar, profile photo and banner"
+        },
         "0": {
             "icon": "color-palette",
             "category": "Desktop",
@@ -86,7 +93,7 @@ AppWindow {
             "subtitle": "Screen crop preview, scaling modes, transitions, and shuffle"
         }
     })
-    readonly property var currentTabMeta: tabMetadata[activeTab] || tabMetadata[0]
+    readonly property var currentTabMeta: tabMetadata[activeTab] || tabMetadata[navOrder[0]]
 
     searchInput: sidebar.searchField.textField
     widgetId: "minflair_settings"
@@ -98,7 +105,7 @@ AppWindow {
                 activeTab = navOrder.includes(AppState.pendingSettingsTab) ? AppState.pendingSettingsTab : navOrder[0];
                 AppState.pendingSettingsTab = -1;
             } else {
-                activeTab = 0;
+                activeTab = navOrder[0];
             }
         }
     }
@@ -159,7 +166,7 @@ AppWindow {
                         id: pageLoader
 
                         anchors.fill: parent
-                        sourceComponent: personalizationComp
+                        sourceComponent: root.pageComponents[root.navOrder[0]]
                     }
 
                 }
@@ -194,6 +201,15 @@ AppWindow {
             let prevIdx = (currentIdx - 1 + root.navOrder.length) % root.navOrder.length;
             root.activeTab = root.navOrder[prevIdx];
         }
+    }
+
+    Component {
+        id: profileComp
+
+        ProfileSettings {
+            anchors.fill: parent
+        }
+
     }
 
     Component {

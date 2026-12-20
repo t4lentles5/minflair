@@ -15,6 +15,18 @@ Item {
     property var weatherLocation: null
     property string temperatureUnit: "celsius"
     property string githubUsername: ""
+    property string dashboardAvatar: "auto"
+    property string dashboardBanner: "wallpaper"
+    property var avatarCrop: ({
+    })
+    property var bannerCrop: ({
+    })
+    property var customProfileImages: ({
+    })
+    property string profileNameSource: "auto"
+    property string profileName: ""
+    property string profileBioSource: "github"
+    property string profileBio: ""
     property string githubToken: ""
     property string musicPlayer: "none"
     property string musicPlayerCommand: ""
@@ -279,6 +291,15 @@ Item {
                 "weatherLocation": settingsService.weatherLocation,
                 "temperatureUnit": settingsService.temperatureUnit,
                 "githubUsername": settingsService.githubUsername,
+                "dashboardAvatar": settingsService.dashboardAvatar,
+                "dashboardBanner": settingsService.dashboardBanner,
+                "avatarCrop": settingsService.avatarCrop,
+                "bannerCrop": settingsService.bannerCrop,
+                "customProfileImages": settingsService.customProfileImages,
+                "profileNameSource": settingsService.profileNameSource,
+                "profileName": settingsService.profileName,
+                "profileBioSource": settingsService.profileBioSource,
+                "profileBio": settingsService.profileBio,
                 "githubToken": settingsService.githubToken,
                 "musicPlayer": settingsService.musicPlayer,
                 "musicPlayerCommand": settingsService.musicPlayerCommand,
@@ -394,6 +415,30 @@ fi"];
                         settingsService.temperatureUnit = ["system", "fahrenheit"].includes(prefs.temperatureUnit) ? prefs.temperatureUnit : "celsius";
                         if (prefs.githubUsername !== undefined)
                             settingsService.githubUsername = prefs.githubUsername;
+
+                        if (typeof prefs.dashboardAvatar === "string")
+                            settingsService.dashboardAvatar = prefs.dashboardAvatar;
+
+                        if (typeof prefs.dashboardBanner === "string")
+                            settingsService.dashboardBanner = prefs.dashboardBanner;
+
+                        settingsService.avatarCrop = prefs.avatarCrop || {
+                        };
+                        settingsService.bannerCrop = prefs.bannerCrop || {
+                        };
+                        settingsService.customProfileImages = prefs.customProfileImages || {
+                        };
+                        if (typeof prefs.profileNameSource === "string")
+                            settingsService.profileNameSource = prefs.profileNameSource;
+
+                        if (typeof prefs.profileName === "string")
+                            settingsService.profileName = prefs.profileName;
+
+                        if (typeof prefs.profileBioSource === "string")
+                            settingsService.profileBioSource = prefs.profileBioSource;
+
+                        if (typeof prefs.profileBio === "string")
+                            settingsService.profileBio = prefs.profileBio;
 
                         if (prefs.githubToken !== undefined)
                             settingsService.githubToken = prefs.githubToken;
