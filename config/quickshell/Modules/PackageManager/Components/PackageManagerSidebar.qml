@@ -8,12 +8,12 @@ AppSidebar {
     id: sidebarRoot
 
     required property var managerRoot
+    readonly property alias searchField: searchField
 
-    title: "PACKAGES"
-    subtitle: "SOFTWARE & SYSTEM UPDATES"
+    showSearch: managerRoot.actionMode !== "update"
 
     SidebarSectionLabel {
-        text: "MODES"
+        text: "Packages"
     }
 
     // Mode 1: Discover
@@ -51,8 +51,8 @@ AppSidebar {
     // Categories Section (Featured for Discover Mode)
     SidebarSectionLabel {
         visible: managerRoot.actionMode === "install"
-        text: "FEATURED"
-        sectionTopMargin: Constants.sizeMd
+        text: "Featured"
+        sectionTopMargin: Constants.sizeXl
     }
 
     Repeater {
@@ -95,8 +95,37 @@ AppSidebar {
 
     }
 
-    Item {
-        Layout.preferredHeight: Constants.sizeMd
+    search: AppSearchBar {
+        id: searchField
+
+        placeholderText: managerRoot.actionMode === "remove" ? "Search installed (/)" : "Search packages (/)"
+        text: managerRoot.searchText
+        onSearchRequested: (text) => {
+            managerRoot.searchText = text;
+            managerRoot.stopSearchTimers();
+            managerRoot.restartDebounceTimer();
+        }
+        textField.onTextChanged: {
+            if (searchField.textField.text.length > 0 && !searchField.textField.activeFocus)
+                searchField.textField.forceActiveFocus();
+
+        }
+        textField.Keys.onPressed: function(event) {
+            if (event.key === Qt.Key_Escape) {
+                if (managerRoot.searchText !== "") {
+                    managerRoot.searchText = "";
+                    event.accepted = true;
+                    return ;
+                }
+                if (managerRoot.contentCompRef)
+                    managerRoot.contentCompRef.focusListView();
+                else
+                    searchField.textField.focus = false;
+                event.accepted = true;
+                return ;
+            }
+            managerRoot.handleKeyPress(event, true);
+        }
     }
 
 }

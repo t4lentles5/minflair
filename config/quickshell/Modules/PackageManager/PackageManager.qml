@@ -30,8 +30,8 @@ AppWindow {
     property alias selectedCategory: controller.selectedCategory
     property alias currentSearchQuery: controller.currentSearchQuery
     property alias isSearching: controller.isSearching
-    property alias searchFieldRef: pkgHeader.searchField
-    readonly property alias searchField: pkgHeader.searchField
+    property alias searchFieldRef: sidebar.searchField
+    readonly property alias searchField: sidebar.searchField
     readonly property var categoryList: controller.categoryList
     readonly property alias detailsOverlayRef: detailsOverlay
     readonly property alias pageTransitionRef: pageTransition
@@ -114,13 +114,14 @@ AppWindow {
     widgetId: "packagemanager"
     windowTitle: "Minflair Package Manager"
     contentPadding: 0
+    searchInput: installConsole.visible || detailsOverlay.visible || actionMode === "update" ? null : sidebar.searchField.textField
     onIsOpenChanged: {
         if (isOpen) {
             controller.stopSearchTimers();
             controller.isSearching = false;
             controller.currentSearchQuery = "";
-            if (pkgHeader.searchField)
-                pkgHeader.searchField.textField.text = "";
+            if (sidebar.searchField)
+                sidebar.searchField.textField.text = "";
 
             controller.allResults = [];
             controller.installingPkg = "";
@@ -174,16 +175,6 @@ AppWindow {
                 installConsole.focusTerminal();
             else if (contentComp)
                 contentComp.focusListView();
-        }
-    }
-
-    Shortcut {
-        enabled: !installConsole.visible
-        sequence: "/"
-        onActivated: {
-            if (!searchField.textField.activeFocus && !detailsOverlay.visible)
-                root.focusSearch();
-
         }
     }
 
@@ -255,7 +246,6 @@ AppWindow {
                     id: pkgHeader
 
                     managerRoot: root
-                    contentComp: contentComp
                 }
 
                 Item {

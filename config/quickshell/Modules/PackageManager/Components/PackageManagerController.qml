@@ -371,12 +371,6 @@ Item {
                 listV.currentIndex--;
                 event.accepted = true;
             }
-        } else if (event.key === Qt.Key_Slash) {
-            if (!fromSearch && (!managerRoot.detailsOverlayRef || !managerRoot.detailsOverlayRef.visible)) {
-                controller.focusSearch();
-                event.accepted = true;
-                return ;
-            }
         } else if (event.key === Qt.Key_Escape) {
             if (!fromSearch) {
                 controller.focusSearch();

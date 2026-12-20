@@ -35,6 +35,21 @@ def installed_names():
     return set(result.stdout.split()) if result.returncode == 0 else None
 
 
+def create_screen(pyte):
+    class InstallScreen(pyte.HistoryScreen):
+        dropped_rows = 0
+
+        def index(self):
+            # Keep the UI anchored to the same lines as the bounded history rolls.
+            bottom = self.margins.bottom if self.margins else self.lines - 1
+            history = self.history.top
+            if self.cursor.y == bottom and len(history) == history.maxlen:
+                self.dropped_rows += 1
+            super().index()
+
+    return InstallScreen(COLUMNS, ROWS, history=200)
+
+
 def show_output(stream, screen, output):
     stream.feed(output)
     history = [
@@ -56,13 +71,14 @@ def show_output(stream, screen, output):
     cursor = len(before_cursor.encode("utf-16-le")) // 2
     send(
         output="\n".join(history + display),
+        droppedRows=screen.dropped_rows,
         cursor=-1 if screen.cursor.hidden else cursor,
     )
 
 
 def run_terminal(command, env, pyte, screen=None):
     if screen is None:
-        screen = pyte.HistoryScreen(COLUMNS, ROWS, history=200)
+        screen = create_screen(pyte)
     stream = pyte.ByteStream(screen)
     pid, terminal = pty.fork()
     if pid == 0:
@@ -210,7 +226,7 @@ def run_operation(helper, helper_path, action, flags, operation, packages, pyte)
             command.append("--nosudoloop")
         before = installed_names() if action != "update" else None
         if action == "update":
-            screen = pyte.HistoryScreen(COLUMNS, ROWS, history=200)
+            screen = create_screen(pyte)
             code = run_terminal(
                 [str(adapter), "/usr/bin/pacman", *flags], env, pyte, screen
             )

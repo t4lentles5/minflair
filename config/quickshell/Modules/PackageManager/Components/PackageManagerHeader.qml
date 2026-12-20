@@ -7,8 +7,6 @@ AppHeader {
     id: headerRoot
 
     required property var managerRoot
-    property var contentComp: null
-    readonly property alias searchField: searchField
 
     title: {
         if (managerRoot.actionMode === "install")
@@ -19,8 +17,8 @@ AppHeader {
 
         return "System Updates";
     }
-    category: "PACMAN & AUR"
-    subtitle: {
+    icon: managerRoot.actionMode === "install" ? "rocket" : managerRoot.actionMode === "remove" ? "box" : "update"
+    statusText: {
         if (managerRoot.isSearching)
             return "Searching packages...";
 
@@ -33,52 +31,6 @@ AppHeader {
         if (managerRoot.actionMode === "remove")
             return managerRoot.resultsModel.count + " packages installed";
 
-        return "Curated software and community repositories";
+        return "";
     }
-    showDivider: true
-
-    Rectangle {
-        visible: managerRoot.actionMode !== "update"
-        Layout.preferredWidth: 260
-        Layout.preferredHeight: 34
-        color: "transparent"
-        Layout.alignment: Qt.AlignVCenter
-
-        ThemedSearchBar {
-            id: searchField
-
-            anchors.fill: parent
-            customSize: Constants.sizeSm
-            placeholderText: managerRoot.actionMode === "remove" ? "Search installed (/)..." : "Search to install (/)..."
-            text: managerRoot.searchText
-            onSearchRequested: (text) => {
-                managerRoot.searchText = text;
-                managerRoot.stopSearchTimers();
-                managerRoot.restartDebounceTimer();
-            }
-            textField.onTextChanged: {
-                if (searchField.textField.text.length > 0 && !searchField.textField.activeFocus)
-                    searchField.textField.forceActiveFocus();
-
-            }
-            textField.Keys.onPressed: function(event) {
-                if (event.key === Qt.Key_Escape) {
-                    if (managerRoot.searchText !== "") {
-                        managerRoot.searchText = "";
-                        event.accepted = true;
-                        return ;
-                    }
-                    if (headerRoot.contentComp)
-                        headerRoot.contentComp.focusListView();
-                    else
-                        searchField.textField.focus = false;
-                    event.accepted = true;
-                    return ;
-                }
-                managerRoot.handleKeyPress(event, true);
-            }
-        }
-
-    }
-
 }
