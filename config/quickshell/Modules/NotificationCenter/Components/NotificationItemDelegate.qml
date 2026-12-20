@@ -1,10 +1,5 @@
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Layouts
-import Quickshell
 import qs.Core
-import qs.Core.Components
-import qs.Core.Utils
 import qs.Modules.Notifications.Components
 
 Rectangle {
@@ -18,7 +13,6 @@ Rectangle {
     property bool isDeletingAnim: false
     property bool flat: false
     readonly property real targetHeight: isDeletingAnim ? 0 : (delegateLayout.implicitHeight + Constants.panelCardPadding * 2)
-    readonly property var parsedNotif: NotificationUtils.parse(notifData)
 
     function startDeleteAnimation() {
         if (isDeletingAnim)
@@ -78,115 +72,19 @@ Rectangle {
             }
         }
 
-        RowLayout {
+        NotificationContentRow {
             id: delegateLayout
 
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.margins: Constants.panelCardPadding
-            spacing: Constants.sizeSm
-
-            NotificationIcon {
-                id: iconContainer
-
-                Layout.alignment: Qt.AlignTop | Qt.AlignLeft
-                Layout.topMargin: Constants.size3Xs
-                Layout.preferredWidth: iconContainer.isUrgencyIcon ? Constants.sizeLg : Constants.size3Xl
-                Layout.preferredHeight: iconContainer.isUrgencyIcon ? Constants.sizeLg : Constants.size3Xl
-                notifData: delegateRoot.notifData
-                bgColor: Qt.alpha(Theme.bg, 0)
-            }
-
-            ColumnLayout {
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignTop
-                spacing: Constants.size3Xs
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Constants.sizeXs
-
-                    ThemedText {
-                        Layout.fillWidth: true
-                        text: delegateRoot.notifData?.appName || "Other"
-                        color: Theme.accent
-                        font.weight: Font.DemiBold
-                        customSize: Constants.captionSize
-                        elide: Text.ElideRight
-                    }
-
-                    ThemedText {
-                        Layout.alignment: Qt.AlignVCenter
-                        text: {
-                            if (!delegateRoot.notifData)
-                                return "";
-
-                            let ts = delegateRoot.notifData.timestamp;
-                            if (!ts)
-                                return "Just now";
-
-                            return TimeUtils.timeAgo(ts, delegateRoot.currentTime);
-                        }
-                        color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
-                        customSize: Constants.captionSize
-                    }
-
-                    SvgIconButton {
-                        id: expandButton
-
-                        Layout.alignment: Qt.AlignVCenter
-                        padding: Constants.size2Xs
-                        iconSize: Constants.captionSize
-                        icon: "chevron-down"
-                        iconColor: Theme.muted
-                        rotation: delegateRoot.expanded ? 180 : 0
-                        visible: bodyText.truncated || summaryText.truncated || delegateRoot.expanded
-                        enabled: !delegateRoot.isDeletingAnim
-                        flat: true
-                        onClicked: {
-                            delegateRoot.expanded = !delegateRoot.expanded;
-                        }
-
-                        Behavior on rotation {
-                            NumberAnimation {
-                                duration: Constants.animNormal
-                                easing.type: Easing.OutQuint
-                            }
-
-                        }
-
-                    }
-
-                }
-
-                ThemedText {
-                    id: summaryText
-
-                    Layout.fillWidth: true
-                    text: delegateRoot.parsedNotif.title
-                    visible: text !== "" && text !== delegateRoot.notifData?.appName
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
-                    maximumLineCount: delegateRoot.expanded ? 100 : 2
-                    wrapMode: Text.Wrap
-                }
-
-                ThemedText {
-                    id: bodyText
-
-                    text: delegateRoot.parsedNotif.message
-                    color: Qt.alpha(Theme.fg, Constants.secondaryIconOpacity)
-                    customSize: Constants.sizeSm
-                    wrapMode: Text.Wrap
-                    Layout.fillWidth: true
-                    maximumLineCount: delegateRoot.expanded ? 100 : 2
-                    elide: Text.ElideRight
-                    visible: text !== ""
-                }
-
-            }
-
+            notifData: delegateRoot.notifData
+            currentTime: delegateRoot.currentTime
+            expandable: true
+            expanded: delegateRoot.expanded
+            enabled: !delegateRoot.isDeletingAnim
+            onToggleRequested: delegateRoot.expanded = !delegateRoot.expanded
         }
 
         Behavior on x {
