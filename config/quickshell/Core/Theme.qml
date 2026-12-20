@@ -36,6 +36,9 @@ QtObject {
     property color overlayBase: isDark ? Qt.rgba(fg.r * 0.3 + accent.r * 0.7, fg.g * 0.3 + accent.g * 0.7, fg.b * 0.3 + accent.b * 0.7, 1) : accent
     property color bgSecondary: Qt.rgba(overlayBase.r, overlayBase.g, overlayBase.b, isDark ? 0.06 : 0.1)
     property color bgTertiary: Qt.rgba(overlayBase.r, overlayBase.g, overlayBase.b, isDark ? 0.02 : 0.04)
+    readonly property color bgHover: Qt.alpha(fg, isDark ? 0.14 : 0.2)
+    readonly property color bgPressed: Qt.alpha(fg, isDark ? 0.18 : 0.24)
+    readonly property color bgSelected: Qt.alpha(fg, isDark ? 0.1 : 0.16)
     property color bgAccent: Qt.rgba(accent.r, accent.g, accent.b, isDark ? 0.15 : 0.3)
     property color bgAccentComplementary: Qt.rgba(accentComplementary.r, accentComplementary.g, accentComplementary.b, isDark ? 0.15 : 0.3)
     property color fg: themes[0].dark.fg

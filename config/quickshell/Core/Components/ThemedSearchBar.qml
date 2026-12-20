@@ -16,8 +16,8 @@ FocusScope {
     property bool showClearButton: true
     property bool autoFocus: true
     property alias textField: searchInput
-    property color backgroundColor: Theme.bgSecondary
-    property int backgroundRadius: Constants.sizeMd
+    property color backgroundColor: hover.hovered ? Theme.bgSecondary : Theme.bgTertiary
+    property int backgroundRadius: Constants.sizeSm
 
     signal searchRequested(string text)
     signal accepted()
@@ -25,6 +25,10 @@ FocusScope {
     Keys.forwardTo: [searchInput]
     Layout.fillWidth: true
     Layout.preferredHeight: preferredHeight
+
+    HoverHandler {
+        id: hover
+    }
 
     Rectangle {
         id: bgRect
@@ -34,6 +38,39 @@ FocusScope {
         radius: root.backgroundRadius
 
         Behavior on color {
+            ColorAnimation {
+                duration: Constants.animFast
+            }
+
+        }
+
+    }
+
+    // Fade the focused surface separately to avoid interpolating opaque and tinted RGB values.
+    Rectangle {
+        anchors.fill: bgRect
+        radius: bgRect.radius
+        color: Theme.opaqueBg
+        opacity: searchInput.activeFocus ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Constants.animFast
+                easing.type: Easing.OutCubic
+            }
+
+        }
+
+    }
+
+    Rectangle {
+        anchors.fill: bgRect
+        radius: bgRect.radius
+        color: Qt.alpha(Theme.bg, 0)
+        border.width: Constants.hairline
+        border.color: searchInput.activeFocus ? Qt.alpha(Theme.fg, Constants.secondaryTextOpacity) : (hover.hovered ? Theme.muted : Theme.border)
+
+        Behavior on border.color {
             ColorAnimation {
                 duration: Constants.animFast
             }

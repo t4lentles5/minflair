@@ -1,20 +1,14 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.Core
-import qs.Core.Components
 
-// The uppercase title that groups a run of rows inside an app sidebar.
 ThemedText {
-    id: root
+    property int sectionTopMargin: 0
 
-    // Sections that follow a group of rows need more space above them.
-    property int sectionTopMargin: Constants.size2Xs
-
-    customSize: Constants.sizeXs + 2
-    font.weight: Font.Bold
-    font.letterSpacing: 0.9
-    color: Theme.muted
-    Layout.leftMargin: Constants.sizeLg
-    Layout.topMargin: root.sectionTopMargin
-    Layout.bottomMargin: Constants.size2Xs
+    customSize: Constants.captionSize
+    font.weight: Font.DemiBold
+    color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
+    Layout.leftMargin: Constants.sizeSm
+    Layout.topMargin: sectionTopMargin
+    Layout.bottomMargin: Constants.sizeXs
 }

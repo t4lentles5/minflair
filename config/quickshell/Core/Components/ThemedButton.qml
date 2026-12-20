@@ -6,7 +6,8 @@ Rectangle {
     id: root
 
     property string text: ""
-    property color textColor: Theme.accent
+    property string icon: ""
+    property color textColor: primary ? Theme.opaqueBg : Theme.fg
     property bool primary: false
     property bool disabled: false
     property alias mouseArea: buttonMouse
@@ -15,11 +16,11 @@ Rectangle {
 
     implicitWidth: buttonLayout.implicitWidth + Constants.sizeLg * 2
     implicitHeight: buttonLayout.implicitHeight + Constants.sizeLg
-    radius: Constants.sizeLg
-    color: root.disabled ? Theme.bgSecondary : (buttonMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary)
+    radius: Constants.sizeSm
+    color: disabled ? Theme.bgSecondary : buttonMouse.pressed ? Theme.bgPressed : buttonMouse.containsMouse ? Theme.bgHover : Theme.bgSelected
     scale: (buttonMouse.pressed && !root.disabled) ? Constants.controlPressedScale : 1
-    border.width: root.disabled ? 0 : 1
-    border.color: root.disabled ? Theme.muted : Theme.accent
+    border.width: primary || disabled ? 0 : Constants.hairline
+    border.color: !disabled && (buttonMouse.containsMouse || buttonMouse.pressed) ? Theme.muted : Theme.border
     gradient: primary && !disabled ? primaryFill : null
 
     Gradient {
@@ -60,6 +61,15 @@ Rectangle {
         anchors.centerIn: parent
         spacing: Constants.sizeXs
 
+        SvgIcon {
+            visible: root.icon !== ""
+            icon: root.icon
+            iconSize: Constants.sizeLg
+            iconColor: root.disabled ? Theme.muted : root.textColor
+            flat: true
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
         ThemedText {
             text: root.text
             font.bold: true
@@ -97,8 +107,8 @@ Rectangle {
 
     }
 
-    Behavior on border.width {
-        NumberAnimation {
+    Behavior on border.color {
+        ColorAnimation {
             duration: Constants.animFast
         }
 

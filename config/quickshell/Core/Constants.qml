@@ -35,6 +35,9 @@ QtObject {
     readonly property int panelCardPadding: sizeSm
     readonly property int panelCardSpacing: sizeLg
     readonly property int notificationCenterHeight: 450
+    readonly property int appSidebarWidth: 240
+    readonly property int appNavIconSize: 18
+    readonly property int appNavRowHeight: Math.max(size4Xl, Math.ceil(appNavIconSize * SettingsService.fontScale) + sizeLg)
     // Control Center
     readonly property int controlCenterWidth: 500
     readonly property int quickTileWidth: 200
