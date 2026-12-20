@@ -24,7 +24,7 @@ Row {
     }
 
     ThemedButton {
-        radius: DisplayProfileService.gameModeActive ? 0 : Constants.sizeLg
+        radius: DisplayProfileService.gameModeActive ? 0 : Constants.sizeSm
         height: Constants.size4Xl
         disabled: root.controller.finishing
         text: disabled ? "Finishing…" : RecorderService.pending ? "Cancel" : "Stop"

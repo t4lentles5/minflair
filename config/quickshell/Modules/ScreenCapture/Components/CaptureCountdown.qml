@@ -55,7 +55,7 @@ Row {
     }
 
     ThemedButton {
-        radius: DisplayProfileService.gameModeActive ? 0 : Constants.sizeLg
+        radius: DisplayProfileService.gameModeActive ? 0 : Constants.sizeSm
         text: "Cancel"
         height: Constants.size4Xl
         onClicked: root.controller.dismiss()
