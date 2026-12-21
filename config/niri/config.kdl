@@ -269,7 +269,6 @@ include optional=true "minflair-colors.kdl"
 // See the binds section below for more spawn examples.
 
 // Start the services used by the Minflair desktop.
-spawn-at-startup "awww-daemon"
 spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
 spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
 spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
