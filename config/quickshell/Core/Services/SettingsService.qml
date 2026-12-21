@@ -63,6 +63,7 @@ Item {
     property bool islandSinglePill: false
     readonly property int barWidgetHeight: 28
     property int numberOfWorkspaces: 10
+    property string lastLoginAvatar: ""
 
     function saveSettings() {
         saveTimer.restart();
@@ -126,6 +127,19 @@ Item {
         counts[desktopId] = (counts[desktopId] || 0) + 1;
         launcherLaunchCounts = counts;
         saveSettings();
+    }
+
+    function syncLoginAvatar(refreshGithub = false) {
+        const usesGithub = dashboardAvatar === "github" || dashboardAvatar === "auto";
+        if (refreshGithub && usesGithub)
+            lastLoginAvatar = "";
+
+        const key = JSON.stringify([dashboardAvatar, avatarCrop, usesGithub ? githubUsername : ""]);
+        if (!settingsLoaded || settingsSaver.running || avatarExporter.running || key === lastLoginAvatar)
+            return ;
+
+        lastLoginAvatar = key;
+        avatarExporter.running = true;
     }
 
     Component.onCompleted: {
@@ -271,6 +285,11 @@ Item {
             saveSettings();
 
     }
+    onSettingsLoadedChanged: {
+        if (settingsLoaded) {
+            syncLoginAvatar();
+        }
+    }
 
     Timer {
         id: saveTimer
@@ -339,11 +358,11 @@ Item {
                 "islandSinglePill": settingsService.islandSinglePill,
                 "numberOfWorkspaces": settingsService.numberOfWorkspaces
             };
-            // SDDM only reads fontFamily from its preferences file, so credentials
-            // are never written to /var/tmp (it is world readable and persists
-            // across reboots).
+            // Only public display preferences belong in the shared greeter cache.
             let sddmData = {
-                "fontFamily": settingsService.fontFamily
+                "fontFamily": settingsService.fontFamily,
+                "fontScale": settingsService.fontScale,
+                "clock24h": settingsService.clock24h
             };
             settingsSaver.running = false;
             // The file holds the GitHub token, so it is created with a
@@ -587,6 +606,26 @@ fi"];
 
     Process {
         id: settingsSaver
+
+        onExited: (code) => {
+            if (code === 0)
+                settingsService.syncLoginAvatar();
+
+        }
+    }
+
+    Process {
+        id: avatarExporter
+
+        command: ["python3", Quickshell.shellDir + "/Scripts/theme/sddm_avatar.py"]
+        onExited: (code) => {
+            if (code !== 0) {
+                settingsService.lastLoginAvatar = "";
+                console.warn("Could not update the SDDM avatar");
+            } else {
+                settingsService.syncLoginAvatar();
+            }
+        }
     }
 
     Process {

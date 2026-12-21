@@ -18,6 +18,15 @@ QtObject {
     property int size3Xl: 32
     property int size4Xl: 40
     property int size5Xl: 48
+    readonly property int lockClockSize: size5Xl * 2 + sizeLg
+    readonly property int lockInputWidth: size5Xl * 6
+    readonly property int lockEntryDuration: Math.round(700 * durationFactor)
+    readonly property int lockFrameTimeout: 100
+    readonly property int lockIdleDelay: 12000
+    readonly property int lockConfirmDelay: 4000
+    readonly property real lockSurfaceOpacity: 0.68
+    readonly property real lockEdgeOpacity: 0.48
+    readonly property real lockCenterOpacity: 0.66
     readonly property int profileAvatarSize: size5Xl + sizeLg
     readonly property int profileCardWidth: 378
     readonly property int cropEditorWidth: size5Xl * 12

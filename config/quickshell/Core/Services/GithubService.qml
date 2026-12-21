@@ -184,6 +184,9 @@ Item {
             if (exitCode === 0) {
                 try {
                     let parsed = JSON.parse(fetchInfoOutput.text);
+                    if (parsed.avatar_path)
+                        SettingsService.syncLoginAvatar(true);
+
                     if (parsed.profile) {
                         githubService.hasToken = parsed.hasToken === true;
                         applyProfileData(parsed.profile, parsed.avatar_path);

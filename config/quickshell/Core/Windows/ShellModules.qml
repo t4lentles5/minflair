@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import qs.Core
 import qs.Core.Components
 import qs.Core.Services
@@ -189,6 +190,15 @@ Item {
         target: WallpaperManager
     }
 
+    // DPMS changes need not coincide with workspace or monitor changes.
+    Timer {
+        interval: 2000
+        running: CompositorService.isHyprland && WallpaperManager.animated
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: Hyprland.refreshMonitors()
+    }
+
     Variants {
         model: SettingsService.settingsLoaded ? Quickshell.screens : []
 
@@ -196,7 +206,7 @@ Item {
             required property var modelData
 
             screen: modelData
-            sessionLocked: lockScreen.sessionLocked
+            lockHost: WallpaperManager.animated ? lockScreen.wallpaperHostFor(modelData) : null
         }
 
     }

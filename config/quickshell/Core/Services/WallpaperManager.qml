@@ -11,15 +11,11 @@ QtObject {
     property string currentWallpaperPath: ""
     readonly property string directory: Quickshell.env("HOME") + "/Pictures/Wallpapers/"
     readonly property string displayPath: pendingPath || currentWallpaperPath
+    readonly property bool animated: /\.(gif|webp|mp4|webm)$/i.test(currentWallpaperPath)
     readonly property string previewUrl: poster.url
     readonly property int transitionDuration: transitionStep >= 240 ? Constants.animFast : transitionStep >= 180 ? Constants.animNormal : transitionStep >= 120 ? Constants.animSlow : Constants.animExpressive
     property string pendingPath: ""
     property WallpaperPoster poster
-
-    poster: WallpaperPoster {
-        path: root.currentWallpaperPath
-    }
-
     property string transitionType: HyprlandService.wpTransitionType
     property int transitionStep: HyprlandService.wpTransitionStep
     property string resizeMode: HyprlandService.wpResizeMode
@@ -101,6 +97,10 @@ QtObject {
 
     Component.onCompleted: {
         wallpaperLoader.running = true;
+    }
+
+    poster: WallpaperPoster {
+        path: root.currentWallpaperPath
     }
 
     shuffleTimer: Timer {
