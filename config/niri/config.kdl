@@ -3,6 +3,10 @@
 // Check the wiki for a full description of the configuration:
 // https://niri-wm.github.io/niri/Configuration:-Introduction
 
+environment {
+    QT_QPA_PLATFORMTHEME "qt5ct"
+}
+
 // Niri uses the first matching output rule.
 include optional=true "minflair-displays.kdl"
 
