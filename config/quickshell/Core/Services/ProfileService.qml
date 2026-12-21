@@ -30,7 +30,7 @@ Item {
     }
     readonly property string systemAvatar: "file://" + Quickshell.env("HOME") + "/.face"
     readonly property string defaultAvatar: GithubService.avatarUrl || systemAvatar
-    readonly property string wallpaper: WallpaperManager.currentWallpaperPath ? "file://" + WallpaperManager.currentWallpaperPath.split("/").map(encodeURIComponent).join("/") : ""
+    readonly property string wallpaper: WallpaperManager.previewUrl
     readonly property string avatar: {
         const choice = SettingsService.dashboardAvatar;
         if (choice.startsWith("file:///"))

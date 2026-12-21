@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.Core
 import qs.Core.Components
 import qs.Core.Services
@@ -11,6 +12,7 @@ import qs.Modules.PackageManager.Components
 import qs.Modules.Pomodoro
 import qs.Modules.ScreenCapture
 import qs.Modules.Settings
+import qs.Modules.Wallpaper
 import qs.Modules.WallpaperSelector
 
 Item {
@@ -175,6 +177,26 @@ Item {
             Pomodoro {
             }
 
+        }
+
+    }
+
+    Connections {
+        function onWallpaperError(message) {
+            root.notificationService.notify("Wallpaper", message, "picture");
+        }
+
+        target: WallpaperManager
+    }
+
+    Variants {
+        model: SettingsService.settingsLoaded ? Quickshell.screens : []
+
+        delegate: WallpaperWindow {
+            required property var modelData
+
+            screen: modelData
+            sessionLocked: lockScreen.sessionLocked
         }
 
     }

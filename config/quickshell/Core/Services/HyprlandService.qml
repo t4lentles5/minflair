@@ -14,13 +14,9 @@ Item {
     property bool wpAutoShuffle: false
     property int wpShuffleInterval: 10
     property bool wpEnableTransitions: true
-    property string wpTransitionType: "grow"
-    property string wpTransitionPos: "center"
+    property string wpTransitionType: "fade"
     property int wpTransitionStep: 120
-    property int wpTransitionFps: 60
-    property int wpTransitionAngle: 30
     property string wpResizeMode: "crop"
-    property string wpCropGravity: "center"
     property bool hyprBlur: false
     property int hyprRounding: Constants.size3Xl
     property int hyprActiveOpacity: 100
@@ -157,37 +153,15 @@ Item {
             SettingsService.saveSettings();
 
     }
-    onWpTransitionPosChanged: {
-        if (SettingsService.settingsLoaded)
-            SettingsService.saveSettings();
-
-    }
     onWpTransitionStepChanged: {
         if (SettingsService.settingsLoaded)
             SettingsService.saveSettings();
 
     }
-    onWpTransitionFpsChanged: {
-        if (SettingsService.settingsLoaded)
-            SettingsService.saveSettings();
-
-    }
-    onWpTransitionAngleChanged: {
-        if (SettingsService.settingsLoaded)
-            SettingsService.saveSettings();
-
-    }
     onWpResizeModeChanged: {
-        if (SettingsService.settingsLoaded) {
+        if (SettingsService.settingsLoaded)
             SettingsService.saveSettings();
-            WallpaperManager.reapplyCurrentWallpaper();
-        }
-    }
-    onWpCropGravityChanged: {
-        if (SettingsService.settingsLoaded) {
-            SettingsService.saveSettings();
-            WallpaperManager.reapplyCurrentWallpaper();
-        }
+
     }
     onKeyboardLayoutChanged: {
         if (!SettingsService.settingsLoaded)

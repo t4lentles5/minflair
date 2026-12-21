@@ -115,6 +115,25 @@ Item {
         return slot * (previewWidth + layoutSpacing - cardItemWidth) + (previewWidth - cardItemWidth) / 2 + shift;
     }
 
+    // Only user navigation applies a wallpaper. Opening the selector and
+    // rebuilding its model also change currentIndex, but must not apply it.
+    function applyHighlight() {
+        highlightDelay.stop();
+        if (positioning || wallView.currentIndex < 0)
+            return;
+
+        const path = filteredModel.get(wallView.currentIndex)?.rawPath;
+        if (path && path !== WallpaperManager.displayPath)
+            WallpaperManager.requestWallpaper(path);
+    }
+
+    Timer {
+        id: highlightDelay
+
+        interval: Constants.animFast
+        onTriggered: root.applyHighlight()
+    }
+
     function selectIndex(idx, direction = 0) {
         repeatDirection = direction;
         if (filteredModel.count === 0)
@@ -127,14 +146,21 @@ Item {
         wallView.cancelFlick();
         wallView.currentIndex = newIdx;
         wallView.positionSelection();
+        if (direction)
+            highlightDelay.restart();
+        else
+            applyHighlight();
     }
 
     function releaseKey(event) {
         if (event.isAutoRepeat)
             return;
 
-        if ((event.key === Qt.Key_Right && repeatDirection === 1) || (event.key === Qt.Key_Left && repeatDirection === -1))
+        if ((event.key === Qt.Key_Right && repeatDirection === 1) || (event.key === Qt.Key_Left && repeatDirection === -1)) {
             repeatDirection = 0;
+            if (highlightDelay.running)
+                applyHighlight();
+        }
     }
 
     function handleKey(event) {
@@ -165,6 +191,8 @@ Item {
                 event.accepted = true;
             }
         } else if (event.key === Qt.Key_Escape) {
+            if (highlightDelay.running)
+                applyHighlight();
             if (root.widget && root.widget.close !== undefined)
                 root.widget.close();
             else if (root.widget && root.widget.isOpen !== undefined)
@@ -176,6 +204,7 @@ Item {
     }
 
     function filterWallpapers(query) {
+        highlightDelay.stop();
         root.repeatDirection = 0;
         root.positioning = true;
         slide.stop();
@@ -190,7 +219,7 @@ Item {
         }
         let selected = filteredModel.count ? 0 : -1;
         for (let j = 0; j < filteredModel.count; j++) {
-            if (filteredModel.get(j).name === WallpaperManager.currentWallpaper) {
+            if (filteredModel.get(j).rawPath === WallpaperManager.displayPath) {
                 selected = j;
                 break;
             }
@@ -205,9 +234,9 @@ Item {
         if (!targetPath)
             return ;
 
-        let parts = targetPath.split('/');
-        let wallName = parts[parts.length - 1];
-        WallpaperManager.applyWallpaperWithSync(wallName, targetPath);
+        highlightDelay.stop();
+        if (targetPath !== WallpaperManager.displayPath)
+            WallpaperManager.requestWallpaper(targetPath);
         if (root.widget && root.widget.close !== undefined)
             root.widget.close();
         else if (root.widget && root.widget.isOpen !== undefined)
@@ -217,6 +246,7 @@ Item {
     }
 
     function resetWallpaperSelector() {
+        highlightDelay.stop();
         searchField.text = "";
         if (wallModel.count > 0)
             filterWallpapers("");
@@ -258,7 +288,7 @@ Item {
 
         property var lines: []
 
-        command: ["bash", "-c", "find ~/Pictures/Wallpapers -maxdepth 2 -type f 2>/dev/null | grep -iE '\\.(jpg|jpeg|png|webp|gif)$'"]
+        command: ["bash", "-c", "find ~/Pictures/Wallpapers -maxdepth 2 -type f 2>/dev/null | grep -iE '\\.(jpg|jpeg|png|webp|gif|mp4|webm)$'"]
         onExited: function(exitCode) {
             let sortedLines = lines.sort(function(a, b) {
                 return a.name.localeCompare(b.name);
@@ -291,7 +321,6 @@ Item {
                         let parts = rawPath.split('/');
                         let fileName = parts[parts.length - 1];
                         loadWallpapersProc.lines.push({
-                            "filePath": "file://" + rawPath,
                             "rawPath": rawPath,
                             "name": fileName
                         });
@@ -384,6 +413,7 @@ Item {
                     const last = count - root.visibleCards;
                     currentIndex = first <= 0 ? 0 : (first >= last ? count - 1 : first + root.middleSlot);
                     positionSelection();
+                    root.applyHighlight();
                 }
                 cacheBuffer: root.cardItemWidth * 2
                 boundsBehavior: Flickable.StopAtBounds
@@ -399,6 +429,29 @@ Item {
                         const direction = root.repeatDirection;
                         if (direction && Constants.animUltraFast > 0)
                             root.selectIndex(wallView.currentIndex + direction, direction);
+                    }
+                }
+
+                HoverHandler {
+                    // Track the pointer in the fixed viewport. Moving cards under
+                    // a stationary pointer must not override keyboard navigation.
+                    property point lastPosition: Qt.point(-1, -1)
+
+                    onHoveredChanged: {
+                        if (!hovered)
+                            lastPosition = Qt.point(-1, -1);
+                    }
+                    onPointChanged: {
+                        const pos = point.scenePosition;
+                        const moved = lastPosition.x >= 0 && (lastPosition.x !== pos.x || lastPosition.y !== pos.y);
+                        lastPosition = pos;
+                        if (!moved || point.pressedButtons || wallView.moving || root.positioning)
+                            return;
+
+                        const local = wallView.contentItem.mapFromItem(null, pos.x, pos.y);
+                        const card = wallView.contentItem.childAt(local.x, local.y);
+                        if (card && card.selectorRoot === root && card.index !== wallView.currentIndex)
+                            root.selectIndex(card.index);
                     }
                 }
 
@@ -502,7 +555,9 @@ Item {
         placeholderText: "Search wallpapers..."
         customSize: Constants.sizeMd
         onSearchRequested: (text) => {
-            return root.filterWallpapers(text);
+            root.filterWallpapers(text);
+            if (text && filteredModel.count)
+                highlightDelay.restart();
         }
         textField.Keys.onReleased: event => root.releaseKey(event)
         textField.Keys.onPressed: (event) => {

@@ -7,6 +7,8 @@ pragma Singleton
 Item {
     id: settingsService
 
+    property var wallpaperCrops: ({
+    })
     property bool settingsLoaded: false
     property string packageManagerMode: "install"
     property string aurHelper: "yay"
@@ -315,12 +317,9 @@ Item {
                 "wpShuffleInterval": HyprlandService.wpShuffleInterval,
                 "wpEnableTransitions": HyprlandService.wpEnableTransitions,
                 "wpTransitionType": HyprlandService.wpTransitionType,
-                "wpTransitionPos": HyprlandService.wpTransitionPos,
                 "wpTransitionStep": HyprlandService.wpTransitionStep,
-                "wpTransitionFps": HyprlandService.wpTransitionFps,
-                "wpTransitionAngle": HyprlandService.wpTransitionAngle,
+                "wallpaperCrops": settingsService.wallpaperCrops,
                 "wpResizeMode": HyprlandService.wpResizeMode,
-                "wpCropGravity": HyprlandService.wpCropGravity,
                 "micMuted": AudioService.micMuted,
                 "micVolume": AudioService.micVolume,
                 "quoteCategory": settingsService.quoteCategory,
@@ -483,26 +482,16 @@ fi"];
                         if (prefs.wpEnableTransitions !== undefined)
                             HyprlandService.wpEnableTransitions = prefs.wpEnableTransitions;
 
-                        if (prefs.wpTransitionType !== undefined)
+                        if (["fade", "slide", "zoom", "random"].includes(prefs.wpTransitionType))
                             HyprlandService.wpTransitionType = prefs.wpTransitionType;
-
-                        if (prefs.wpTransitionPos !== undefined)
-                            HyprlandService.wpTransitionPos = prefs.wpTransitionPos;
 
                         if (prefs.wpTransitionStep !== undefined)
                             HyprlandService.wpTransitionStep = prefs.wpTransitionStep;
 
-                        if (prefs.wpTransitionFps !== undefined)
-                            HyprlandService.wpTransitionFps = prefs.wpTransitionFps;
-
-                        if (prefs.wpTransitionAngle !== undefined)
-                            HyprlandService.wpTransitionAngle = prefs.wpTransitionAngle;
-
+                        settingsService.wallpaperCrops = prefs.wallpaperCrops || {
+                        };
                         if (prefs.wpResizeMode !== undefined)
                             HyprlandService.wpResizeMode = prefs.wpResizeMode;
-
-                        if (prefs.wpCropGravity !== undefined)
-                            HyprlandService.wpCropGravity = prefs.wpCropGravity;
 
                         // The microphone can appear after the settings were
                         // read, so the values are handed over and applied

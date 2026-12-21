@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import qs.Core
 import qs.Core.Components
+import qs.Core.Services
 
 Item {
     id: delegateRoot
@@ -9,7 +10,6 @@ Item {
     required property Item selectorRoot
     required property int index
     required property string name
-    required property string filePath
     required property string rawPath
     readonly property real distance: Math.abs(index - selectorRoot.visualIndex)
     readonly property real emphasis: Math.max(0, 1 - distance)
@@ -19,6 +19,12 @@ Item {
     z: 5 - distance
     scale: (selectorRoot.previewWidth + emphasis * (selectorRoot.selectedWidth - selectorRoot.previewWidth)) / width
     opacity: 1 - Math.min(0.52, 0.22 * distance) * (Theme.isDark ? 1 : 0.45)
+
+    WallpaperPoster {
+        id: poster
+
+        path: delegateRoot.rawPath
+    }
 
     Rectangle {
         id: cardBg
@@ -65,7 +71,7 @@ Item {
                 id: thumbImg
 
                 anchors.fill: parent
-                source: delegateRoot.filePath
+                source: poster.url
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true
@@ -100,7 +106,7 @@ Item {
         }
 
         SvgIcon {
-            visible: thumbImg.frameCount > 1
+            visible: poster.video || thumbImg.frameCount > 1
             anchors.top: parent.top
             anchors.right: parent.right
             anchors.margins: Constants.sizeXs

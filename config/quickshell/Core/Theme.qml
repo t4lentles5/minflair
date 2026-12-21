@@ -189,7 +189,8 @@ QtObject {
 
     function generateTheme(wallpaperPath) {
         generatorProc.running = false;
-        generatorProc.command = ["python3", Quickshell.shellDir + "/Scripts/theme/generate_theme.py", wallpaperPath, generateFromWallpaper ? "True" : "False"];
+        // saveScheme writes the complete shell settings after the colors arrive.
+        generatorProc.command = ["python3", Quickshell.shellDir + "/Scripts/theme/generate_theme.py", wallpaperPath, "False"];
         generatorProc.running = true;
     }
 
