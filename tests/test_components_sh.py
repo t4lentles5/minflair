@@ -30,11 +30,7 @@ class BashComponentTests(unittest.TestCase):
         env["MINFLAIR_PREFS"] = str(self.prefs)
         if manifest is not None:
             env["MINFLAIR_MANIFEST"] = str(manifest)
-        script = (
-            f'REPO_DIR="{REPO_ROOT}"\n'
-            "source lib/components.sh\n"
-            f"{body}\n"
-        )
+        script = f'REPO_DIR="{REPO_ROOT}"\n' "source lib/components.sh\n" f"{body}\n"
         return subprocess.run(
             ["bash", "-c", script],
             cwd=REPO_ROOT,
@@ -45,8 +41,7 @@ class BashComponentTests(unittest.TestCase):
 
     def test_manifest_fields_preserve_empty_columns(self):
         result = self.run_bash(
-            "manifest_fields | "
-            "awk -F'\\037' '$1 == \"quickshell\" { print $10 }'"
+            "manifest_fields | " "awk -F'\\037' '$1 == \"quickshell\" { print $10 }'"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), "Core shell, bar and widgets")
@@ -106,9 +101,7 @@ class BashComponentTests(unittest.TestCase):
         self.assertIn("would install Material-Gnome", result.stdout)
 
     def test_enabled_paths_skip_disabled_components(self):
-        result = self.run_bash(
-            "component_paths --enabled", prefs="kitty\nnvim\n"
-        )
+        result = self.run_bash("component_paths --enabled", prefs="kitty\nnvim\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         paths = result.stdout.splitlines()
         self.assertIn("config/quickshell", paths)
@@ -117,9 +110,7 @@ class BashComponentTests(unittest.TestCase):
         self.assertNotIn("config/nvim", paths)
 
     def test_disabled_paths_are_reported(self):
-        result = self.run_bash(
-            "component_paths --disabled", prefs="kitty\nnvim\n"
-        )
+        result = self.run_bash("component_paths --disabled", prefs="kitty\nnvim\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         paths = result.stdout.splitlines()
         self.assertIn("config/kitty", paths)
@@ -166,11 +157,9 @@ class BashComponentTests(unittest.TestCase):
         self.assertEqual(set(result.stdout.splitlines()), {"kitty", "nvim"})
 
     def test_components_summary_lists_enabled_and_skipped(self):
-        result = self.run_bash(
-            "components_summary", prefs="kitty\nnvim\n"
-        )
+        result = self.run_bash("components_summary", prefs="kitty\nnvim\n")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Enabled (19):", result.stdout)
+        self.assertIn("Enabled (20):", result.stdout)
         self.assertIn("Quickshell shell", result.stdout)
         self.assertIn("Skipped (2):", result.stdout)
         self.assertIn("Kitty terminal", result.stdout)
@@ -185,15 +174,11 @@ class BashComponentTests(unittest.TestCase):
         self.assertEqual(result.stdout.strip(), expected)
 
     def test_reloads_respect_component_state(self):
-        enabled = self.run_bash(
-            "component_reloads --non-core", prefs=""
-        )
+        enabled = self.run_bash("component_reloads --non-core", prefs="")
         self.assertEqual(enabled.returncode, 0, enabled.stderr)
         self.assertIn("killall -USR1 kitty", enabled.stdout.splitlines())
 
-        disabled = self.run_bash(
-            "component_reloads --non-core", prefs="kitty\n"
-        )
+        disabled = self.run_bash("component_reloads --non-core", prefs="kitty\n")
         self.assertEqual(disabled.returncode, 0, disabled.stderr)
         self.assertNotIn("killall -USR1 kitty", disabled.stdout.splitlines())
 
@@ -227,9 +212,7 @@ class BashComponentTests(unittest.TestCase):
         self.assertIn(str(zsh), result.stdout)
 
     def test_zsh_login_shell_requires_zsh(self):
-        result = self.run_bash(
-            "PATH=/nonexistent\nensure_zsh_login_shell"
-        )
+        result = self.run_bash("PATH=/nonexistent\nensure_zsh_login_shell")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("zsh is not installed", result.stderr)
 

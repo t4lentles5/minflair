@@ -21,7 +21,14 @@ class ManifestTests(unittest.TestCase):
         self.manifest = components.load_manifest(MANIFEST)
 
     def test_ids_are_unique(self):
-        self.assertEqual(len(self.manifest), 21)
+        self.assertEqual(len(self.manifest), 22)
+
+    def test_manifest_packages_are_in_the_installer_lists(self):
+        listed = set()
+        for name in ("packages.txt", "packages-aur.txt"):
+            listed.update((REPO_ROOT / name).read_text().splitlines())
+        for component in self.manifest.values():
+            self.assertFalse(set(component.packages) - listed, component.id)
 
     def test_core_components_are_expected(self):
         core = {c.id for c in self.manifest.values() if c.core}
@@ -45,18 +52,14 @@ class ManifestTests(unittest.TestCase):
                     mapped[parts[1]] = component.id
 
         config_dirs = {
-            entry.name
-            for entry in (REPO_ROOT / "config").iterdir()
-            if entry.is_dir()
+            entry.name for entry in (REPO_ROOT / "config").iterdir() if entry.is_dir()
         }
         self.assertEqual(set(mapped), config_dirs)
 
     def test_every_theme_applier_is_mapped(self):
         appliers = {
             entry.stem
-            for entry in (
-                SCRIPTS_DIR / "theme" / "theme_appliers"
-            ).glob("*.py")
+            for entry in (SCRIPTS_DIR / "theme" / "theme_appliers").glob("*.py")
             if entry.stem != "__init__"
         }
         mapped = {
@@ -138,18 +141,14 @@ class PreferenceTests(unittest.TestCase):
 
     def test_write_and_read_roundtrip(self):
         components.write_disabled(["kitty", "starship"], self.prefs)
-        self.assertEqual(
-            components.load_disabled(self.prefs), {"kitty", "starship"}
-        )
+        self.assertEqual(components.load_disabled(self.prefs), {"kitty", "starship"})
 
 
 class CliTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.prefs = Path(self.tmp.name) / "preferences.conf"
-        self.env = mock.patch.dict(
-            os.environ, {"MINFLAIR_PREFS": str(self.prefs)}
-        )
+        self.env = mock.patch.dict(os.environ, {"MINFLAIR_PREFS": str(self.prefs)})
         self.env.start()
 
     def tearDown(self):
@@ -170,9 +169,7 @@ class CliTests(unittest.TestCase):
             )
 
     def test_disable_drops_unknown_and_core_ids_from_existing_prefs(self):
-        self.prefs.write_text(
-            "does-not-exist\nquickshell\n", encoding="utf-8"
-        )
+        self.prefs.write_text("does-not-exist\nquickshell\n", encoding="utf-8")
         with redirect_stdout(io.StringIO()):
             self.assertEqual(components.main(["disable", "kitty"]), 0)
         self.assertEqual(components.load_disabled(self.prefs), {"kitty"})

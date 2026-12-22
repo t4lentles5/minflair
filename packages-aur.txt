@@ -4,3 +4,4 @@ quickshell
 tela-circle-icon-theme-dracula-git
 xxhash
 otf-geist
+ytm-rs-bin

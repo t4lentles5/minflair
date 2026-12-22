@@ -88,7 +88,7 @@ class InstallerDryRunTests(unittest.TestCase):
         for package in (
             "niri",
             "xwayland-satellite",
-            "awww",
+            "qt6-multimedia-ffmpeg",
             "wl-clipboard",
             "cliphist",
             "polkit-gnome",

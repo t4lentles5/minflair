@@ -16,7 +16,6 @@ sys.path.insert(0, str(THEME_DIR))
 import generate_theme
 from theme_extractors import palette
 
-
 COLORFUL_HISTOGRAM = {
     "#222222": 600,
     "#ff0000": 100,
@@ -185,32 +184,21 @@ class GenerateThemeTests(unittest.TestCase):
             cache = home / ".cache" / "quickshell"
             cache.mkdir(parents=True)
             with open(cache / "colorscheme.json", "w") as f:
-                json.dump(
-                    {"generateFromWallpaper": True, "wallpaperIsDark": True}, f
-                )
+                json.dump({"generateFromWallpaper": True, "wallpaperIsDark": True}, f)
 
             output = io.StringIO()
-            with mock.patch.dict(os.environ, {"HOME": str(home)}):
-                with mock.patch.object(
-                    generate_theme,
-                    "prepare_image",
-                    return_value=(str(image), str(image)),
-                ):
-                    with mock.patch.object(
-                        generate_theme, "get_brightness", return_value=0.2
-                    ):
-                        with mock.patch.object(
-                            generate_theme,
-                            "extract_histogram_colors",
-                            return_value=COLORFUL_HISTOGRAM,
-                        ):
-                            with mock.patch.object(
-                                sys,
-                                "argv",
-                                ["generate_theme.py", str(image), "True"],
-                            ):
-                                with contextlib.redirect_stdout(output):
-                                    generate_theme.main()
+            with (
+                mock.patch.dict(os.environ, {"HOME": str(home)}),
+                mock.patch(
+                    "theme_extractors.magick_utils.analyze_image",
+                    return_value=(0.2, COLORFUL_HISTOGRAM),
+                ),
+                mock.patch.object(
+                    sys, "argv", ["generate_theme.py", str(image), "True"]
+                ),
+                contextlib.redirect_stdout(output),
+            ):
+                generate_theme.main()
 
             payload = json.loads(output.getvalue().split("COLORS:", 1)[1].strip())
             self.assertEqual(payload["selected"], 0)
@@ -246,27 +234,18 @@ class GenerateThemeTests(unittest.TestCase):
             )
 
             output = io.StringIO()
-            with mock.patch.dict(os.environ, {"HOME": str(home)}):
-                with mock.patch.object(
-                    generate_theme,
-                    "prepare_image",
-                    return_value=(str(image), str(image)),
-                ):
-                    with mock.patch.object(
-                        generate_theme, "get_brightness", return_value=0.2
-                    ):
-                        with mock.patch.object(
-                            generate_theme,
-                            "extract_histogram_colors",
-                            return_value=COLORFUL_HISTOGRAM,
-                        ):
-                            with mock.patch.object(
-                                sys,
-                                "argv",
-                                ["generate_theme.py", str(image), "True"],
-                            ):
-                                with contextlib.redirect_stdout(output):
-                                    generate_theme.main()
+            with (
+                mock.patch.dict(os.environ, {"HOME": str(home)}),
+                mock.patch(
+                    "theme_extractors.magick_utils.analyze_image",
+                    return_value=(0.2, COLORFUL_HISTOGRAM),
+                ),
+                mock.patch.object(
+                    sys, "argv", ["generate_theme.py", str(image), "True"]
+                ),
+                contextlib.redirect_stdout(output),
+            ):
+                generate_theme.main()
 
             payload = json.loads(output.getvalue().split("COLORS:", 1)[1].strip())
             self.assertEqual(payload["selected"], 2)
@@ -290,27 +269,18 @@ class GenerateThemeTests(unittest.TestCase):
             )
 
             output = io.StringIO()
-            with mock.patch.dict(os.environ, {"HOME": str(home)}):
-                with mock.patch.object(
-                    generate_theme,
-                    "prepare_image",
-                    return_value=(str(image), str(image)),
-                ):
-                    with mock.patch.object(
-                        generate_theme, "get_brightness", return_value=0.2
-                    ):
-                        with mock.patch.object(
-                            generate_theme,
-                            "extract_histogram_colors",
-                            return_value=COLORFUL_HISTOGRAM,
-                        ):
-                            with mock.patch.object(
-                                sys,
-                                "argv",
-                                ["generate_theme.py", str(image), "True"],
-                            ):
-                                with contextlib.redirect_stdout(output):
-                                    generate_theme.main()
+            with (
+                mock.patch.dict(os.environ, {"HOME": str(home)}),
+                mock.patch(
+                    "theme_extractors.magick_utils.analyze_image",
+                    return_value=(0.2, COLORFUL_HISTOGRAM),
+                ),
+                mock.patch.object(
+                    sys, "argv", ["generate_theme.py", str(image), "True"]
+                ),
+                contextlib.redirect_stdout(output),
+            ):
+                generate_theme.main()
 
             payload = json.loads(output.getvalue().split("COLORS:", 1)[1].strip())
             self.assertEqual(payload["selected"], 0)

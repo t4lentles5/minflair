@@ -87,6 +87,10 @@ curl
 unrar
 socat
 qt6-imageformats
+qt6-multimedia-ffmpeg
+python-pyte
+python-pillow
+zenity
 mpv
 fnm
 polkit-gnome
@@ -94,7 +98,6 @@ ntfs-3g
 libnotify
 gnome-keyring
 libsecret
-awww
 playerctl
 ffmpeg
 exfatprogs
