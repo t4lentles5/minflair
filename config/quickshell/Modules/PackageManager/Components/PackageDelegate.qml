@@ -84,45 +84,42 @@ Item {
         id: cardBg
 
         anchors.fill: parent
-        contentPadding: Constants.sizeLg
+        contentPadding: Constants.sizeMd
         cardRadius: Constants.sizeSm
         useBorder: true
         interactionPressed: cardTap.pressed
-        backgroundColor: delegateHover.hovered ? Theme.bgSecondary : Theme.bgTertiary
+        backgroundColor: (delegateRoot.isSelected || delegateHover.hovered) ? Theme.bgSecondary : Theme.bgTertiary
         borderColor: delegateRoot.isCurrent || delegateRoot.isSelected ? Theme.accent : Theme.border
 
         ColumnLayout {
             anchors.fill: parent
-            spacing: Constants.sizeSm
+            spacing: Constants.sizeXs
 
             // Top Row: Icon container + Text + Checkbox
             RowLayout {
                 Layout.fillWidth: true
-                spacing: Constants.sizeMd
+                spacing: Constants.sizeSm
 
                 // Icon container
                 Rectangle {
-                    width: 42
-                    height: 42
+                    implicitWidth: Constants.size4Xl
+                    implicitHeight: Constants.size4Xl
                     radius: Constants.sizeXs
-                    color: Theme.bgTertiary
-                    border.color: Theme.border
-                    border.width: 1
-                    Layout.alignment: Qt.AlignTop
+                    color: Theme.bgSecondary
 
                     Image {
                         id: pkgIcon
 
                         anchors.centerIn: parent
                         source: Quickshell.iconPath(delegateRoot.name, true) || ""
-                        sourceSize.width: 26
-                        sourceSize.height: 26
-                        visible: source.toString() !== ""
+                        sourceSize.width: Constants.size2Xl + Constants.size3Xs
+                        sourceSize.height: Constants.size2Xl + Constants.size3Xs
+                        visible: status === Image.Ready
                     }
 
                     SvgIcon {
                         icon: "box"
-                        iconSize: 22
+                        iconSize: Constants.sizeXl + Constants.size3Xs
                         iconColor: Theme.muted
                         anchors.centerIn: parent
                         visible: !pkgIcon.visible
@@ -131,60 +128,23 @@ Item {
 
                 }
 
-                // Name, Repo, Version column
+                // Name and version column
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Constants.size2Xs
-                    Layout.alignment: Qt.AlignTop
 
-                    RowLayout {
-                        Layout.maximumWidth: parent.width
-                        spacing: Constants.sizeSm
-
-                        ThemedText {
-                            text: delegateRoot.name
-                            font.bold: true
-                            customSize: Constants.sizeMd
-                            color: delegateRoot.isCurrent ? Theme.accent : Theme.fg
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                        }
-
-                        Rectangle {
-                            implicitWidth: repoLabel.implicitWidth + 14
-                            implicitHeight: Constants.size2Xl
-                            radius: height / 2 + Constants.size2Xs
-                            color: delegateRoot.installed ? Theme.bgAccent : Theme.bgTertiary
-                            border.color: delegateRoot.installed ? "transparent" : Theme.border
-                            border.width: 1
-
-                            ThemedText {
-                                id: repoLabel
-
-                                anchors.centerIn: parent
-                                text: {
-                                    if (delegateRoot.installed)
-                                        return "Installed";
-
-                                    let r = (delegateRoot.source === "AUR" ? "aur" : delegateRoot.repo).toLowerCase();
-                                    if (r === "aur")
-                                        return "AUR";
-
-                                    return delegateRoot.repo.charAt(0).toUpperCase() + delegateRoot.repo.slice(1);
-                                }
-                                customSize: Constants.sizeXs
-                                font.bold: delegateRoot.installed
-                                color: delegateRoot.installed ? Theme.accent : Theme.fg
-                            }
-
-                        }
-
+                    ThemedText {
+                        text: delegateRoot.name
+                        font.bold: true
+                        customSize: Constants.sizeMd
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
                     }
 
                     ThemedText {
                         text: delegateRoot.version
-                        customSize: Constants.sizeSm - 1
-                        color: Theme.muted
+                        customSize: Constants.captionSize
+                        color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                     }
@@ -194,13 +154,12 @@ Item {
                 // Checkbox
                 Rectangle {
                     visible: rootRef.actionMode !== "update" || delegateRoot.source === "AUR"
-                    width: Constants.size2Xl
-                    height: Constants.size2Xl
-                    radius: Constants.size2Xs + 2
-                    color: delegateRoot.isSelected ? Theme.accent : (delegateHover.hovered ? Theme.border : "transparent")
-                    border.width: delegateRoot.isSelected ? 0 : 1.5
-                    border.color: delegateRoot.isSelected ? Theme.accent : Theme.border
-                    Layout.alignment: Qt.AlignTop
+                    implicitWidth: Constants.sizeXl
+                    implicitHeight: Constants.sizeXl
+                    radius: Constants.size2Xs
+                    color: delegateRoot.isSelected ? Theme.accent : (delegateHover.hovered ? Theme.bgHover : Qt.alpha(Theme.bg, 0))
+                    border.width: delegateRoot.isSelected ? 0 : Constants.hairline
+                    border.color: Theme.muted
 
                     SvgIcon {
                         anchors.centerIn: parent
@@ -224,7 +183,6 @@ Item {
                 text: delegateRoot.description
                 customSize: Constants.sizeSm
                 color: Theme.fg
-                opacity: 0.85
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
@@ -233,44 +191,74 @@ Item {
                 verticalAlignment: Text.AlignTop
             }
 
-            // Footer: Size & Details Button
+            // Footer: Status, size and details
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Constants.sizeXs
 
-                ThemedText {
-                    text: delegateRoot.isDetailLoading ? "···" : delegateRoot.pkgSize
-                    customSize: Constants.sizeSm - 1
-                    color: Theme.muted
+                Rectangle {
+                    visible: repoLabel.text.length > 0
+                    implicitWidth: repoLabel.implicitWidth + Constants.sizeLg
+                    implicitHeight: Constants.size2Xl
+                    radius: height / 2
+                    color: delegateRoot.installed ? Theme.bgSecondary : Theme.bgTertiary
+                    border.color: Theme.border
+                    border.width: delegateRoot.installed ? 0 : Constants.hairline
+
+                    ThemedText {
+                        id: repoLabel
+
+                        anchors.centerIn: parent
+                        text: {
+                            if (delegateRoot.installed)
+                                return "Installed";
+
+                            let r = (delegateRoot.source === "AUR" ? "aur" : delegateRoot.repo).toLowerCase();
+                            if (r === "aur")
+                                return "AUR";
+
+                            return delegateRoot.repo.charAt(0).toUpperCase() + delegateRoot.repo.slice(1);
+                        }
+                        customSize: Constants.captionSize
+                        font.bold: delegateRoot.installed
+                        color: Theme.fg
+                    }
+
                 }
 
-                Item {
+                ThemedText {
+                    text: delegateRoot.isDetailLoading ? "…" : delegateRoot.pkgSize
+                    customSize: Constants.captionSize
+                    color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                     Layout.fillWidth: true
+                    elide: Text.ElideRight
                 }
 
                 Rectangle {
-                    Layout.alignment: Qt.AlignVCenter
-                    width: moreInfoText.implicitWidth + Constants.size2Xl
-                    height: Constants.size2Xl
+                    implicitWidth: detailsRow.implicitWidth + Constants.sizeXl
+                    implicitHeight: Constants.size3Xl
                     radius: Constants.sizeXs
-                    color: moreInfoHover.hovered ? Theme.bgTertiary : "transparent"
-                    border.width: 1
-                    border.color: moreInfoHover.hovered ? Theme.accent : Theme.border
+                    color: moreInfoHover.hovered ? Theme.bgHover : Theme.bgSecondary
 
-                    ThemedText {
-                        id: moreInfoText
+                    Row {
+                        id: detailsRow
 
                         anchors.centerIn: parent
-                        text: "Details"
-                        customSize: Constants.sizeSm
-                        font.bold: moreInfoHover.hovered
-                        color: moreInfoHover.hovered ? Theme.accent : Theme.fg
+                        spacing: Constants.size2Xs
 
-                        Behavior on color {
-                            ColorAnimation {
-                                duration: Constants.animFast
-                            }
+                        ThemedText {
+                            id: moreInfoText
 
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "Details"
+                        }
+
+                        SvgIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            icon: "chevron-right"
+                            iconSize: Constants.sizeMd
+                            iconColor: moreInfoText.color
+                            flat: true
                         }
 
                     }
