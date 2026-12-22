@@ -153,20 +153,47 @@ AppWindow {
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                clip: true
 
-                PageTransitionView {
+                Loader {
+                    id: pageLoader
+
                     anchors.fill: parent
-                    activeIndex: root.activeTab
-                    order: root.navOrder
-                    onContentNeedsUpdate: (index) => {
-                        pageLoader.sourceComponent = root.pageComponents[index];
+                    sourceComponent: root.pageComponents[root.activeTab]
+                    onLoaded: {
+                        pageEntry.stop();
+                        opacity = 1;
+                        pageOffset.y = 0;
+                        if (root.isOpen && Constants.animFast > 0)
+                            pageEntry.start();
+
                     }
 
-                    Loader {
-                        id: pageLoader
+                    ParallelAnimation {
+                        id: pageEntry
 
-                        anchors.fill: parent
-                        sourceComponent: root.pageComponents[root.navOrder[0]]
+                        NumberAnimation {
+                            target: pageLoader
+                            property: "opacity"
+                            from: 0
+                            to: 1
+                            duration: Constants.animFast
+                            easing.type: Easing.OutQuad
+                        }
+
+                        NumberAnimation {
+                            target: pageOffset
+                            property: "y"
+                            from: Constants.sizeXs
+                            to: 0
+                            duration: Constants.animFast
+                            easing.type: Easing.OutCubic
+                        }
+
+                    }
+
+                    transform: Translate {
+                        id: pageOffset
                     }
 
                 }
