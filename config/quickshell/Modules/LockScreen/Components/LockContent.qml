@@ -21,9 +21,9 @@ Rectangle {
     }
 
     onEntryReadyChanged: {
-        if (entryReady && entryFallback.running) {
+        if (entryReady && entryFallback.running)
             entry.start();
-        }
+
     }
     Component.onCompleted: {
         if (!Constants.lockEntryDuration)
@@ -100,9 +100,9 @@ Rectangle {
 
     TapHandler {
         onPressedChanged: {
-            if (pressed) {
+            if (pressed)
                 root.wake();
-            }
+
         }
     }
 
@@ -149,6 +149,7 @@ Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Constants.lockInputWidth
                 opacity: root.active ? 1 : 0
+                capsLockActive: root.controller.capsLockActive
                 authFailed: root.controller.authFailed
                 authenticating: root.controller.authenticating
                 onActivity: {

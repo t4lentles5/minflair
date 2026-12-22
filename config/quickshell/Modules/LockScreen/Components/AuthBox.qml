@@ -8,6 +8,7 @@ import qs.Core.Services
 ColumnLayout {
     id: root
 
+    required property bool capsLockActive
     required property bool authFailed
     required property bool authenticating
 
@@ -116,9 +117,9 @@ ColumnLayout {
                     pulse.restart();
                 }
                 onAccepted: {
-                    if (length && !readOnly) {
+                    if (length && !readOnly)
                         root.submitPassword(text);
-                    }
+
                 }
 
                 SequentialAnimation {
@@ -136,6 +137,27 @@ ColumnLayout {
 
             }
 
+            SvgIcon {
+                Layout.alignment: Qt.AlignVCenter
+                icon: "caps-lock"
+                iconColor: Theme.fg
+                iconSize: Constants.sizeLg
+                flat: true
+                opacity: root.capsLockActive ? Constants.secondaryIconOpacity : 0
+                Accessible.role: Accessible.StaticText
+                Accessible.name: "Caps Lock is on"
+                Accessible.ignored: !root.capsLockActive
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Constants.animFast
+                        easing.type: Easing.OutCubic
+                    }
+
+                }
+
+            }
+
             SvgIconButton {
                 id: submit
 
@@ -146,9 +168,9 @@ ColumnLayout {
                 bgColor: Qt.alpha(Theme.bg, 0)
                 iconColor: disabled ? Theme.muted : Theme.fg
                 onClicked: {
-                    if (!disabled) {
+                    if (!disabled)
                         root.submitPassword(input.text);
-                    }
+
                 }
             }
 
