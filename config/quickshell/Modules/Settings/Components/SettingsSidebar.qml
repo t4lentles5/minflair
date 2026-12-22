@@ -33,6 +33,55 @@ AppSidebar {
         sidebar.tabClicked(tabId);
     }
 
+    Component.onCompleted: moveIndicator(false)
+    onActiveTabChanged: moveIndicator(true)
+    onResultsChanged: Qt.callLater(moveIndicator, false)
+
+    function moveIndicator(animate: bool) {
+        if (!entries || !indicator)
+            return;
+
+        const index = results.indexOf(activeTab);
+        const row = showFooter && activeTab === aboutTab ? aboutRow : entries.itemAt(index)?.navRow ?? null;
+        if (indicator.parent === row)
+            return;
+
+        // Keep the current visual position when switching rows mid-animation.
+        const slide = animate && row && indicator.parent && indicator.visible && Constants.animNormal > 0;
+        const startY = slide ? indicator.mapToItem(row, 0, 0).y : 0;
+        motion.stop();
+        indicator.parent = row;
+        offset.y = 0;
+        if (slide) {
+            motion.from = startY - indicator.y;
+            motion.start();
+        }
+    }
+
+    Rectangle {
+        id: indicator
+
+        parent: null
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+        x: Constants.size2Xs
+        width: Constants.size2Xs
+        height: Constants.sizeXl
+        radius: width / 2
+        color: Theme.accent
+        transform: Translate {
+            id: offset
+
+            NumberAnimation on y {
+                id: motion
+
+                running: false
+                to: 0
+                duration: Constants.animNormal
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+
     showFooter: sidebar.query.length === 0
 
     search: AppSearchBar {
@@ -59,6 +108,8 @@ AppSidebar {
     }
 
     Repeater {
+        id: entries
+
         model: sidebar.results
 
         ColumnLayout {
@@ -66,6 +117,7 @@ AppSidebar {
 
             required property int index
             required property int modelData
+            readonly property alias navRow: navItem
             readonly property var tab: sidebar.tabs[modelData]
 
             Layout.fillWidth: true
@@ -78,6 +130,8 @@ AppSidebar {
             }
 
             SidebarNavItem {
+                id: navItem
+
                 iconName: entry.tab.icon
                 labelText: entry.tab.title
                 isActive: sidebar.activeTab === entry.modelData
@@ -88,6 +142,8 @@ AppSidebar {
 
 
     footer: SidebarNavItem {
+        id: aboutRow
+
         iconName: sidebar.tabs[sidebar.aboutTab].icon
         labelText: sidebar.tabs[sidebar.aboutTab].title
         isActive: sidebar.activeTab === sidebar.aboutTab
