@@ -14,6 +14,12 @@ Item {
     property bool wpAutoShuffle: false
     property int wpShuffleInterval: 10
     property bool wpEnableTransitions: true
+    readonly property var wallpaperEffects: ["fade", "slide", "zoom", "wipe", "push", "slide up", "zoom out", "curtain", "parallax", "cards", "circle", "diagonal"]
+    readonly property var wallpaperDirections: ["left", "right", "up", "down"]
+    readonly property var wallpaperEasings: ["linear", "ease-out", "ease-in-out", "spring"]
+    readonly property var directionalEffects: ["slide", "wipe", "push", "curtain", "parallax", "cards", "diagonal", "random"]
+    property string wpTransitionDirection: "left"
+    property string wpTransitionEasing: "ease-out"
     property string wpTransitionType: "fade"
     property int wpTransitionStep: 120
     property string wpResizeMode: "crop"
@@ -149,6 +155,16 @@ Item {
 
     }
     onWpTransitionTypeChanged: {
+        if (SettingsService.settingsLoaded)
+            SettingsService.saveSettings();
+
+    }
+    onWpTransitionDirectionChanged: {
+        if (SettingsService.settingsLoaded)
+            SettingsService.saveSettings();
+
+    }
+    onWpTransitionEasingChanged: {
         if (SettingsService.settingsLoaded)
             SettingsService.saveSettings();
 

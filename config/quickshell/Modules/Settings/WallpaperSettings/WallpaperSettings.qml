@@ -63,7 +63,7 @@ AppContainer {
 
         ThemedSelect {
             label: "Transition Type"
-            model: ["none", "fade", "slide", "zoom", "random"]
+            model: ["none"].concat(HyprlandService.wallpaperEffects, "random")
             currentIndex: {
                 if (!HyprlandService.wpEnableTransitions)
                     return 0;
@@ -87,6 +87,25 @@ AppContainer {
             Layout.fillWidth: true
             enabled: HyprlandService.wpEnableTransitions
             opacity: enabled ? 1 : 0.5
+
+            ThemedSelect {
+                label: "Direction"
+                visible: HyprlandService.directionalEffects.includes(HyprlandService.wpTransitionType)
+                model: HyprlandService.wallpaperDirections.concat("random")
+                currentIndex: model.indexOf(HyprlandService.wpTransitionDirection)
+                onActivated: (index) => {
+                    return HyprlandService.wpTransitionDirection = model[index];
+                }
+            }
+
+            ThemedSelect {
+                label: "Easing"
+                model: HyprlandService.wallpaperEasings
+                currentIndex: model.indexOf(HyprlandService.wpTransitionEasing)
+                onActivated: (index) => {
+                    return HyprlandService.wpTransitionEasing = model[index];
+                }
+            }
 
             SettingSegmented {
                 label: "Transition Speed"

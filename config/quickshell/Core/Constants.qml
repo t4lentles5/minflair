@@ -5,7 +5,7 @@ pragma Singleton
 QtObject {
     // Single source of truth for the version shown in the UI (sidebar footer,
     // Settings → System Info). Keep it in sync with the release changelog.
-    readonly property string appVersion: "2.6.0"
+    readonly property string appVersion: "2.5.0"
     property string fontFamily: SettingsService.fontFamily
     property int size3Xs: 2
     property int size2Xs: 4
@@ -39,6 +39,12 @@ QtObject {
     readonly property real secondaryTextOpacity: 0.68
     readonly property real secondaryIconOpacity: 0.78
     readonly property real controlPressedScale: 0.95
+    readonly property real wallpaperParallaxFactor: 0.3
+    readonly property real wallpaperCardsExitScale: 0.68
+    readonly property real wallpaperCardsBackdropScale: 1.4
+    readonly property real wallpaperCardsDim: 0.24
+    readonly property real wallpaperZoomOutScale: 0.85
+    readonly property real wallpaperSpringOvershoot: 1.1
     readonly property real controlHoverScale: 1.05
     readonly property int sliderValueWidth: 38
     readonly property real sliderHandleHoverScale: 1.08

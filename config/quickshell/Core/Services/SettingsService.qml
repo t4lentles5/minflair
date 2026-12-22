@@ -286,9 +286,9 @@ Item {
 
     }
     onSettingsLoadedChanged: {
-        if (settingsLoaded) {
+        if (settingsLoaded)
             syncLoginAvatar();
-        }
+
     }
 
     Timer {
@@ -336,6 +336,8 @@ Item {
                 "wpShuffleInterval": HyprlandService.wpShuffleInterval,
                 "wpEnableTransitions": HyprlandService.wpEnableTransitions,
                 "wpTransitionType": HyprlandService.wpTransitionType,
+                "wpTransitionDirection": HyprlandService.wpTransitionDirection,
+                "wpTransitionEasing": HyprlandService.wpTransitionEasing,
                 "wpTransitionStep": HyprlandService.wpTransitionStep,
                 "wallpaperCrops": settingsService.wallpaperCrops,
                 "wpResizeMode": HyprlandService.wpResizeMode,
@@ -501,8 +503,14 @@ fi"];
                         if (prefs.wpEnableTransitions !== undefined)
                             HyprlandService.wpEnableTransitions = prefs.wpEnableTransitions;
 
-                        if (["fade", "slide", "zoom", "random"].includes(prefs.wpTransitionType))
+                        if (HyprlandService.wallpaperEffects.concat("random").includes(prefs.wpTransitionType))
                             HyprlandService.wpTransitionType = prefs.wpTransitionType;
+
+                        if (HyprlandService.wallpaperDirections.concat("random").includes(prefs.wpTransitionDirection))
+                            HyprlandService.wpTransitionDirection = prefs.wpTransitionDirection;
+
+                        if (HyprlandService.wallpaperEasings.includes(prefs.wpTransitionEasing))
+                            HyprlandService.wpTransitionEasing = prefs.wpTransitionEasing;
 
                         if (prefs.wpTransitionStep !== undefined)
                             HyprlandService.wpTransitionStep = prefs.wpTransitionStep;
