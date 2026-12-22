@@ -19,6 +19,7 @@ sddm	SDDM login screen	desktop	0		sddm	sddm	sddm		SDDM theme and font
 cursor	Cursor theme	desktop	0		bibata-cursor-theme-bin	cursor			Cursor theme and size
 font-sync	Font synchronization	desktop	0						System-wide font propagation to supported apps
 obsidian	Obsidian	apps	0			obsidian			Obsidian color snippet
+aeri	Aeri (ytm-rs)	apps	0			aeri			Aeri accent and background colors
 dunst	Dunst notifications	system	0						Disable dunst (Quickshell handles notifications)
 battery	Battery charge limit	system	0						Laptop battery charge limit and sudoers rule
 ddc	External monitor brightness	system	0		ddcutil				DDC/CI brightness support (i2c)
