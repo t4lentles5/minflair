@@ -17,7 +17,6 @@ Item {
     property int changedCount: -1
     property var viewedResult: null
     property bool windowOpen: false
-    property bool inForeground: false
     readonly property string operationTitle: {
         if (action === "update")
             return "System update";
@@ -38,8 +37,7 @@ Item {
         return operationTitle + (result === "success" ? " complete" : result === "cancelled" ? " cancelled" : " failed");
     }
 
-    signal finished()
-    signal backgroundResult(var outcome)
+    signal finished(var outcome)
 
     function start(action, packages) {
         if (running || (action !== "update" && packages.length === 0))
@@ -95,15 +93,12 @@ Item {
             if (!session.windowOpen)
                 session.showConsole = false;
 
-            session.finished();
-            if (!session.inForeground)
-                session.backgroundResult({
+            session.finished({
                 "title": session.resultTitle,
                 "status": session.status,
                 "output": session.output,
                 "result": session.result
             });
-
         }
 
         stdout: SplitParser {

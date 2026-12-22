@@ -147,8 +147,7 @@ Item {
             id: packageInstallSession
 
             windowOpen: packageManagerLoader.item ? packageManagerLoader.item.isOpen : false
-            inForeground: packageManagerLoader.item ? packageManagerLoader.item.inForeground : false
-            onBackgroundResult: (outcome) => {
+            onFinished: (outcome) => {
                 const detail = outcome.status.replace(/\.$/, "") === outcome.title ? "" : outcome.status;
                 root.notificationService.notify(outcome.title, detail, "box", "Package Manager", undefined, () => {
                     packageInstallSession.viewedResult = outcome;

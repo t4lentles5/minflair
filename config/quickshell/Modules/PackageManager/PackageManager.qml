@@ -15,7 +15,6 @@ AppWindow {
     id: root
 
     required property PackageInstallSession installSession
-    readonly property bool inForeground: isOpen && !minimized && installConsole.Window.window !== null && installConsole.Window.window.active
     property alias searchText: controller.searchText
     property alias allResults: controller.allResults
     property alias installingPkg: controller.installingPkg
