@@ -38,6 +38,8 @@ QtObject {
     readonly property real sectionLetterSpacing: 0.8
     readonly property real secondaryTextOpacity: 0.68
     readonly property real secondaryIconOpacity: 0.78
+    readonly property real buttonContentHoverScale: 1.025
+    readonly property real cardPressedScale: 0.985
     readonly property real controlPressedScale: 0.95
     readonly property real wallpaperParallaxFactor: 0.3
     readonly property real wallpaperCardsExitScale: 0.68

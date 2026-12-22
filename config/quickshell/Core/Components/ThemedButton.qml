@@ -60,6 +60,7 @@ Rectangle {
 
         anchors.centerIn: parent
         spacing: Constants.sizeXs
+        scale: root.enabled && !root.disabled && buttonMouse.containsMouse && !buttonMouse.pressed ? Constants.buttonContentHoverScale : 1
 
         SvgIcon {
             visible: root.icon !== ""
@@ -76,6 +77,14 @@ Rectangle {
             color: root.disabled ? Theme.muted : root.textColor
             visible: root.text !== ""
             anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: Constants.animUltraFast
+                easing.type: Easing.OutCubic
+            }
+
         }
 
     }
@@ -95,7 +104,8 @@ Rectangle {
 
     Behavior on scale {
         NumberAnimation {
-            duration: Constants.animUltraFast
+            duration: buttonMouse.pressed ? Constants.animUltraFast : Constants.animFast
+            easing.type: Easing.OutCubic
         }
 
     }

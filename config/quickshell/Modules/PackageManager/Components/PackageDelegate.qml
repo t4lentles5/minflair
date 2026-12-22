@@ -87,6 +87,7 @@ Item {
         contentPadding: Constants.sizeLg
         cardRadius: Constants.sizeSm
         useBorder: true
+        interactionPressed: cardTap.pressed
         backgroundColor: delegateHover.hovered ? Theme.bgSecondary : Theme.bgTertiary
         borderColor: delegateRoot.isCurrent || delegateRoot.isSelected ? Theme.accent : Theme.border
 
@@ -304,6 +305,8 @@ Item {
     }
 
     TapHandler {
+        id: cardTap
+
         onTapped: {
             listViewRef.forceActiveFocus();
             if (listViewRef.currentIndex === delegateRoot.index)
