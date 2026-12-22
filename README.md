@@ -20,12 +20,13 @@
 
 ## ✨ Features
 
-- **Hyprland and Niri** — Choose either compositor or install both. Minflair adapts the bar, workspaces, settings, shortcuts, and capture tools to the active session. See the [2.5.0 release notes](CHANGELOG.md#250---2026-12-08).
+- **Hyprland and Niri** — Choose either compositor or install both. Minflair adapts the bar, workspaces, settings, shortcuts, and capture tools to the active session. See [what’s coming in 2.6.0](CHANGELOG.md#260---unreleased).
 - **Welcome tour and update highlights** — Find the default shortcuts for your compositor after installation and see up to three release highlights after an update. See the [desktop notice previews](docs/INSTALL.md#desktop-notices-and-previews).
 - **Unique shell styles** — Switch between **Convex** (organic curved frames) and **Island** (a floating pill bar with expandable widgets).
 - **Adaptive wallpaper theming** — Your bar, terminals, Neovim, GTK, Qt, SDDM, Obsidian and supported apps follow the active wallpaper in real time. On colorful wallpapers you can pick which of the dominant colors drives the accent.
 - **Unified OSD and hardware controls** — Volume, microphone, brightness, keyboard locks, touchpad toggles and power alerts, integrated into the active bar style.
-- **Settings center and wallpaper tools** — Crop, align and preview wallpapers, and tune mouse, touchpad, fonts and bar appearance without editing config files.
+- **Settings center and wallpaper tools** — Preview images and MP4 or WebM videos with `Ctrl+Alt+W`. Quickshell renders wallpapers directly. Customize your avatar, banner, fonts and bar in Settings.
+- **Aeri (YouTube Music)** — The optional `aeri` component installs `ytm-rs-bin` from the AUR and syncs the player’s accent and background. Pass `--exclude aeri` to skip both during installation or update.
 - **Music, notifications and calendar** — Media controls with a live visualizer, grouped notifications and a calendar shared by both shell styles.
 - **Smart launcher and clipboard** — App search with an inline calculator, web search prefixes, quick commands and clipboard history.
 - **Pomodoro and system monitor** — Focus cycles with notifications, plus live CPU, GPU, RAM and storage metrics.

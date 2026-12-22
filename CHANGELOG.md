@@ -5,18 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.6.0] - Unreleased
 
 ### Added
 
+- **Video wallpapers**. Choose MP4 and WebM files alongside images with Ctrl+Alt+W. Quickshell plays the video and uses a frame to generate wallpaper colors.
+- **Aeri integration**. The optional `aeri` component installs the YouTube Music player from the AUR (`ytm-rs-bin`) and syncs its accent and background with the desktop.
+- **Profile settings**. Choose an avatar and banner from Settings using PNG, JPEG or WebP images.
 - **Desktop deployment notices**. A four-step welcome tour covers app launching, personalization, and shortcuts for the active compositor. Updates show up to three changelog highlights in one card. The first installation and update notices include optional links to sponsor or star Minflair.
 
 ### Changed
 
+- Quickshell now renders wallpapers directly. Installs and updates no longer request `awww`. Existing installations keep the package.
+- Updated the dashboard, lock screen, notifications and calendar. The wallpaper selector supports keyboard navigation and the shortcut viewer has improved search.
+- The music player picker lists installed players and no longer accepts custom commands.
 - Niri skips its shortcut overlay at login. Open it on demand with `Mod+Shift+/`.
 
 ### Fixed
 
+- Install the missing Quickshell dependencies for video playback, profile images and package manager terminal output on both new and existing systems.
 - Deploy the Quickshell configuration as a complete set so a live reload sees all updated QML files.
 - Continue `minflair update --pull` with the rebuilt CLI so the update can use the newly downloaded installer logic.
 
