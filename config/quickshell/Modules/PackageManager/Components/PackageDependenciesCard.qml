@@ -9,11 +9,33 @@ Card {
 
     property var parsedInfo: ({
     })
+    readonly property var requiredPackages: packages("Depends On")
+    readonly property var buildPackages: packages("Make Deps")
+    readonly property var optionalPackages: (parsedInfo["Optional Deps"] || "").split("\n").filter((line) => {
+        return line && line !== "None";
+    }).map((line) => {
+        return parseOptional(line);
+    })
+    readonly property bool hasDependencies: requiredPackages.length + buildPackages.length + optionalPackages.length > 0
 
-    function getValue(key, defaultVal) {
-        return (parsedInfo && parsedInfo[key] !== undefined) ? parsedInfo[key] : defaultVal;
+    function packages(key) {
+        return (parsedInfo[key] || "").split(/\s+/).filter((item) => {
+            return item && item !== "None";
+        });
     }
 
+    function parseOptional(line) {
+        const installed = line.endsWith(" [installed]");
+        const entry = line.replace(/ \[installed\]$/, "");
+        const separator = entry.indexOf(": ");
+        return {
+            "name": separator < 0 ? entry : entry.slice(0, separator),
+            "description": separator < 0 ? "" : entry.slice(separator + 2),
+            "installed": installed
+        };
+    }
+
+    visible: hasDependencies
     Layout.fillWidth: true
     cardRadius: Constants.sizeSm
     useBorder: true
@@ -33,67 +55,68 @@ Card {
             SvgIcon {
                 icon: "box"
                 iconSize: Constants.sizeMd
-                iconColor: Theme.muted
+                iconColor: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                 flat: true
             }
 
             ThemedText {
                 text: "DEPENDENCIES"
                 font.bold: true
-                font.letterSpacing: 0.8
-                customSize: Constants.sizeXs + 2
-                color: Theme.muted
+                font.letterSpacing: Constants.sectionLetterSpacing
+                customSize: Constants.captionSize
+                color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
             }
 
         }
 
-        // Depends On (Runtime)
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: Constants.sizeSm
-            visible: depsRoot.getValue("Depends On", "None") !== "None"
+        Repeater {
+            model: [{
+                "title": "Required",
+                "packages": depsRoot.requiredPackages
+            }, {
+                "title": "Build",
+                "packages": depsRoot.buildPackages
+            }]
 
-            ThemedText {
-                text: "Required"
-                customSize: Constants.sizeSm
-                color: Theme.fg
-                font.bold: true
-            }
+            delegate: ColumnLayout {
+                id: group
 
-            Flow {
+                required property var modelData
+
                 Layout.fillWidth: true
                 spacing: Constants.sizeXs
+                visible: modelData.packages.length > 0
 
-                Repeater {
-                    model: depsRoot.getValue("Depends On", "").split(/\s+/).filter((item) => {
-                        return item.trim() !== "" && item !== "None";
-                    })
+                ThemedText {
+                    text: group.modelData.title + " (" + group.modelData.packages.length + ")"
+                    font.bold: true
+                }
 
-                    delegate: Rectangle {
-                        implicitWidth: depRow.implicitWidth + Constants.sizeSm * 2
-                        implicitHeight: depRow.implicitHeight + Constants.sizeXs * 2
-                        radius: Constants.sizeXs
-                        color: Theme.bgTertiary
-                        border.width: 1
-                        border.color: Theme.border
+                Flow {
+                    id: chips
 
-                        RowLayout {
-                            id: depRow
+                    Layout.fillWidth: true
+                    spacing: Constants.sizeXs
 
-                            anchors.centerIn: parent
-                            spacing: Constants.sizeXs
+                    Repeater {
+                        model: group.modelData.packages
 
-                            SvgIcon {
-                                icon: "box"
-                                iconSize: Constants.sizeSm
-                                iconColor: Theme.muted
-                                flat: true
-                            }
+                        delegate: Rectangle {
+                            required property string modelData
+
+                            width: Math.min(chips.width, chipLabel.implicitWidth + Constants.sizeXl)
+                            height: chipLabel.implicitHeight + Constants.sizeSm
+                            radius: Constants.sizeXs
+                            color: Theme.bgSecondary
 
                             ThemedText {
-                                text: modelData
-                                customSize: Constants.sizeSm
-                                color: Theme.fg
+                                id: chipLabel
+
+                                anchors.centerIn: parent
+                                width: Math.max(0, parent.width - Constants.sizeXl)
+                                text: parent.modelData
+                                textFormat: Text.PlainText
+                                wrapMode: Text.WrapAnywhere
                             }
 
                         }
@@ -106,48 +129,57 @@ Card {
 
         }
 
-        // Make Deps (Build)
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: Constants.sizeSm
-            visible: depsRoot.getValue("Make Deps", "None") !== "None"
+            spacing: Constants.sizeXs
+            visible: depsRoot.optionalPackages.length > 0
 
             ThemedText {
-                text: "Build (Make)"
-                customSize: Constants.sizeSm
-                color: Theme.fg
+                text: "Optional (" + depsRoot.optionalPackages.length + ")"
                 font.bold: true
             }
 
-            Flow {
-                Layout.fillWidth: true
-                spacing: Constants.sizeXs
+            Repeater {
+                model: depsRoot.optionalPackages
 
-                Repeater {
-                    model: depsRoot.getValue("Make Deps", "").split(/\s+/).filter((item) => {
-                        return item.trim() !== "" && item !== "None";
-                    })
+                delegate: ColumnLayout {
+                    id: optionalRow
 
-                    delegate: Rectangle {
-                        implicitWidth: makeRow.implicitWidth + Constants.sizeSm * 2
-                        implicitHeight: makeRow.implicitHeight + Constants.sizeXs * 2
-                        radius: Constants.sizeXs
-                        color: Theme.bgTertiary
-                        border.width: 1
-                        border.color: Theme.border
+                    required property var modelData
 
-                        RowLayout {
-                            id: makeRow
+                    Layout.fillWidth: true
+                    spacing: Constants.sizeXs
 
-                            anchors.centerIn: parent
-                            spacing: Constants.sizeXs
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: Constants.hairline
+                        color: Theme.border
+                    }
 
-                            ThemedText {
-                                text: modelData
-                                customSize: Constants.sizeSm
-                                color: Theme.muted
-                            }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Constants.sizeSm
 
+                        ThemedText {
+                            text: optionalRow.modelData.name
+                            textFormat: Text.PlainText
+                            Layout.preferredWidth: Constants.packageSpecsWidth / 2
+                            wrapMode: Text.Wrap
+                        }
+
+                        ThemedText {
+                            text: optionalRow.modelData.description
+                            textFormat: Text.PlainText
+                            color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                        }
+
+                        ThemedText {
+                            visible: optionalRow.modelData.installed
+                            text: "Installed"
+                            customSize: Constants.captionSize
+                            font.bold: true
                         }
 
                     }
@@ -156,66 +188,6 @@ Card {
 
             }
 
-        }
-
-        // Optional Deps
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: Constants.sizeSm
-            visible: depsRoot.getValue("Optional Deps", "None") !== "None"
-
-            ThemedText {
-                text: "Optional"
-                customSize: Constants.sizeSm
-                color: Theme.fg
-                font.bold: true
-            }
-
-            Flow {
-                Layout.fillWidth: true
-                spacing: Constants.sizeXs
-
-                Repeater {
-                    model: depsRoot.getValue("Optional Deps", "").split(/\s+/).filter((item) => {
-                        return item.trim() !== "" && item !== "None";
-                    })
-
-                    delegate: Rectangle {
-                        implicitWidth: optRow.implicitWidth + Constants.sizeSm * 2
-                        implicitHeight: optRow.implicitHeight + Constants.sizeXs * 2
-                        radius: Constants.sizeXs
-                        color: Theme.bgTertiary
-                        border.width: 1
-                        border.color: Theme.border
-
-                        RowLayout {
-                            id: optRow
-
-                            anchors.centerIn: parent
-                            spacing: Constants.sizeXs
-
-                            ThemedText {
-                                text: modelData
-                                customSize: Constants.sizeSm
-                                color: Theme.muted
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-        }
-
-        // Fallback when no dependencies
-        ThemedText {
-            text: "No dependencies required"
-            color: Theme.muted
-            customSize: Constants.sizeSm
-            visible: depsRoot.getValue("Depends On", "None") === "None" && depsRoot.getValue("Make Deps", "None") === "None" && depsRoot.getValue("Optional Deps", "None") === "None"
         }
 
     }

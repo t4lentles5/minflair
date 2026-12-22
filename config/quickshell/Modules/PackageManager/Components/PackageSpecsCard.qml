@@ -25,6 +25,7 @@ Card {
         return str;
     }
 
+    visible: specRows.count > 0 || parsedInfo["Votes"] !== undefined || parsedInfo["Popularity"] !== undefined
     Layout.fillWidth: true
     cardRadius: Constants.sizeSm
     useBorder: true
@@ -45,22 +46,24 @@ Card {
             SvgIcon {
                 icon: "tune"
                 iconSize: Constants.sizeMd
-                iconColor: Theme.muted
+                iconColor: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                 flat: true
             }
 
             ThemedText {
                 text: "SPECIFICATIONS"
                 font.bold: true
-                font.letterSpacing: 0.8
-                customSize: Constants.sizeXs + 2
-                color: Theme.muted
+                font.letterSpacing: Constants.sectionLetterSpacing
+                customSize: Constants.captionSize
+                color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
             }
 
         }
 
         // Spec Rows
         Repeater {
+            id: specRows
+
             model: [{
                 "key": "Version",
                 "val": specsRoot.getValue("Version", "")
@@ -101,7 +104,7 @@ Card {
 
                 ThemedText {
                     text: modelData.key
-                    color: Theme.muted
+                    color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                     customSize: Constants.sizeSm
                     Layout.preferredWidth: 105
                 }
@@ -129,7 +132,7 @@ Card {
 
             ThemedText {
                 text: "AUR Stats"
-                color: Theme.muted
+                color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                 customSize: Constants.sizeSm
                 Layout.preferredWidth: 105
             }
@@ -168,7 +171,7 @@ Card {
                 ThemedText {
                     text: "• " + Number(specsRoot.getValue("Popularity", "0")).toFixed(2)
                     customSize: Constants.sizeSm
-                    color: Theme.muted
+                    color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                     visible: specsRoot.parsedInfo["Popularity"] !== undefined
                 }
 

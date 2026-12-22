@@ -25,22 +25,22 @@ Card {
     useBorder: true
     borderColor: Theme.border
     backgroundColor: Theme.bgTertiary
-    contentPadding: Constants.sizeXl
+    contentPadding: Constants.sizeLg
 
     RowLayout {
         id: heroLayout
 
         anchors.fill: parent
-        spacing: Constants.sizeXl
+        spacing: Constants.sizeLg
 
         // Large App Icon
         Rectangle {
-            width: 64
-            height: 64
+            implicitWidth: Constants.size5Xl
+            implicitHeight: Constants.size5Xl
             radius: Constants.sizeSm
             color: Theme.bgTertiary
             border.color: Theme.border
-            border.width: 1
+            border.width: Constants.hairline
             Layout.alignment: Qt.AlignTop
 
             Image {
@@ -48,14 +48,14 @@ Card {
 
                 anchors.centerIn: parent
                 source: heroRoot.pkgName !== "" ? (Quickshell.iconPath(heroRoot.pkgName, true) || "") : ""
-                sourceSize.width: Constants.size4Xl
-                sourceSize.height: Constants.size4Xl
-                visible: source.toString() !== ""
+                sourceSize.width: Constants.size3Xl
+                sourceSize.height: Constants.size3Xl
+                visible: status === Image.Ready
             }
 
             SvgIcon {
                 icon: "box"
-                iconSize: 30
+                iconSize: Constants.size2Xl
                 iconColor: Theme.muted
                 anchors.centerIn: parent
                 visible: !pkgIcon.visible
@@ -67,92 +67,56 @@ Card {
         // Details Column
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: Constants.sizeSm
+            spacing: Constants.sizeXs
             Layout.alignment: Qt.AlignTop
 
             // Top Header: Title + Badges + Action Buttons
             RowLayout {
                 Layout.fillWidth: true
-                spacing: Constants.sizeSm
+                spacing: Constants.sizeXs
 
                 ThemedText {
                     text: heroRoot.pkgName
                     font.bold: true
-                    customSize: Constants.size2Xl
+                    customSize: Constants.sizeXl
+                    elide: Text.ElideRight
                     color: Theme.fg
                 }
 
-                // Version Badge
+                ThemedText {
+                    text: heroRoot.getValue("Version", "")
+                    color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+
                 Rectangle {
-                    visible: heroRoot.getValue("Version", "") !== ""
+                    readonly property bool outdated: !heroRoot.isInstalled && heroRoot.getValue("Out-of-date", "No") !== "No"
+
                     radius: Constants.sizeXs
-                    implicitHeight: Constants.size2Xl
-                    implicitWidth: versionText.implicitWidth + Constants.sizeMd
-                    color: Theme.bgTertiary
-                    border.color: Theme.border
-                    border.width: 1
-                    Layout.alignment: Qt.AlignVCenter
+                    implicitHeight: statusLabel.implicitHeight + Constants.sizeXs
+                    implicitWidth: statusLabel.implicitWidth + Constants.sizeLg
+                    color: Theme.bgSecondary
 
                     ThemedText {
-                        id: versionText
+                        id: statusLabel
 
                         anchors.centerIn: parent
-                        text: heroRoot.getValue("Version", "")
-                        customSize: Constants.sizeXs
-                        color: Theme.fg
+                        text: heroRoot.isInstalled ? "Installed" : (parent.outdated ? "Out-of-date" : "Not Installed")
+                        customSize: Constants.captionSize
+                        font.bold: true
                     }
 
-                }
-
-                // Status Badge (Installed / Not Installed / Out-of-date)
-                Rectangle {
-                    readonly property bool isOutOfDate: !heroRoot.isInstalled && heroRoot.getValue("Out-of-date", "No") !== "No"
-
-                    radius: Constants.sizeXs
-                    implicitHeight: Constants.size2Xl
-                    implicitWidth: statusLayout.implicitWidth + 14
-                    color: heroRoot.isInstalled ? Theme.bgAccent : (isOutOfDate ? Theme.bgAccentComplementary : Theme.bgTertiary)
-                    border.color: heroRoot.isInstalled ? "transparent" : (isOutOfDate ? "transparent" : Theme.border)
-                    border.width: 1
-                    Layout.alignment: Qt.AlignVCenter
-
-                    RowLayout {
-                        id: statusLayout
-
-                        anchors.centerIn: parent
-                        spacing: Constants.size2Xs
-
-                        Rectangle {
-                            width: 6
-                            height: 6
-                            radius: height / 2
-                            color: heroRoot.isInstalled ? Theme.accent : (parent.parent.isOutOfDate ? Theme.accentComplementary : Theme.fg)
-                            visible: heroRoot.isInstalled || parent.parent.isOutOfDate
-                        }
-
-                        ThemedText {
-                            text: heroRoot.isInstalled ? "Installed" : (parent.parent.isOutOfDate ? "Out-of-date" : "Not Installed")
-                            customSize: Constants.sizeXs
-                            color: heroRoot.isInstalled ? Theme.accent : (parent.parent.isOutOfDate ? Theme.accentComplementary : Theme.fg)
-                            font.bold: heroRoot.isInstalled
-                        }
-
-                    }
-
-                }
-
-                Item {
-                    Layout.fillWidth: true
                 }
 
                 // Batch Selection Button
                 Rectangle {
                     visible: heroRoot.managerRoot !== null
-                    width: Constants.size2Xl + 6
-                    height: Constants.size2Xl + 6
+                    width: Constants.size2Xl
+                    height: Constants.size2Xl
                     radius: Constants.sizeXs
-                    color: heroRoot.isSelected ? Theme.accent : (batchHover.hovered ? Theme.bgSecondary : "transparent")
-                    border.width: heroRoot.isSelected ? 0 : 1
+                    color: heroRoot.isSelected ? Theme.accent : (batchHover.hovered ? Theme.bgHover : Theme.bgTertiary)
+                    border.width: heroRoot.isSelected ? 0 : Constants.hairline
                     border.color: heroRoot.isSelected ? Theme.accent : Theme.border
                     Layout.alignment: Qt.AlignVCenter
 
@@ -160,7 +124,8 @@ Card {
                         anchors.centerIn: parent
                         icon: "check"
                         iconSize: Constants.sizeMd
-                        iconColor: heroRoot.isSelected ? Theme.bg : Theme.muted
+                        iconColor: Theme.bg
+                        visible: heroRoot.isSelected
                         flat: true
                     }
 
@@ -187,108 +152,9 @@ Card {
                 text: heroRoot.getValue("Description", "No description available")
                 customSize: Constants.sizeSm
                 color: Theme.fg
-                opacity: 0.85
+                textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
-                maximumLineCount: 2
-                elide: Text.ElideRight
-            }
-
-            // Quick Metadata Pills Row
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Constants.sizeXs
-                Layout.topMargin: Constants.size3Xs
-
-                // Repository / Source Tag
-                Rectangle {
-                    visible: heroRoot.getValue("Repository", "") !== ""
-                    implicitHeight: Constants.size2Xl
-                    implicitWidth: repoTagText.implicitWidth + 14
-                    radius: Constants.sizeXs
-                    color: Theme.bgAccentComplementary
-                    border.color: Theme.border
-                    border.width: 1
-
-                    ThemedText {
-                        id: repoTagText
-
-                        anchors.centerIn: parent
-                        text: heroRoot.getValue("Repository", "").toUpperCase()
-                        customSize: Constants.sizeXs
-                        font.bold: true
-                        color: Theme.muted
-                    }
-
-                }
-
-                // Size Tag
-                Rectangle {
-                    visible: heroRoot.getValue("Installed Size", heroRoot.getValue("Download Size", "")) !== ""
-                    implicitHeight: Constants.size2Xl
-                    implicitWidth: sizeTagText.implicitWidth + 14
-                    radius: Constants.sizeXs
-                    color: Theme.bgTertiary
-                    border.color: Theme.border
-                    border.width: 1
-
-                    ThemedText {
-                        id: sizeTagText
-
-                        anchors.centerIn: parent
-                        text: heroRoot.getValue("Installed Size", heroRoot.getValue("Download Size", ""))
-                        customSize: Constants.sizeXs
-                        color: Theme.muted
-                    }
-
-                }
-
-                // License Tag
-                Rectangle {
-                    visible: heroRoot.getValue("Licenses", "") !== ""
-                    implicitHeight: Constants.size2Xl
-                    implicitWidth: licenseTagText.implicitWidth + 14
-                    radius: Constants.sizeXs
-                    color: Theme.bgTertiary
-                    border.color: Theme.border
-                    border.width: 1
-
-                    ThemedText {
-                        id: licenseTagText
-
-                        anchors.centerIn: parent
-                        text: heroRoot.getValue("Licenses", "")
-                        customSize: Constants.sizeXs
-                        color: Theme.muted
-                    }
-
-                }
-
-                // Architecture Tag
-                Rectangle {
-                    visible: heroRoot.getValue("Architecture", "") !== ""
-                    implicitHeight: Constants.size2Xl
-                    implicitWidth: archTagText.implicitWidth + Constants.sizeMd
-                    radius: Constants.sizeXs
-                    color: Theme.bgTertiary
-                    border.color: Theme.border
-                    border.width: 1
-
-                    ThemedText {
-                        id: archTagText
-
-                        anchors.centerIn: parent
-                        text: heroRoot.getValue("Architecture", "")
-                        customSize: Constants.sizeXs
-                        color: Theme.muted
-                    }
-
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
             }
 
         }

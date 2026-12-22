@@ -9,6 +9,7 @@ Card {
 
     property var parsedInfo: ({
     })
+    readonly property bool hasRelations: (relRoot.getValue("Provides", "None") !== "None") || (relRoot.getValue("Conflicts With", "None") !== "None") || (relRoot.getValue("Replaces", "None") !== "None")
 
     function getValue(key, defaultVal) {
         return (parsedInfo && parsedInfo[key] !== undefined) ? parsedInfo[key] : defaultVal;
@@ -20,7 +21,7 @@ Card {
     borderColor: Theme.border
     backgroundColor: Theme.bgTertiary
     contentPadding: Constants.sizeLg
-    visible: (relRoot.getValue("Provides", "None") !== "None") || (relRoot.getValue("Conflicts With", "None") !== "None") || (relRoot.getValue("Replaces", "None") !== "None")
+    visible: hasRelations
 
     ColumnLayout {
         id: relCol
@@ -35,16 +36,16 @@ Card {
             SvgIcon {
                 icon: "commit"
                 iconSize: Constants.sizeMd
-                iconColor: Theme.muted
+                iconColor: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                 flat: true
             }
 
             ThemedText {
                 text: "PACKAGE RELATIONS"
                 font.bold: true
-                font.letterSpacing: 0.8
-                customSize: Constants.sizeXs + 2
-                color: Theme.muted
+                font.letterSpacing: Constants.sectionLetterSpacing
+                customSize: Constants.captionSize
+                color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
             }
 
         }
@@ -56,7 +57,7 @@ Card {
 
             ThemedText {
                 text: "Provides"
-                color: Theme.muted
+                color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                 customSize: Constants.sizeSm
                 Layout.preferredWidth: 100
             }
@@ -78,7 +79,7 @@ Card {
 
             ThemedText {
                 text: "Conflicts"
-                color: Theme.muted
+                color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                 customSize: Constants.sizeSm
                 Layout.preferredWidth: 100
             }
@@ -100,7 +101,7 @@ Card {
 
             ThemedText {
                 text: "Replaces"
-                color: Theme.muted
+                color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                 customSize: Constants.sizeSm
                 Layout.preferredWidth: 100
             }
