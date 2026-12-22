@@ -355,6 +355,7 @@ AppWindow {
                         id: bindsList
 
                         anchors.fill: parent
+                        searching: root.searchText !== ""
                         currentBinds: root.displayedBinds
                     }
 

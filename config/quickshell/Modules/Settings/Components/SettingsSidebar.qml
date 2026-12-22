@@ -99,12 +99,14 @@ AppSidebar {
         onTextChanged: sidebar.scrollToTop()
     }
 
-    ThemedText {
+    GhostEmptyState {
         visible: sidebar.results.length === 0
         Layout.fillWidth: true
-        horizontalAlignment: Text.AlignHCenter
+        Layout.topMargin: Constants.sizeLg
+        compact: true
+        icon: "search"
         text: "No sections found"
-        color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
+        description: "Press Esc to clear the search."
     }
 
     Repeater {

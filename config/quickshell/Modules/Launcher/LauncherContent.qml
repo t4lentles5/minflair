@@ -433,9 +433,12 @@ Item {
 
             GhostEmptyState {
                 anchors.centerIn: parent
+                width: parent.width
                 visible: opacity > 0.001
                 opacity: (root.results.length === 0 && root.isSearching) ? 1 : 0
+                icon: root.engine ? "world" : "search"
                 text: root.emptyStateText
+                description: root.engine ? "" : "Try a shorter name or check the spelling."
                 isAnimating: visible
 
                 Behavior on opacity {

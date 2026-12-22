@@ -10,6 +10,7 @@ ColumnLayout {
 
     id: rightFlick
 
+    property bool searching: false
     property var currentBinds: []
     property var groupedBinds: {
         let groups = [];
@@ -82,7 +83,10 @@ ColumnLayout {
 
             GhostEmptyState {
                 anchors.centerIn: parent
-                text: "No keybinds loaded"
+                width: parent.width
+                icon: rightFlick.searching ? "search" : "keyboard"
+                text: rightFlick.searching ? "No matching shortcuts" : "No shortcuts loaded"
+                description: rightFlick.searching ? "Try another search or clear the filter." : "Check your compositor’s key bindings."
                 isAnimating: currentBinds.length === 0
             }
 

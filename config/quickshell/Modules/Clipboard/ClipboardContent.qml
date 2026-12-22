@@ -36,6 +36,9 @@ Item {
     readonly property int listSpacing: Constants.sizeXs
     readonly property int layoutSpacing: Constants.sizeSm
     readonly property int visibleListHeight: {
+        if (!currentItemCount)
+            return emptyState.implicitHeight + Constants.sizeLg * 2;
+
         let totalHeight = 0;
         let count = Math.min(targetVisibleItems, currentItemCount);
         for (let i = 0; i < count; i++) {
@@ -99,10 +102,17 @@ Item {
             clip: true
 
             GhostEmptyState {
+                id: emptyState
+
+                readonly property bool emptyHistory: ClipboardService.model.count === 0
+
                 anchors.centerIn: parent
+                width: parent.width
                 visible: opacity > 0.001
                 opacity: (ClipboardService.filteredModel.count === 0 && !ClipboardService.isDeleting && !root.isClearingAll) ? 1 : 0
-                text: ClipboardService.model.count === 0 ? "Clipboard is empty" : "No matching items"
+                icon: emptyHistory ? "clipboard" : "search"
+                description: emptyHistory ? "Copy text or an image to see it here." : "Try another search or clear the filter."
+                text: emptyHistory ? "Clipboard is empty" : "No matching items"
                 isAnimating: visible
 
                 Behavior on opacity {

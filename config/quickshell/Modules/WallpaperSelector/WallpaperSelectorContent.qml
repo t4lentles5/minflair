@@ -352,8 +352,11 @@ Item {
 
             GhostEmptyState {
                 anchors.centerIn: parent
+                width: parent.width
                 visible: filteredModel.count === 0 && !loadWallpapersProc.running
-                text: searchField.text === "" ? "No wallpapers in ~/Pictures/Wallpapers" : "No wallpapers found"
+                icon: wallModel.count ? "search" : "picture"
+                text: wallModel.count ? "No matching wallpapers" : "No wallpapers found"
+                description: wallModel.count ? "Try another filename or clear the search." : "Add images or videos to ~/Pictures/Wallpapers."
                 isAnimating: visible
             }
 

@@ -46,7 +46,9 @@ ColumnLayout {
                 GhostEmptyState {
                     anchors.centerIn: parent
                     visible: managerRoot.resultsModel.count === 0 && !managerRoot.isSearching && !managerRoot.isDebounceTimerRunning() && !(managerRoot.actionMode === "install" && managerRoot.searchText.length < 2)
-                    icon: managerRoot.actionMode === "update" ? "check" : "ghost"
+                    width: parent.width
+                    icon: managerRoot.actionMode === "update" ? "check" : "box"
+                    description: managerRoot.actionMode === "update" ? "" : "Try a different package name or clear the search."
                     iconColor: managerRoot.actionMode === "update" ? Theme.accent : Theme.muted
                     text: managerRoot.actionMode === "update" ? "System is up to date" : "No packages found"
                     isAnimating: visible && managerRoot.actionMode !== "update"
