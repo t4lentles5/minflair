@@ -60,6 +60,53 @@ Item {
             AppState.activeWidget = "";
     }
 
+    function handleItemKey(event, fromSearch) {
+        const key = event.key;
+        const model = ClipboardService.filteredModel;
+        const current = clipboardView.currentIndex;
+        if (key === Qt.Key_Down || key === Qt.Key_Up) {
+            const down = key === Qt.Key_Down;
+            const atSearchEdge = SettingsService.barConvexMode ? down && current === model.count - 1 : !down && current === 0;
+            if (!fromSearch && atSearchEdge) {
+                searchField.forceActiveFocus();
+                clipboardView.currentIndex = -1;
+            } else {
+                clipboardView.currentIndex = down ? Math.min(current + 1, model.count - 1) : Math.max(current - 1, 0);
+            }
+            event.accepted = true;
+            return ;
+        }
+        if (fromSearch && key === Qt.Key_Escape) {
+            root.closeWidget();
+            event.accepted = true;
+            return ;
+        }
+        const copy = key === Qt.Key_Return || key === Qt.Key_Enter;
+        const index = copy && fromSearch && current < 0 ? 0 : current;
+        if (index < 0 || index >= model.count)
+            return ;
+
+        if (copy) {
+            ClipboardService.copyItem(model.get(index).itemId, root.closeWidget);
+        } else if (key === Qt.Key_Delete) {
+            const delegate = clipboardView.currentItem;
+            if (delegate && typeof delegate.startDeleteAnimation === "function")
+                delegate.startDeleteAnimation();
+            else
+                ClipboardService.deleteItem(index, model.get(index).fullLine);
+        } else if (key === Qt.Key_Space) {
+            const item = model.get(index);
+            if (!item.isImage)
+                return ;
+
+            root.previewImageId = item.itemId;
+            imagePreview.open();
+        } else {
+            return ;
+        }
+        event.accepted = true;
+    }
+
     function startClearAllAnimation() {
         if (isClearingAll || ClipboardService.filteredModel.count === 0)
             return ;
@@ -149,52 +196,7 @@ Item {
                     highlightFollowsCurrentItem: true
                     visible: ClipboardService.filteredModel.count > 0
                     Keys.onPressed: function(event) {
-                        if (event.key === Qt.Key_Down) {
-                            if (SettingsService.barConvexMode && clipboardView.currentIndex === ClipboardService.filteredModel.count - 1) {
-                                searchField.forceActiveFocus();
-                                clipboardView.currentIndex = -1;
-                            } else {
-                                clipboardView.currentIndex = Math.min(clipboardView.currentIndex + 1, ClipboardService.filteredModel.count - 1);
-                            }
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Up) {
-                            if (!SettingsService.barConvexMode && clipboardView.currentIndex === 0) {
-                                searchField.forceActiveFocus();
-                                clipboardView.currentIndex = -1;
-                            } else {
-                                clipboardView.currentIndex = Math.max(clipboardView.currentIndex - 1, 0);
-                            }
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                            let idx = clipboardView.currentIndex;
-                            if (idx >= 0) {
-                                let item = ClipboardService.filteredModel.get(idx);
-                                ClipboardService.copyItem(item.itemId, root.closeWidget);
-                                event.accepted = true;
-                            }
-                        } else if (event.key === Qt.Key_Delete) {
-                            let idx = clipboardView.currentIndex;
-                            if (idx >= 0 && ClipboardService.filteredModel.count > idx) {
-                                let currentDelegate = clipboardView.currentItem;
-                                if (currentDelegate && typeof currentDelegate.startDeleteAnimation === "function") {
-                                    currentDelegate.startDeleteAnimation();
-                                } else {
-                                    let item = ClipboardService.filteredModel.get(idx);
-                                    ClipboardService.deleteItem(idx, item.fullLine);
-                                }
-                                event.accepted = true;
-                            }
-                        } else if (event.key === Qt.Key_Space) {
-                            let idx = clipboardView.currentIndex;
-                            if (idx >= 0 && idx < ClipboardService.filteredModel.count) {
-                                let item = ClipboardService.filteredModel.get(idx);
-                                if (item.isImage) {
-                                    root.previewImageId = item.itemId;
-                                    imagePreview.open();
-                                    event.accepted = true;
-                                }
-                            }
-                        }
+                        root.handleItemKey(event, false);
                     }
 
                     highlight: Item {
@@ -342,45 +344,7 @@ Item {
                 return ClipboardService.filterClipboard(text);
             }
             textField.Keys.onPressed: function(event) {
-                if (event.key === Qt.Key_Down) {
-                    clipboardView.currentIndex = Math.min(clipboardView.currentIndex + 1, ClipboardService.filteredModel.count - 1);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Up) {
-                    clipboardView.currentIndex = Math.max(clipboardView.currentIndex - 1, 0);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                    let idx = clipboardView.currentIndex >= 0 ? clipboardView.currentIndex : 0;
-                    if (ClipboardService.filteredModel.count > idx) {
-                        let item = ClipboardService.filteredModel.get(idx);
-                        ClipboardService.copyItem(item.itemId, root.closeWidget);
-                        event.accepted = true;
-                    }
-                } else if (event.key === Qt.Key_Delete) {
-                    let idx = clipboardView.currentIndex;
-                    if (idx >= 0 && ClipboardService.filteredModel.count > idx) {
-                        let currentDelegate = clipboardView.currentItem;
-                        if (currentDelegate && typeof currentDelegate.startDeleteAnimation === "function") {
-                            currentDelegate.startDeleteAnimation();
-                        } else {
-                            let item = ClipboardService.filteredModel.get(idx);
-                            ClipboardService.deleteItem(idx, item.fullLine);
-                        }
-                        event.accepted = true;
-                    }
-                } else if (event.key === Qt.Key_Space) {
-                    let idx = clipboardView.currentIndex;
-                    if (idx >= 0 && idx < ClipboardService.filteredModel.count) {
-                        let item = ClipboardService.filteredModel.get(idx);
-                        if (item.isImage) {
-                            root.previewImageId = item.itemId;
-                            imagePreview.open();
-                            event.accepted = true;
-                        }
-                    }
-                } else if (event.key === Qt.Key_Escape) {
-                    root.closeWidget();
-                    event.accepted = true;
-                }
+                root.handleItemKey(event, true);
             }
         }
 
