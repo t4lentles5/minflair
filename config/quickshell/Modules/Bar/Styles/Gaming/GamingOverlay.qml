@@ -42,7 +42,6 @@ PanelWindow {
     readonly property var activeTrayItem: isTray ? AppState.resolvedTrayItem : null
     property var _pendingFocusItem: null
     property int _focusAttempts: 0
-    property Region gamingBlur
 
     function resolveFocusTarget(item) {
         if (!item)
@@ -69,45 +68,12 @@ PanelWindow {
     WlrLayershell.keyboardFocus: needsFocus ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     color: "transparent"
     visible: SettingsService.settingsLoaded
-    onIsLauncherChanged: {
-        if (isLauncher) {
-            if (launcherContent && typeof launcherContent.resetLauncher === "function")
-                launcherContent.resetLauncher();
-
-            scheduleContentFocus(launcherContent ? launcherContent.initialFocusItem : null);
-        }
-    }
-    onIsClipboardChanged: {
-        if (isClipboard) {
-            if (clipboardContent && typeof clipboardContent.resetClipboard === "function")
-                clipboardContent.resetClipboard();
-
-            scheduleContentFocus(clipboardContent ? clipboardContent.initialFocusItem : null);
-        }
-    }
-    onIsWallpaperChanged: {
-        if (isWallpaper) {
-            if (wallpaperContent && typeof wallpaperContent.resetWallpaperSelector === "function")
-                wallpaperContent.resetWallpaperSelector();
-
-            scheduleContentFocus(wallpaperContent ? wallpaperContent.initialFocusItem : null);
-        }
-    }
-    onIsPowerMenuChanged: {
-        if (isPowerMenu) {
-            if (powerMenuContent && typeof powerMenuContent.resetPowerMenu === "function")
-                powerMenuContent.resetPowerMenu();
-
-            scheduleContentFocus(powerMenuContent ? powerMenuContent.initialFocusItem : null);
-        }
-    }
     onVisibleChanged: {
         if (visible && needsFocus && _pendingFocusItem) {
             _focusAttempts = 0;
             focusTimer.restart();
         }
     }
-    BackgroundEffect.blurRegion: CompositorService.isNiri ? gamingBlur : null
 
     anchors {
         top: true
@@ -182,8 +148,8 @@ PanelWindow {
         anchors.topMargin: root.widgetOffset
         anchors.right: parent.right
         anchors.rightMargin: root.edgeSpacing
-        width: Math.min(ccContent.implicitWidth + 24, root.width - 24)
-        height: Math.min(ccContent.implicitHeight + 24, root.height - 48)
+        width: Math.min((ccContent.item?.implicitWidth ?? 0) + 24, root.width - 24)
+        height: Math.min((ccContent.item?.implicitHeight ?? 0) + 24, root.height - 48)
         color: Theme.bg
         radius: 0
         border.width: 1
@@ -194,13 +160,17 @@ PanelWindow {
             acceptedButtons: Qt.AllButtons
         }
 
-        ControlCenterContent {
+        Loader {
             id: ccContent
 
             anchors.fill: parent
             anchors.margins: Constants.sizeSm
-            notificationService: root.notificationService
-            widget: widgetProxy
+            active: parent.visible
+            focus: active
+            sourceComponent: ControlCenterContent {
+                notificationService: root.notificationService
+                widget: widgetProxy
+            }
         }
 
     }
@@ -214,8 +184,8 @@ PanelWindow {
         anchors.topMargin: root.widgetOffset
         anchors.right: parent.right
         anchors.rightMargin: root.edgeSpacing
-        width: Math.min(ncContent.implicitWidth + 24, root.width - 24)
-        height: Math.min(ncContent.implicitHeight + 24, root.height - 48)
+        width: Math.min((ncContent.item?.implicitWidth ?? 0) + 24, root.width - 24)
+        height: Math.min((ncContent.item?.implicitHeight ?? 0) + 24, root.height - 48)
         color: Theme.bg
         radius: 0
         border.width: 1
@@ -226,13 +196,17 @@ PanelWindow {
             acceptedButtons: Qt.AllButtons
         }
 
-        NotificationCenter {
+        Loader {
             id: ncContent
 
             anchors.fill: parent
             anchors.margins: Constants.sizeSm
-            notificationService: root.notificationService
-            controlCenterOpen: true
+            active: parent.visible
+            focus: active
+            sourceComponent: NotificationCenter {
+                notificationService: root.notificationService
+                controlCenterOpen: true
+            }
         }
 
     }
@@ -245,8 +219,8 @@ PanelWindow {
         anchors.top: parent.top
         anchors.topMargin: root.widgetOffset
         anchors.horizontalCenter: parent.horizontalCenter
-        width: Math.min(dashboardContent.implicitWidth + 24, root.width - 24)
-        height: Math.min(dashboardContent.implicitHeight + 24, root.height - 48)
+        width: Math.min((dashboardContent.item?.implicitWidth ?? 0) + 24, root.width - 24)
+        height: Math.min((dashboardContent.item?.implicitHeight ?? 0) + 24, root.height - 48)
         color: Theme.bg
         radius: 0
         border.width: 1
@@ -257,12 +231,16 @@ PanelWindow {
             acceptedButtons: Qt.AllButtons
         }
 
-        DashboardContent {
+        Loader {
             id: dashboardContent
 
             anchors.fill: parent
             anchors.margins: Constants.sizeSm
-            widget: widgetProxy
+            active: parent.visible
+            focus: active
+            sourceComponent: DashboardContent {
+                widget: widgetProxy
+            }
         }
 
     }
@@ -276,8 +254,8 @@ PanelWindow {
         anchors.topMargin: root.widgetOffset
         anchors.right: parent.right
         anchors.rightMargin: root.edgeSpacing
-        width: Math.min(musicContent.implicitWidth + 24, root.width - 24)
-        height: Math.min(musicContent.implicitHeight + 24, root.height - 48)
+        width: Math.min((musicContent.item?.implicitWidth ?? 0) + 24, root.width - 24)
+        height: Math.min((musicContent.item?.implicitHeight ?? 0) + 24, root.height - 48)
         color: Theme.bg
         radius: 0
         border.width: 1
@@ -288,12 +266,16 @@ PanelWindow {
             acceptedButtons: Qt.AllButtons
         }
 
-        MiniMusicWidget {
+        Loader {
             id: musicContent
 
             anchors.fill: parent
             anchors.margins: Constants.sizeSm
-            widget: widgetProxy
+            active: parent.visible
+            focus: active
+            sourceComponent: MiniMusicWidget {
+                widget: widgetProxy
+            }
         }
 
     }
@@ -306,8 +288,8 @@ PanelWindow {
         anchors.top: parent.top
         anchors.topMargin: root.widgetOffset
         anchors.horizontalCenter: parent.horizontalCenter
-        width: Math.min(calendarContent.implicitWidth + 24, root.width - 24)
-        height: Math.min(calendarContent.implicitHeight + 24, root.height - 48)
+        width: Math.min((calendarContent.item?.implicitWidth ?? 0) + 24, root.width - 24)
+        height: Math.min((calendarContent.item?.implicitHeight ?? 0) + 24, root.height - 48)
         color: Theme.bg
         radius: 0
         border.width: 1
@@ -318,12 +300,16 @@ PanelWindow {
             acceptedButtons: Qt.AllButtons
         }
 
-        CalendarWidget {
+        Loader {
             id: calendarContent
 
             anchors.fill: parent
             anchors.margins: Constants.sizeSm
-            widget: widgetProxy
+            active: parent.visible
+            focus: active
+            sourceComponent: CalendarWidget {
+                widget: widgetProxy
+            }
         }
 
     }
@@ -349,22 +335,26 @@ PanelWindow {
             acceptedButtons: Qt.AllButtons
         }
 
-        TrayMenu {
+        Loader {
             id: trayContent
 
             anchors.fill: parent
             anchors.margins: Constants.sizeXs
-            menuHandle: (root.isTray && root.activeTrayItem) ? root.activeTrayItem.menu : null
-            title: AppState.trayTitle(root.activeTrayItem)
-            onBackRequested: {
-                if (AppState.activeWidget !== "")
-                    AppState.closeWidget(AppState.activeWidget);
+            active: parent.visible
+            focus: active
+            sourceComponent: TrayMenu {
+                menuHandle: (root.isTray && root.activeTrayItem) ? root.activeTrayItem.menu : null
+                title: AppState.trayTitle(root.activeTrayItem)
+                onBackRequested: {
+                    if (AppState.activeWidget !== "")
+                        AppState.closeWidget(AppState.activeWidget);
 
-            }
-            onCloseRequested: {
-                if (AppState.activeWidget !== "")
-                    AppState.closeWidget(AppState.activeWidget);
+                }
+                onCloseRequested: {
+                    if (AppState.activeWidget !== "")
+                        AppState.closeWidget(AppState.activeWidget);
 
+                }
             }
         }
 
@@ -376,8 +366,8 @@ PanelWindow {
         visible: root.isLauncher
         enabled: visible
         anchors.centerIn: parent
-        width: Math.min(launcherContent.implicitWidth + 32, root.width - 40)
-        height: Math.min(launcherContent.implicitHeight + 32, root.height - 40)
+        width: Math.min((launcherContent.item?.implicitWidth ?? 0) + 32, root.width - 40)
+        height: Math.min((launcherContent.item?.implicitHeight ?? 0) + 32, root.height - 40)
         color: Theme.bg
         radius: 0
         border.width: 1
@@ -388,12 +378,17 @@ PanelWindow {
             acceptedButtons: Qt.AllButtons
         }
 
-        LauncherContent {
+        Loader {
             id: launcherContent
 
             anchors.fill: parent
             anchors.margins: Constants.sizeLg
-            widget: widgetProxy
+            active: parent.visible
+            focus: active
+            onLoaded: root.scheduleContentFocus(item.initialFocusItem)
+            sourceComponent: LauncherContent {
+                widget: widgetProxy
+            }
         }
 
     }
@@ -404,8 +399,8 @@ PanelWindow {
         visible: root.isClipboard
         enabled: visible
         anchors.centerIn: parent
-        width: Math.min(clipboardContent.implicitWidth + 32, root.width - 40)
-        height: Math.min(clipboardContent.implicitHeight + 32, root.height - 40)
+        width: Math.min((clipboardContent.item?.implicitWidth ?? 0) + 32, root.width - 40)
+        height: Math.min((clipboardContent.item?.implicitHeight ?? 0) + 32, root.height - 40)
         color: Theme.bg
         radius: 0
         border.width: 1
@@ -416,12 +411,17 @@ PanelWindow {
             acceptedButtons: Qt.AllButtons
         }
 
-        ClipboardContent {
+        Loader {
             id: clipboardContent
 
             anchors.fill: parent
             anchors.margins: Constants.sizeLg
-            widget: widgetProxy
+            active: parent.visible
+            focus: active
+            onLoaded: root.scheduleContentFocus(item.initialFocusItem)
+            sourceComponent: ClipboardContent {
+                widget: widgetProxy
+            }
         }
 
     }
@@ -432,8 +432,8 @@ PanelWindow {
         visible: root.isWallpaper
         enabled: visible
         anchors.centerIn: parent
-        width: Math.min(wallpaperContent.implicitWidth + 32, root.width - 40)
-        height: Math.min(wallpaperContent.implicitHeight + 32, root.height - 40)
+        width: Math.min((wallpaperContent.item?.implicitWidth ?? 0) + 32, root.width - 40)
+        height: Math.min((wallpaperContent.item?.implicitHeight ?? 0) + 32, root.height - 40)
         color: Theme.bg
         radius: 0
         border.width: 1
@@ -444,12 +444,17 @@ PanelWindow {
             acceptedButtons: Qt.AllButtons
         }
 
-        WallpaperSelectorContent {
+        Loader {
             id: wallpaperContent
 
             anchors.fill: parent
             anchors.margins: Constants.sizeLg
-            widget: widgetProxy
+            active: parent.visible
+            focus: active
+            onLoaded: root.scheduleContentFocus(item.initialFocusItem)
+            sourceComponent: WallpaperSelectorContent {
+                widget: widgetProxy
+            }
         }
 
     }
@@ -460,8 +465,8 @@ PanelWindow {
         visible: root.isPowerMenu
         enabled: visible
         anchors.centerIn: parent
-        width: powerMenuContent.implicitWidth
-        height: powerMenuContent.implicitHeight
+        width: (powerMenuContent.item?.implicitWidth ?? 0)
+        height: (powerMenuContent.item?.implicitHeight ?? 0)
         color: Theme.bg
         radius: 0
         border.width: 1
@@ -476,54 +481,16 @@ PanelWindow {
             acceptedButtons: Qt.AllButtons
         }
 
-        PowerMenuContent {
+        Loader {
             id: powerMenuContent
 
             anchors.centerIn: parent
-            widget: widgetProxy
-        }
-
-    }
-
-    gamingBlur: Region {
-        SurfaceBlurRegion {
-            surfaceItem: ccContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: ncContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: dashboardContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: musicContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: calendarContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: trayContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: launcherContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: clipboardContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: wallpaperContainer
-        }
-
-        SurfaceBlurRegion {
-            surfaceItem: powerMenuContainer
+            active: parent.visible
+            focus: active
+            onLoaded: root.scheduleContentFocus(item.initialFocusItem)
+            sourceComponent: PowerMenuContent {
+                widget: widgetProxy
+            }
         }
 
     }

@@ -105,7 +105,7 @@ QtObject {
 
     shuffleTimer: Timer {
         interval: root.shuffleInterval * 60000
-        running: root.autoShuffle
+        running: root.autoShuffle && !DisplayProfileService.gameModeActive
         repeat: true
         onTriggered: root.shuffle()
     }

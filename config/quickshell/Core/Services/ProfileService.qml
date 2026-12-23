@@ -95,6 +95,12 @@ Item {
         SettingsService.saveSettings();
     }
 
+    // Custom movies have a matching PNG with the same revision.
+    function displaySource(uri) {
+        return DisplayProfileService.gameModeActive
+            ? uri.replace(/\.(gif|webm|mp4)(?=#\d+$)/i, ".png") : uri;
+    }
+
     function saveImage(kind, uri, crop) {
         if (saver.running || !SettingsService.settingsLoaded)
             return;
@@ -119,7 +125,7 @@ Item {
         }
         onExited: (code, status) => {
             if (code !== 0 || status !== 0)
-                NotificationService.notify("Profile", "Could not save the image. Your previous image was kept.");
+                NotificationService.notify("Profile", "Could not save profile media. Your previous image was kept.");
         }
     }
 
@@ -139,7 +145,7 @@ Item {
         command: ["python3", Quickshell.shellDir + "/Core/Services/scripts/profile_image.py", kind]
         onExited: (code, status) => {
             if (code !== 0 || status !== 0)
-                NotificationService.notify("Dashboard", "Could not save the image. Choose a valid PNG, JPEG or WebP file.");
+                NotificationService.notify("Dashboard", "Could not save profile media. Choose a valid PNG, JPEG, WebP, GIF, MP4 or WebM file.");
 
         }
 

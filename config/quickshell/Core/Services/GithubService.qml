@@ -29,6 +29,7 @@ Item {
     property string topLanguage: "None"
     property bool isFetching: false
     property var contributionData: []
+    property bool fetchPending: false
 
     function getCachedAvatarPath(user) {
         let clean = ("" + user).replace(/[^a-zA-Z0-9_\-]/g, "").trim();
@@ -47,6 +48,10 @@ Item {
     }
 
     function executeFetch() {
+        fetchPending = DisplayProfileService.gameModeActive && username !== "";
+        if (fetchPending)
+            return ;
+
         let user = ("" + githubService.username).replace(/[\r\n\t\x00-\x1f\x7f-\xff\s]/g, "").trim();
         if (user === "") {
             githubService.hasToken = false;
@@ -171,6 +176,16 @@ Item {
     }
     onTokenChanged: fetchData()
 
+    Connections {
+        function onGameModeActiveChanged() {
+            if (!DisplayProfileService.gameModeActive && githubService.fetchPending)
+                githubService.fetchData();
+
+        }
+
+        target: DisplayProfileService
+    }
+
     Process {
         id: fetchInfoProc
 
@@ -262,7 +277,7 @@ Item {
 
     Timer {
         interval: 600000
-        running: githubService.username !== ""
+        running: githubService.username !== "" && !DisplayProfileService.gameModeActive
         repeat: true
         onTriggered: githubService.fetchData()
     }

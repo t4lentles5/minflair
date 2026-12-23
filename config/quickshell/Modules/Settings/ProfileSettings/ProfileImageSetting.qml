@@ -56,7 +56,7 @@ AppGroup {
         spacing: Constants.sizeXs
 
         ThemedButton {
-            text: "Change image…"
+            text: "Choose image or video…"
             icon: "picture"
             disabled: ProfileService.busy
             onClicked: ProfileService.choose(root.kind)

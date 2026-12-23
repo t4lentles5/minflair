@@ -10,28 +10,60 @@ Item {
     property real positionX: Math.max(0, Math.min(1, crop.x ?? 0.5))
     property real positionY: Math.max(0, Math.min(1, crop.y ?? 0.5))
     property real zoom: Math.max(1, Math.min(4, crop.zoom ?? 1))
-    property alias status: picture.status
+    property bool playbackActive: visible
+    property bool stillOnly: false
+    readonly property bool movie: isMovie(preferred)
+    readonly property bool failed: playback.status === Loader.Error || !!playback.item?.failed
+    readonly property int status: failed && !fallback.toString() ? Image.Error
+        : !movie || failed ? picture.status
+        : playback.item?.ready ? Image.Ready : Image.Loading
     property alias sourceSize: picture.sourceSize
-    readonly property real ratio: picture.implicitWidth / Math.max(1, picture.implicitHeight) || 1
+    readonly property real ratio: playback.item?.ratio || picture.implicitWidth / Math.max(1, picture.implicitHeight) || 1
     readonly property real overflowX: Math.max(0, picture.width - width)
     readonly property real overflowY: Math.max(0, picture.height - height)
 
+    function isMovie(uri) {
+        return !stillOnly && /\.(gif|mp4|webm)$/i.test(uri.toString().split("#")[0]);
+    }
+
     clip: true
 
-    FallbackImage {
-        id: picture
-
-        preferred: root.preferred
-        fallback: root.fallback
+    Item {
         width: Math.max(root.width, root.height * root.ratio) * root.zoom
         height: width / root.ratio
         x: -root.overflowX * root.positionX
         y: -root.overflowY * root.positionY
-        fillMode: Image.Stretch
-        asynchronous: true
-        autoTransform: true
-        mipmap: true
-        cache: false
+
+        Loader {
+            id: playback
+
+            anchors.fill: parent
+            // Reload even when only the saved file's revision changed.
+            property url selection: root.movie ? root.preferred : ""
+            onSelectionChanged: {
+                source = "";
+                const path = selection.toString().split("#")[0];
+                if (root.isMovie(path)) {
+                    setSource("LoopingVideo.qml", {
+                        fileUrl: path,
+                        suspended: Qt.binding(() => !root.playbackActive || !root.Window.window?.visible)
+                    });
+                }
+            }
+        }
+
+        FallbackImage {
+            id: picture
+
+            anchors.fill: parent
+            preferred: root.movie ? (root.failed ? root.fallback : "") : root.preferred
+            fallback: root.fallback
+            fillMode: Image.Stretch
+            asynchronous: true
+            autoTransform: true
+            mipmap: true
+            cache: false
+        }
     }
 
 }

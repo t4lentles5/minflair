@@ -24,7 +24,8 @@ Rectangle {
             id: wallpaper
 
             anchors.fill: parent
-            preferred: ProfileService.banner
+            stillOnly: DisplayProfileService.gameModeActive
+            preferred: ProfileService.displaySource(ProfileService.banner)
             fallback: ProfileService.wallpaper
             crop: SettingsService.bannerCrop
             sourceSize.width: Math.ceil(width * 2 * zoom)

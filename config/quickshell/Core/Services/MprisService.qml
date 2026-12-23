@@ -393,17 +393,6 @@ Item {
         target: SettingsService
     }
 
-    Timer {
-        running: root.isPlaying
-        interval: root.positionInterval
-        repeat: true
-        onTriggered: {
-            if (root.activePlayer)
-                root.activePlayer.positionChanged();
-
-        }
-    }
-
     Instantiator {
         model: Mpris.players
 

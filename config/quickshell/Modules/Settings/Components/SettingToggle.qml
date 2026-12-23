@@ -73,7 +73,7 @@ SettingRowTemplate {
                 radius: height / 2
                 color: settingSwitch.checked ? Theme.white : (Theme.isDark ? Theme.muted : Theme.white)
                 scale: settingSwitch.enabled && settingSwitch.hovered && !settingSwitch.pressed ? Constants.controlHoverScale : 1
-                layer.enabled: true
+                layer.enabled: !DisplayProfileService.gameModeActive
 
                 layer.effect: MultiEffect {
                     shadowEnabled: true

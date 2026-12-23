@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Core
+import qs.Core.Services
 pragma Singleton
 
 Item {
@@ -80,8 +81,8 @@ Item {
     Timer {
         id: lockCheckTimer
 
-        interval: updateService.isSystemUpdating || AppState.activeWidget === "packageManager" ? 1500 : 10000
-        running: true
+        interval: updateService.isSystemUpdating || AppState.activeWidget === "packagemanager" ? 1500 : 10000
+        running: SettingsService.settingsLoaded && (!DisplayProfileService.gameModeActive || updateService.isSystemUpdating || AppState.activeWidget === "packagemanager")
         repeat: true
         triggeredOnStart: true
         onTriggered: {
@@ -93,14 +94,13 @@ Item {
         id: hourlyUpdateTimer
 
         interval: updateService.packageManagerCheckInterval
-        running: updateService.packageManagerChecksEnabled
+        running: SettingsService.settingsLoaded && updateService.packageManagerChecksEnabled && !DisplayProfileService.gameModeActive
         repeat: true
         triggeredOnStart: true
         onTriggered: {
-            pacmanProc.running = false;
-            pacmanProc.running = true;
-            aurProc.running = false;
-            aurProc.running = true;
+            if (!DisplayProfileService.gameModeActive && !updateService.isSystemUpdating && !updateService.isCheckingUpdates)
+                updateService.checkUpdates();
+
         }
     }
 
@@ -110,10 +110,9 @@ Item {
         interval: 800
         repeat: false
         onTriggered: {
-            pacmanProc.running = false;
-            pacmanProc.running = true;
-            aurProc.running = false;
-            aurProc.running = true;
+            if (!DisplayProfileService.gameModeActive && !updateService.isSystemUpdating && !updateService.isCheckingUpdates)
+                updateService.checkUpdates();
+
         }
     }
 

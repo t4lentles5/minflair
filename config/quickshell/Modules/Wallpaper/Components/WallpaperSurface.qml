@@ -36,7 +36,7 @@ Rectangle {
         id: worker
 
         readonly property string resolution: root.pixelWidth + "x" + root.pixelHeight
-        active: root.canOptimize && root.pixelWidth > 0 && root.pixelHeight > 0
+        active: root.canOptimize && !DisplayProfileService.gameModeActive && root.pixelWidth > 0 && root.pixelHeight > 0
         onResolutionChanged: {
             if (item) {
                 sourceComponent = null;
@@ -81,7 +81,7 @@ Rectangle {
 
         // Wait for the cache lookup before opening a potentially large original.
         // On a first conversion show the first frame until the movie is ready.
-        active: !root.canOptimize || (root.preparing && !root.optimized) || (!!worker.item?.finishedLookup
+        active: !worker.active || (root.preparing && !root.optimized) || (!!worker.item?.finishedLookup
             && (!worker.item.result || movie.status === Loader.Error || !!movie.item?.failed))
         readonly property real ratio: root.optimized ? movie.item.ratio : item?.ratio || 1
         readonly property real fitWidth: Math.min(root.width, root.height * ratio)
@@ -95,7 +95,7 @@ Rectangle {
         // can still start the shell without the multimedia plugin.
         Component.onCompleted: {
             if (root.video) {
-                setSource("VideoWallpaper.qml", {
+                setSource(Qt.resolvedUrl("../../../Core/Components/LoopingVideo.qml"), {
                     fileUrl: root.fileUrl,
                     suspended: Qt.binding(() => root.suspended || root.preparing)
                 });
@@ -116,7 +116,7 @@ Rectangle {
         visible: root.optimized
         onCachedPathChanged: {
             if (cachedPath)
-                setSource("VideoWallpaper.qml", {
+                setSource(Qt.resolvedUrl("../../../Core/Components/LoopingVideo.qml"), {
                     fileUrl: root.localUrl(cachedPath),
                     suspended: Qt.binding(() => root.suspended)
                 });

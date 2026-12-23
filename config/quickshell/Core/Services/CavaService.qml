@@ -9,7 +9,7 @@ Item {
 
     property var cavaData: []
     property int consumerCount: 0
-    readonly property bool isCavaActive: consumerCount > 0 && MprisService.isPlaying && SystemInfoService.powerProfile !== "power-saver"
+    readonly property bool isCavaActive: !DisplayProfileService.gameModeActive && consumerCount > 0 && MprisService.isPlaying && SystemInfoService.powerProfile !== "power-saver"
 
     onIsCavaActiveChanged: {
         retry.stop();

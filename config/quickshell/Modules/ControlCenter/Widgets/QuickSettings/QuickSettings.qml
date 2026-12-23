@@ -13,6 +13,7 @@ Item {
     id: root
 
     property bool quickSettingsOpen: false
+    readonly property bool mainPageVisible: quickSettingsOpen && visible && activePageIndex === 0
     property var notificationService
     property int activePageIndex: 0
 
@@ -69,7 +70,7 @@ Item {
                     id: wifiControl
 
                     Layout.fillWidth: true
-                    isVisible: root.quickSettingsOpen
+                    isVisible: root.mainPageVisible || (root.quickSettingsOpen && expanded)
                     expanded: root.activePageIndex === 1
                     onMenuClicked: {
                         if (isActive)
@@ -87,7 +88,7 @@ Item {
                     id: btControl
 
                     Layout.fillWidth: true
-                    isVisible: root.quickSettingsOpen
+                    isVisible: root.mainPageVisible || (root.quickSettingsOpen && expanded)
                     expanded: root.activePageIndex === 2
                     onMenuClicked: {
                         if (isActive)
@@ -111,13 +112,13 @@ Item {
                 }
 
                 BatteryLimitControl {
-                    isVisible: root.quickSettingsOpen
+                    isVisible: root.mainPageVisible
                 }
 
             }
 
             SliderCard {
-                isVisible: root.quickSettingsOpen
+                isVisible: root.mainPageVisible
             }
 
             Behavior on x {

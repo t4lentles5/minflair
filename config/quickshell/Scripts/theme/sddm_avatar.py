@@ -45,7 +45,12 @@ def sync(home, target):
     )
     uri = urlsplit(choice)
     source = None
-    if uri.scheme == "file" and not uri.netloc and Path(unquote(uri.path)) == saved:
+    if (
+        uri.scheme == "file"
+        and not uri.netloc
+        and Path(unquote(uri.path))
+        in [saved.with_suffix(ext) for ext in (".png", ".gif", ".mp4", ".webm")]
+    ):
         source = saved
     elif choice in ("github", "auto"):
         username = prefs.get("githubUsername", "").strip()

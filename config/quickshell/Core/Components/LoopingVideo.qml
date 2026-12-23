@@ -9,7 +9,7 @@ VideoOutput {
     readonly property bool ready: sourceRect.width > 0 && sourceRect.height > 0
     readonly property bool failed: player.error !== MediaPlayer.NoError || (player.mediaStatus === MediaPlayer.LoadedMedia && !player.hasVideo)
     readonly property real ratio: sourceRect.width / Math.max(1, sourceRect.height)
-    // Even a paused wallpaper needs to deliver its first frame.
+    // Even a paused video needs to deliver its first frame.
     readonly property bool freeze: ready && suspended
 
     fillMode: VideoOutput.Stretch
@@ -20,7 +20,7 @@ VideoOutput {
             player.play();
     }
 
-    // No AudioOutput: a wallpaper must never play audio.
+    // No AudioOutput: the video must never play audio.
     MediaPlayer {
         id: player
 

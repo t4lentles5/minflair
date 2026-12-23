@@ -165,7 +165,7 @@ PanelWindow {
                 id: convexLoader
 
                 anchors.fill: parent
-                active: true
+                active: !DisplayProfileService.gameModeActive
                 visible: true
                 source: "ConvexBar.qml"
                 onLoaded: {

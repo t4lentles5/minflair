@@ -17,6 +17,14 @@ ColumnLayout {
     spacing: Constants.size3Xs
     Layout.topMargin: Constants.size2Xs
 
+    Timer {
+        interval: MprisService.positionInterval
+        running: progressRoot.visible && progressRoot.isVisibleOnScreen && MprisService.isPlaying
+        triggeredOnStart: true
+        repeat: true
+        onTriggered: progressRoot.player?.positionChanged()
+    }
+
     CavaConsumer {
         active: progressRoot.visible && progressRoot.isVisibleOnScreen
     }
