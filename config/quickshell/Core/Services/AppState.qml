@@ -33,13 +33,7 @@ Item {
     property real activeNotificationHeight: 0
     readonly property var focusWidgets: ["launcher", "clipboard", "wallpaper", "screenshot", "powerMenu"]
     readonly property var standaloneWindows: ["minflair_settings", "minflair_keybinds", "packagemanager", "pomodoro"]
-    readonly property int activeTrayIndex: {
-        if (!activeWidget || !activeWidget.startsWith("systemTray_"))
-            return -1;
-
-        const idx = parseInt(activeWidget.split("_")[1]);
-        return isNaN(idx) ? -1 : idx;
-    }
+    readonly property int activeTrayIndex: trayIndexFor(activeWidget)
     readonly property var resolvedTrayItem: {
         if (isTrayItemPresent(activeTrayItem))
             return activeTrayItem;
@@ -54,6 +48,14 @@ Item {
 
     signal toggleWidget(string widgetId)
     signal openWidget(string widgetId)
+
+    function trayIndexFor(widgetId) {
+        if (!widgetId || !widgetId.startsWith("systemTray_"))
+            return -1;
+
+        const idx = parseInt(widgetId.split("_")[1]);
+        return isNaN(idx) ? -1 : idx;
+    }
 
     function isBarWidget(id) {
         if (!id)
@@ -145,8 +147,7 @@ Item {
             return ;
         }
         for (let i = 0; i < ids.length; i++) {
-            const idx = parseInt(ids[i].split("_")[1]);
-            if (isNaN(idx) || !trayItemAt(idx))
+            if (!trayItemAt(trayIndexFor(ids[i])))
                 closeWidget(ids[i]);
 
         }
@@ -237,8 +238,7 @@ Item {
         // yet. Pin the current item so closing its application also closes
         // the menu instead of showing whichever item takes over the index.
         if (widgetId.startsWith("systemTray_") && !isTrayItemValid(activeTrayItem)) {
-            const index = parseInt(widgetId.split("_")[1]);
-            const item = isNaN(index) ? null : trayItemAt(index);
+            const item = trayItemAt(trayIndexFor(widgetId));
             if (item)
                 activeTrayItem = item;
 

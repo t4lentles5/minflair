@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Services.SystemTray as QSSysTray
 import Quickshell.Wayland
 import qs.Core
 import qs.Core.Components
@@ -40,65 +39,10 @@ PanelWindow {
     readonly property bool isTray: root.isActive && (AppState.activeWidget || "").startsWith("systemTray_")
     readonly property bool hasAnyOpen: isControlCenter || isNotificationsCenter || isDashboard || isMusic || isCalendar || isLauncher || isClipboard || isWallpaper || isPowerMenu || isTray
     readonly property bool needsFocus: isLauncher || isClipboard || isWallpaper || isPowerMenu
-    readonly property int activeTrayIndex: {
-        let targetId = AppState.activeWidget && AppState.activeWidget.startsWith("systemTray_") ? AppState.activeWidget : "";
-        if (targetId && targetId.startsWith("systemTray_")) {
-            let parts = targetId.split("_");
-            if (parts.length > 1) {
-                let idx = parseInt(parts[1]);
-                if (!isNaN(idx))
-                    return idx;
-
-            }
-        }
-        return -1;
-    }
-    readonly property var activeTrayItem: {
-        if (!isTray)
-            return null;
-
-        if (AppState.activeTrayItemPinned)
-            return AppState.resolvedTrayItem;
-
-        return getTrayItem(activeTrayIndex);
-    }
-    readonly property string activeTrayTitle: {
-        let item = activeTrayItem;
-        if (!item)
-            return "Menu";
-
-        let t = item.title ? item.title.toString().trim() : "";
-        if (t !== "")
-            return t;
-
-        let tt = item.tooltipTitle ? item.tooltipTitle.toString().trim() : (item.toolTipTitle ? item.toolTipTitle.toString().trim() : "");
-        if (tt !== "")
-            return tt;
-
-        let id = item.id ? item.id.toString().trim() : "";
-        if (id !== "" && !id.startsWith("org.kde.StatusNotifier")) {
-            let clean = id.replace(/_status_icon_\d+$/i, "").replace(/[-_]/g, " ");
-            return clean.charAt(0).toUpperCase() + clean.slice(1);
-        }
-        return "Menu";
-    }
+    readonly property var activeTrayItem: isTray ? AppState.resolvedTrayItem : null
     property var _pendingFocusItem: null
     property int _focusAttempts: 0
     property Region gamingBlur
-
-    function getTrayItem(index) {
-        if (index < 0)
-            return null;
-
-        let items = QSSysTray.SystemTray.items;
-        if (!items)
-            return null;
-
-        if (items.values && index < items.values.length)
-            return items.values[index];
-
-        return null;
-    }
 
     function resolveFocusTarget(item) {
         if (!item)
@@ -411,7 +355,7 @@ PanelWindow {
             anchors.fill: parent
             anchors.margins: Constants.sizeXs
             menuHandle: (root.isTray && root.activeTrayItem) ? root.activeTrayItem.menu : null
-            title: root.activeTrayTitle
+            title: AppState.trayTitle(root.activeTrayItem)
             onBackRequested: {
                 if (AppState.activeWidget !== "")
                     AppState.closeWidget(AppState.activeWidget);

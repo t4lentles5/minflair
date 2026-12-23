@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Services.SystemTray as QSSysTray
 import qs.Core
 import qs.Core.Components
 import qs.Core.Services
@@ -17,48 +16,15 @@ Item {
     property var notificationService: null
     readonly property bool isControlCenter: AppState.isWidgetOpen("controlCenter")
     readonly property bool isNotificationsCenter: AppState.isWidgetOpen("notificationsCenter")
-    readonly property bool isTray: (AppState.activeWidget || "").startsWith("systemTray_") || (activeWidgetId || "").startsWith("systemTray_")
-    readonly property int activeTrayIndex: {
-        let targetId = AppState.activeWidget && AppState.activeWidget.startsWith("systemTray_") ? AppState.activeWidget : activeWidgetId;
-        if (targetId && targetId.startsWith("systemTray_")) {
-            let parts = targetId.split("_");
-            if (parts.length > 1) {
-                let idx = parseInt(parts[1]);
-                if (!isNaN(idx))
-                    return idx;
-
-            }
-        }
-        return -1;
-    }
+    readonly property bool isTray: activeWidgetId.startsWith("systemTray_")
     readonly property var activeTrayItem: {
         if (!isTray)
             return null;
 
-        if (AppState.activeTrayItemPinned)
+        if (AppState.activeTrayItemPinned || activeWidgetId === AppState.activeWidget)
             return AppState.resolvedTrayItem;
 
-        return getTrayItem(activeTrayIndex);
-    }
-    readonly property string activeTrayTitle: {
-        let item = activeTrayItem;
-        if (!item)
-            return "Menu";
-
-        let t = item.title ? item.title.toString().trim() : "";
-        if (t !== "")
-            return t;
-
-        let tt = item.tooltipTitle ? item.tooltipTitle.toString().trim() : (item.toolTipTitle ? item.toolTipTitle.toString().trim() : "");
-        if (tt !== "")
-            return tt;
-
-        let id = item.id ? item.id.toString().trim() : "";
-        if (id !== "" && !id.startsWith("org.kde.StatusNotifier")) {
-            let clean = id.replace(/_status_icon_\d+$/i, "").replace(/[-_]/g, " ");
-            return clean.charAt(0).toUpperCase() + clean.slice(1);
-        }
-        return "Menu";
+        return AppState.trayItemAt(AppState.trayIndexFor(activeWidgetId));
     }
     readonly property string activeWidgetId: {
         if (AppState.activeWidget === "controlCenter")
@@ -91,40 +57,6 @@ Item {
     property alias notificationsCenterWidget: ncFacade
     readonly property var activeTrayMenu: isTray ? sidebarWindow : null
     property real contentCrossFade: 1
-
-    function getTrayCount() {
-        let items = QSSysTray.SystemTray.items;
-        if (!items)
-            return 0;
-
-        if (items.values)
-            return items.values.length;
-
-        if (items.length !== undefined)
-            return items.length;
-
-        if (items.count !== undefined)
-            return items.count;
-
-        return 0;
-    }
-
-    function getTrayItem(idx) {
-        if (idx < 0)
-            return null;
-
-        let items = QSSysTray.SystemTray.items;
-        if (!items)
-            return null;
-
-        if (items.values && idx < items.values.length)
-            return items.values[idx];
-
-        if (idx < items.length)
-            return items[idx];
-
-        return null;
-    }
 
     onActiveWidgetIdChanged: {
         if (activeWidgetId !== "") {
@@ -288,7 +220,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 menuHandle: (root.isTray && root.activeTrayItem) ? root.activeTrayItem.menu : null
-                title: root.activeTrayTitle
+                title: AppState.trayTitle(root.activeTrayItem)
                 onBackRequested: {
                     if (root.activeWidgetId !== "")
                         AppState.closeWidget(root.activeWidgetId);
