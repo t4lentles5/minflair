@@ -15,8 +15,7 @@ Item {
     property bool autoActivatedByDaemon: false
     property string appliedNiriProfile: "normal"
     property string niriProfileError: ""
-    readonly property string niriProfile: gameModeActive ? "game"
-        : SystemInfoService.powerProfile === "power-saver" ? "power-saver" : "normal"
+    readonly property string niriProfile: gameModeActive ? "game" : SystemInfoService.powerProfile === "power-saver" ? "power-saver" : "normal"
     readonly property string gameModeSubtitle: {
         if (CompositorService.isNiri && niriProfileError)
             return "Profile failed · Click to retry";
@@ -35,10 +34,11 @@ Item {
             return ;
 
         if (state) {
+            // wlsunset requires distinct temperatures. A 1 K difference
+            // keeps the manual effect effectively constant all day.
+
             const temperature = displayProfileService.nightLightTemperature;
             if (CompositorService.isNiri)
-                // wlsunset requires distinct temperatures. A 1 K difference
-                // keeps the manual effect effectively constant all day.
                 nightLightProc.command = ["sh", "-c", 'exec wlsunset -t "$1" -T "$2" -S 06:00 -s 18:00', "minflair-night-light", String(temperature), String(temperature + 1)];
             else
                 nightLightProc.command = ["hyprsunset", "-t", String(temperature)];
@@ -80,47 +80,23 @@ Item {
         }
     }
 
-    Component.onCompleted: {
-        applyNiriProfile();
-        if (gameModeActive)
-            applyGameMode(true);
-
-    }
-
     function applyNiriProfile() {
         if (!CompositorService.isNiri || niriProfileProcess.running)
-            return;
+            return ;
+
         niriProfileProcess.requestedProfile = niriProfile;
         niriProfileProcess.errorText = "";
         niriProfileProcess.command = ["python3", Quickshell.shellDir + "/Scripts/system/niri_profile.py", niriProfile];
         niriProfileProcess.running = true;
     }
 
-    onNiriProfileChanged: applyNiriProfile()
+    Component.onCompleted: {
+        applyNiriProfile();
+        if (gameModeActive)
+            applyGameMode(true);
 
-    Process {
-        id: niriProfileProcess
-        property string requestedProfile: ""
-        property string errorText: ""
-
-        stderr: SplitParser {
-            onRead: line => {
-                console.warn("Niri profile:", line);
-                niriProfileProcess.errorText += line + "\n";
-            }
-        }
-        onExited: (code, status) => {
-            if (code === 0 && status === 0) {
-                displayProfileService.appliedNiriProfile = requestedProfile;
-                displayProfileService.niriProfileError = "";
-            } else {
-                displayProfileService.niriProfileError = errorText.trim() || "Could not apply the Niri profile.";
-            }
-
-            if (requestedProfile !== displayProfileService.niriProfile)
-                Qt.callLater(displayProfileService.applyNiriProfile);
-        }
     }
+    onNiriProfileChanged: applyNiriProfile()
     onNightLightActiveChanged: {
         if (SettingsService.settingsLoaded)
             SettingsService.saveSettings();
@@ -148,6 +124,33 @@ Item {
         applyGameMode(gameModeActive);
     }
 
+    Process {
+        id: niriProfileProcess
+
+        property string requestedProfile: ""
+        property string errorText: ""
+
+        onExited: (code, status) => {
+            if (code === 0 && status === 0) {
+                displayProfileService.appliedNiriProfile = requestedProfile;
+                displayProfileService.niriProfileError = "";
+            } else {
+                displayProfileService.niriProfileError = errorText.trim() || "Could not apply the Niri profile.";
+            }
+            if (requestedProfile !== displayProfileService.niriProfile)
+                Qt.callLater(displayProfileService.applyNiriProfile);
+
+        }
+
+        stderr: SplitParser {
+            onRead: (line) => {
+                console.warn("Niri profile:", line);
+                niriProfileProcess.errorText += line + "\n";
+            }
+        }
+
+    }
+
     Timer {
         id: gameDaemonPollTimer
 
@@ -165,31 +168,21 @@ Item {
     Process {
         id: checkGameDaemonProc
 
-        command: ["python3", Quickshell.shellDir + "/Core/Services/scripts/game_mode.py", "status"]
-
-        stdout: SplitParser {
-            onRead: (data) => {
-                if (!data)
-                    return ;
-
-                try {
-                    let info = JSON.parse(data.trim());
-                    if (info.gamemode_active) {
-                        displayProfileService.gameModeDaemonDetected = true;
-                        if (!displayProfileService.gameModeActive) {
-                            displayProfileService.autoActivatedByDaemon = true;
-                            displayProfileService.gameModeActive = true;
-                        }
-                    } else {
-                        displayProfileService.gameModeDaemonDetected = false;
-                        if (displayProfileService.gameModeActive && displayProfileService.autoActivatedByDaemon) {
-                            displayProfileService.autoActivatedByDaemon = false;
-                            displayProfileService.gameModeActive = false;
-                        }
-                    }
-                } catch (e) {
-                }
+        command: ["timeout", "1s", "gamemoded", "-s"]
+        onExited: {
+            const active = gameStatus.text.includes("is active");
+            displayProfileService.gameModeDaemonDetected = active;
+            if (active && !displayProfileService.gameModeActive) {
+                displayProfileService.autoActivatedByDaemon = true;
+                displayProfileService.gameModeActive = true;
+            } else if (!active && displayProfileService.gameModeActive && displayProfileService.autoActivatedByDaemon) {
+                displayProfileService.autoActivatedByDaemon = false;
+                displayProfileService.gameModeActive = false;
             }
+        }
+
+        stdout: StdioCollector {
+            id: gameStatus
         }
 
     }

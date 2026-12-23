@@ -8,38 +8,44 @@ Item {
     id: root
 
     property var cavaData: []
-    readonly property bool isCavaActive: MprisService.isPlaying && SystemInfoService.powerProfile !== "power-saver"
+    property int consumerCount: 0
+    readonly property bool isCavaActive: consumerCount > 0 && MprisService.isPlaying && SystemInfoService.powerProfile !== "power-saver"
+
+    onIsCavaActiveChanged: {
+        retry.stop();
+        cavaProc.running = isCavaActive;
+    }
 
     Timer {
-        id: watchdog
+        id: retry
 
         interval: 1000
-        repeat: true
-        running: root.isCavaActive
-        onTriggered: {
-            if (root.isCavaActive && !cavaProc.running)
-                cavaProc.running = true;
-
-        }
+        onTriggered: cavaProc.running = root.isCavaActive
     }
 
     Process {
         id: cavaProc
 
-        command: ["sh", "-c", "exec cava -p \"$1\"", "minflair-cava", Quickshell.shellDir + "/Modules/Music/cava.conf"]
-        running: root.isCavaActive
-        onRunningChanged: {
-            if (!running)
-                root.cavaData = [];
+        property string lastFrame: ""
 
+        command: ["cava", "-p", Quickshell.shellDir + "/Modules/Music/cava.conf"]
+        onRunningChanged: {
+            if (!running) {
+                lastFrame = "";
+                root.cavaData = [];
+                if (root.isCavaActive)
+                    retry.restart();
+
+            }
         }
 
         stdout: SplitParser {
             onRead: (data) => {
                 let trimmed = data.trim();
-                if (!trimmed)
+                if (!trimmed || trimmed === cavaProc.lastFrame)
                     return ;
 
+                cavaProc.lastFrame = trimmed;
                 let parts = trimmed.split(";");
                 let vals = [];
                 for (let i = 0; i < 36 && i < parts.length; i++) {

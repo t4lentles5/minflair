@@ -17,6 +17,10 @@ ColumnLayout {
     spacing: Constants.size3Xs
     Layout.topMargin: Constants.size2Xs
 
+    CavaConsumer {
+        active: progressRoot.visible && progressRoot.isVisibleOnScreen
+    }
+
     T.Slider {
         id: seek
 
@@ -55,7 +59,7 @@ ColumnLayout {
             id: wave
 
             anchors.fill: parent
-            playing: progressRoot.isVisibleOnScreen && CavaService.isCavaActive
+            playing: progressRoot.visible && progressRoot.isVisibleOnScreen && CavaService.isCavaActive
             samples: playing ? CavaService.cavaData : []
             progress: 0
 

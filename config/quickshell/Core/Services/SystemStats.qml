@@ -40,15 +40,10 @@ Item {
     function updateDaemon() {
         statsProc.command = ["python3", Quickshell.shellDir + "/Scripts/system/get_processes.py", String(SystemInfoService.performanceInterval), "cpu", "--daemon", "--no-processes"];
         statsProc.running = false;
-        statsProc.running = true;
+        statsProc.running = statsProc.dashboardOpen;
     }
 
-    Component.onCompleted: {
-        if (!staticInfoProc.running)
-            staticInfoProc.running = true;
-
-        updateDaemon();
-    }
+    Component.onCompleted: updateDaemon()
 
     Connections {
         function onPerformanceIntervalChanged() {
@@ -96,6 +91,10 @@ Item {
 
     Process {
         id: statsProc
+
+        readonly property bool dashboardOpen: AppState.isWidgetOpen("dashboard")
+
+        onDashboardOpenChanged: running = dashboardOpen && command.length > 0
 
         stdout: SplitParser {
             onRead: (data) => {
