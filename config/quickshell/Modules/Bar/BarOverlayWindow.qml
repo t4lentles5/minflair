@@ -16,9 +16,9 @@ PanelWindow {
     required property PanelWindow barSurface
     property bool isShellReady: false
     property string activeBarStyle: SettingsService.barStyle
-    property real currentBarMarginTop: barSurface.barMarginTop
-    property real currentBarMarginSide: barSurface.barMarginSide
-    property real currentBarHeight: barSurface.barHeight
+    readonly property real currentBarMarginTop: barSurface.barMarginTop
+    readonly property real currentBarMarginSide: barSurface.barMarginSide
+    readonly property real currentBarHeight: barSurface.barHeight
     readonly property var styleData: BarStyleConfig.styleOf(activeBarStyle)
     // Game Mode is handled by its own surfaces. The window stays mapped and
     // deactivates its content through the mask instead of becoming invisible.
@@ -64,15 +64,6 @@ PanelWindow {
             barStyleSwitchAnim.stop();
             barEntranceAnim.stop();
             root.activeBarStyle = newStyle;
-            root.currentBarMarginTop = Qt.binding(() => {
-                return root.barSurface.barMarginTop;
-            });
-            root.currentBarMarginSide = Qt.binding(() => {
-                return root.barSurface.barMarginSide;
-            });
-            root.currentBarHeight = Qt.binding(() => {
-                return root.barSurface.barHeight;
-            });
             barStrip.opacity = 1;
             barTranslate.y = 0;
             barStrip.scale = 1;
@@ -100,15 +91,6 @@ PanelWindow {
             let isConvexMode = SettingsService.barStyle === "convex";
             if (!isConvexMode) {
                 root.activeBarStyle = SettingsService.barStyle;
-                root.currentBarMarginTop = Qt.binding(() => {
-                    return root.barSurface.barMarginTop;
-                });
-                root.currentBarMarginSide = Qt.binding(() => {
-                    return root.barSurface.barMarginSide;
-                });
-                root.currentBarHeight = Qt.binding(() => {
-                    return root.barSurface.barHeight;
-                });
                 barExitOnlyAnim.stop();
                 barStyleSwitchAnim.stop();
                 barEntranceAnim.stop();
@@ -245,15 +227,6 @@ PanelWindow {
         ScriptAction {
             script: {
                 root.activeBarStyle = SettingsService.barStyle;
-                root.currentBarMarginTop = Qt.binding(() => {
-                    return root.barSurface.barMarginTop;
-                });
-                root.currentBarMarginSide = Qt.binding(() => {
-                    return root.barSurface.barMarginSide;
-                });
-                root.currentBarHeight = Qt.binding(() => {
-                    return root.barSurface.barHeight;
-                });
                 barTranslate.y = -18;
                 barStrip.scale = 0.94;
                 barStrip.opacity = 0;
@@ -294,18 +267,8 @@ PanelWindow {
 
     Connections {
         function onSettingsLoadedChanged() {
-            if (SettingsService.settingsLoaded) {
+            if (SettingsService.settingsLoaded)
                 root.activeBarStyle = SettingsService.barStyle;
-                root.currentBarMarginTop = Qt.binding(() => {
-                    return root.barSurface.barMarginTop;
-                });
-                root.currentBarMarginSide = Qt.binding(() => {
-                    return root.barSurface.barMarginSide;
-                });
-                root.currentBarHeight = Qt.binding(() => {
-                    return root.barSurface.barHeight;
-                });
-            }
         }
 
         function onBarStyleChanged() {
