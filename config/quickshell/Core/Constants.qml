@@ -33,6 +33,7 @@ QtObject {
     readonly property int cropStageHeight: size5Xl * 6
     readonly property real profileBannerHoverScale: 1.03
     // Shared control geometry and interaction states.
+    readonly property int connectionListMinHeight: size4Xl * 2
     readonly property int hairline: 1
     readonly property int captionSize: 11
     readonly property real sectionLetterSpacing: 0.8
