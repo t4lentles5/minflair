@@ -27,7 +27,7 @@ IslandBackground {
     readonly property real panelW: isTarget ? islandComponents.getTargetWidth("dashboard", leftLoader.item, 0) : idleW
     readonly property real panelH: isTarget ? islandComponents.getTargetHeight("dashboard", leftLoader.item) : idleH
     readonly property real panelR: isTarget ? islandComponents.getTargetRadius("dashboard") : idleR
-    readonly property alias activeItem: leftLoader.item
+    readonly property Item activeItem: leftLoader.item
 
     z: isTarget ? 10 : 1
     x: Math.max(islandBar.edgeMargin, Math.round(centerPill.x - islandBar.pillGap - width))
@@ -104,25 +104,13 @@ IslandBackground {
         visible: opacity > 0.001
         clip: true
 
-        Loader {
+        IslandPanelHost {
             id: leftLoader
 
-            property real targetW: islandComponents.getContentWidth("dashboard", item)
-            property real targetH: islandComponents.getContentHeight("dashboard", item)
-
-            width: targetW > 0 ? targetW : parent.width
-            height: targetH > 0 ? targetH : parent.height
-            anchors.top: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
-            active: root.isTarget
-            sourceComponent: islandComponents.getComponent("dashboard")
-            onStatusChanged: {
-                if (status === Loader.Ready && item) {
-                    if (item.widget !== undefined)
-                        item.widget = islandBar;
-
-                }
-            }
+            pill: "left"
+            islandBar: root.islandBar
+            islandComponents: root.islandComponents
+            selected: root.isTarget
         }
 
     }

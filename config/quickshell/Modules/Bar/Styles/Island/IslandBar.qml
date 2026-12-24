@@ -17,6 +17,7 @@ Item {
     property string activePanelName: ""
     readonly property string effectivePanel: (AppState.activeWidget !== "" && islandBar.isHostPanel) ? AppState.activeWidget : activePanelName
     property bool isOpen: false
+    readonly property real bounceProgress: activeIslandTarget === "left" ? leftPill.openProgress : activeIslandTarget === "right" ? rightPill.openProgress : centerPill.openProgress
     property bool isRemoving: false
     readonly property bool hasPlayingMedia: MprisService.activePlayer !== null && (((MprisService.activePlayer.trackTitle || "").trim() !== "") || ((MprisService.activePlayer.trackArtist || "").trim() !== ""))
     readonly property bool showMediaOnRight: (SettingsService.islandRightMode === "music") || (SettingsService.islandRightMode === "auto" && hasPlayingMedia)

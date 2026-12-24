@@ -54,7 +54,7 @@ IslandBackground {
     property real smoothPanelW: panelW
     property real smoothPanelH: panelH
     property real smoothPanelR: panelR
-    readonly property alias activeItem: centerLoader.item
+    readonly property Item activeItem: centerLoader.item
 
     function restartDisplayTimer() {
         notifLayer.restartDisplayTimer();
@@ -223,36 +223,13 @@ IslandBackground {
         visible: opacity > 0.001
         clip: true
 
-        Loader {
+        IslandPanelHost {
             id: centerLoader
 
-            property real targetW: islandComponents.getContentWidth(islandBar.effectivePanel, item)
-            property real targetH: islandComponents.getContentHeight(islandBar.effectivePanel, item)
-
-            width: targetW > 0 ? targetW : parent.width
-            height: targetH > 0 ? targetH : parent.height
-            anchors.top: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
-            active: root.isTarget
-            sourceComponent: islandComponents.getComponent(islandBar.effectivePanel)
-            opacity: status === Loader.Ready ? 1 : 0
-            onStatusChanged: {
-                if (status === Loader.Ready && item) {
-                    if (item.widget !== undefined)
-                        item.widget = islandBar;
-
-                    islandBar.triggerFocus();
-                }
-            }
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Constants.animFast
-                    easing.type: Easing.OutCubic
-                }
-
-            }
-
+            pill: "center"
+            islandBar: root.islandBar
+            islandComponents: root.islandComponents
+            selected: root.isTarget
         }
 
     }

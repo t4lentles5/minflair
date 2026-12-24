@@ -46,16 +46,6 @@ Item {
         return 36;
     }
 
-    function getContentWidth(panel, item) {
-        let pad = getTargetPadding(panel);
-        return Math.max(0, getTargetWidth(panel, item, 0) - (pad * 2));
-    }
-
-    function getContentHeight(panel, item) {
-        let pad = getTargetPadding(panel);
-        return Math.max(0, getTargetHeight(panel, item) - (pad * 2));
-    }
-
     function getTargetRadius(panel) {
         if (panel === "")
             return getTargetHeight("", null) / 2;
@@ -144,7 +134,7 @@ Item {
 
         NotificationCenterModule.NotificationCenter {
             notificationService: root.notificationService
-            controlCenterOpen: true
+            controlCenterOpen: visible && root.islandBar.isOpen
         }
 
     }

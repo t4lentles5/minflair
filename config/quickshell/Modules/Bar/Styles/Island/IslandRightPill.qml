@@ -39,7 +39,7 @@ IslandBackground {
     readonly property real panelW: isTarget ? islandComponents.getTargetWidth(islandBar.effectivePanel, rightLoader.item, 0) : idleW
     readonly property real panelH: isTarget ? islandComponents.getTargetHeight(islandBar.effectivePanel, rightLoader.item) : idleH
     readonly property real panelR: isTarget ? islandComponents.getTargetRadius(islandBar.effectivePanel) : idleR
-    readonly property alias activeItem: rightLoader.item
+    readonly property Item activeItem: rightLoader.item
 
     z: isTarget ? 10 : 1
     x: Math.min(islandContainer.width - width - islandBar.edgeMargin, Math.round(centerPill.x + centerPill.width + islandBar.pillGap))
@@ -119,35 +119,13 @@ IslandBackground {
         visible: opacity > 0.001
         clip: true
 
-        Loader {
+        IslandPanelHost {
             id: rightLoader
 
-            property real targetW: islandComponents.getContentWidth(islandBar.effectivePanel, item)
-            property real targetH: islandComponents.getContentHeight(islandBar.effectivePanel, item)
-
-            width: targetW > 0 ? targetW : parent.width
-            height: targetH > 0 ? targetH : parent.height
-            anchors.top: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
-            active: root.isTarget
-            sourceComponent: islandComponents.getComponent(islandBar.effectivePanel)
-            opacity: status === Loader.Ready ? 1 : 0
-            onStatusChanged: {
-                if (status === Loader.Ready && item) {
-                    if (item.widget !== undefined)
-                        item.widget = islandBar;
-
-                }
-            }
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Constants.animFast
-                    easing.type: Easing.OutCubic
-                }
-
-            }
-
+            pill: "right"
+            islandBar: root.islandBar
+            islandComponents: root.islandComponents
+            selected: root.isTarget
         }
 
     }
