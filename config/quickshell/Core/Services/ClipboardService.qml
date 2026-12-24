@@ -181,11 +181,16 @@ Item {
     Process {
         id: imageProc
 
-        stdout: StdioCollector { id: imageOutput }
-        onExited: code => {
-            const request = root.decoding;
-            if (code === 0 && request?.image && request.image.requestKey === request.key && imageOutput.text)
-                request.image.source = "data:image/png;base64," + imageOutput.text;
+        // Consume each complete image without retaining the last base64 payload
+        // in a singleton StdioCollector after the preview is closed.
+        stdout: SplitParser {
+            onRead: data => {
+                const request = root.decoding;
+                if (data && request?.image?.visible && request.image.requestKey === request.key)
+                    request.image.source = "data:image/png;base64," + data;
+            }
+        }
+        onExited: {
             root.decoding = null;
             Qt.callLater(root.decodeNext);
         }

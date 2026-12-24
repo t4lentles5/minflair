@@ -26,7 +26,8 @@ def render(item_id, width, height, mode):
                 frame.thumbnail((width, height), Image.Resampling.LANCZOS)
             output = io.BytesIO()
             frame.convert("RGBA").save(output, format="PNG", compress_level=1)
-            sys.stdout.buffer.write(base64.b64encode(output.getvalue()))
+            sys.stdout.buffer.write(base64.b64encode(output.getbuffer()))
+            sys.stdout.buffer.write(b"\n")
 
 
 if __name__ == "__main__":
