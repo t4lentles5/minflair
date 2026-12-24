@@ -103,6 +103,19 @@ Item {
     function startupAnimations() {
     }
 
+    function ensureEnabledLayout() {
+        if (!CompositorService.isHyprland)
+            return;
+
+        const layouts = SettingsService.enabledKbLayouts;
+        if (!Array.isArray(layouts) || layouts.includes(keyboardLayout))
+            return;
+
+        const primary = layouts.find(code => typeof code === "string" && /^[a-zA-Z0-9_-]+$/.test(code));
+        if (primary)
+            keyboardLayout = primary;
+    }
+
     function triggerStartupTimer() {
         if (!CompositorService.isHyprland)
             return ;
@@ -474,6 +487,8 @@ Item {
             } else if (event.name === "activewindow" || event.name === "activewindowv2" || event.name === "workspace" || event.name === "workspacev2") {
                 hyprlandService.checkFullscreen();
             } else if (event.name === "configreloaded") {
+                if (SettingsService.settingsLoaded)
+                    startupApplyTimer.restart();
                 if (DisplayProfileService.gameModeActive)
                     reapplyGameModeTimer.restart();
                 else
@@ -550,6 +565,14 @@ Item {
                             code = "us";
                     }
                 }
+                // Hyprland may report its file defaults before the saved
+                // layout is applied. Never persist a disabled layout.
+                const layouts = SettingsService.enabledKbLayouts;
+                if (!SettingsService.settingsLoaded || startupApplyTimer.running)
+                    return;
+                if (Array.isArray(layouts) && layouts.length && !layouts.includes(code))
+                    return;
+
                 if (hyprlandService.keyboardLayout !== code) {
                     hyprlandService.isSyncing = true;
                     hyprlandService.keyboardLayout = code;
