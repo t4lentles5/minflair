@@ -263,13 +263,11 @@ PanelWindow {
             bottomLeftRadius: convexBlur.barShape?.centerBottomRadius ?? 0
             bottomRightRadius: bottomLeftRadius
         }
-        SurfaceBlurRegion {
-            surfaceItem: convexPanels.leftBlurItem
-            cornerRadius: surfaceItem?.cornerRadius ?? 0
+        SidebarBlurRegion {
+            panel: convexPanels.leftBlurItem
         }
-        SurfaceBlurRegion {
-            surfaceItem: convexPanels.rightBlurItem
-            cornerRadius: surfaceItem?.cornerRadius ?? 0
+        SidebarBlurRegion {
+            panel: convexPanels.rightBlurItem
         }
         SurfaceBlurRegion {
             surfaceItem: convexPanels.bottomBlurItem

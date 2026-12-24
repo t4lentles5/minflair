@@ -9,7 +9,7 @@ import qs.Core.Services
 Item {
     id: root
 
-    readonly property alias blurItem: blurInterior
+    readonly property alias blurItem: animContainer
     property string widgetId: ""
     property bool isOpen: false
     property bool convexShadow: false
@@ -181,6 +181,11 @@ Item {
         Item {
             id: animContainer
 
+            readonly property bool positionAtLeft: root.positionAtLeft
+            readonly property alias bezel: bg.bezel
+            readonly property alias flareX: bg.flareX
+            readonly property alias flareY: bg.flareY
+            readonly property alias cornerRadius: bg.cornerRadius
             readonly property real openX: root.positionAtLeft ? 0 : (_screenWidth - smoothWidth)
             readonly property real currentWidth: Math.max(smoothWidth * bounceProgress, 0.01)
 
@@ -193,18 +198,6 @@ Item {
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.AllButtons
-            }
-
-            Item {
-                id: blurInterior
-
-                readonly property real cornerRadius: Math.ceil(bg.cornerRadius)
-                readonly property int sideInset: Math.ceil(bg.bezel + bg.flareX)
-
-                x: root.positionAtLeft ? sideInset : 0
-                y: Math.ceil(bg.flareY)
-                width: Math.max(0, parent.width - sideInset)
-                height: Math.max(0, parent.height - 2 * y)
             }
 
             ColumnLayout {
