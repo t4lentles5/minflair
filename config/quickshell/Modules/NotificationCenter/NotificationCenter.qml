@@ -27,8 +27,7 @@ Item {
             return [];
 
         let groups = [];
-        let groupsByKey = ({
-        });
+        const groupsByKey = Object.create(null);
         let total = notificationService.historyList.count;
         for (let i = 0; i < total; i++) {
             let row = notificationService.historyList.get(i);
@@ -48,6 +47,7 @@ Item {
                     "appName": appName,
                     "iconData": nd,
                     "latest": nd,
+                    "latestIndex": 0,
                     "items": []
                 };
                 groupsByKey[key] = group;
@@ -60,8 +60,10 @@ Item {
                 else if (!group.iconData.image && nd.image)
                     group.iconData = nd;
             }
-            if ((nd.timestamp || 0) > (group.latest.timestamp || 0))
+            if ((nd.timestamp || 0) > (group.latest.timestamp || 0)) {
                 group.latest = nd;
+                group.latestIndex = group.items.length - 1;
+            }
 
         }
         return groups;
@@ -249,13 +251,37 @@ Item {
 
                         }
 
-                        delegate: NotificationGroupDelegate {
-                            expanded: root.expandedGroups[modelData.key] === true
-                            currentTime: root.currentTime
-                            groupData: modelData
-                            notificationService: root.notificationService
-                            onClearGroupRequested: root.clearGroup(modelData)
-                            onToggleRequested: root.toggleGroup(modelData.key)
+                        delegate: Loader {
+                            id: row
+
+                            required property var modelData
+                            width: historyView.width
+                            sourceComponent: modelData.items.length === 1 ? singleNotification : group
+
+                            Component {
+                                id: singleNotification
+
+                                NotificationItemDelegate {
+                                    width: row.width
+                                    currentTime: root.currentTime
+                                    notifData: row.modelData.latest
+                                    notificationService: root.notificationService
+                                }
+                            }
+
+                            Component {
+                                id: group
+
+                                NotificationGroupDelegate {
+                                    width: row.width
+                                    expanded: root.expandedGroups[row.modelData.key] === true
+                                    currentTime: root.currentTime
+                                    groupData: row.modelData
+                                    notificationService: root.notificationService
+                                    onClearGroupRequested: root.clearGroup(row.modelData)
+                                    onToggleRequested: root.toggleGroup(row.modelData.key)
+                                }
+                            }
                         }
 
                     }

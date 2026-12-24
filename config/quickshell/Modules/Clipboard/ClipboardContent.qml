@@ -30,9 +30,7 @@ Item {
     property int preferredContentWidth: 640
     readonly property int searchBarHeight: Constants.size4Xl
     readonly property int itemHeight: 44
-    readonly property int selectedItemHeight: 44
     readonly property int imageItemHeight: 56
-    readonly property int selectedImageItemHeight: 56
     readonly property int listSpacing: Constants.sizeXs
     readonly property int layoutSpacing: Constants.sizeSm
     readonly property int visibleListHeight: {
@@ -43,8 +41,7 @@ Item {
         let count = Math.min(targetVisibleItems, currentItemCount);
         for (let i = 0; i < count; i++) {
             let item = ClipboardService.filteredModel.get(i);
-            let selected = i === clipboardView.currentIndex;
-            totalHeight += item.isImage ? (selected ? selectedImageItemHeight : imageItemHeight) : (selected ? selectedItemHeight : itemHeight);
+            totalHeight += item.isImage ? imageItemHeight : itemHeight;
         }
         return totalHeight + Math.max(0, count - 1) * listSpacing;
     }
@@ -151,7 +148,7 @@ Item {
             GhostEmptyState {
                 id: emptyState
 
-                readonly property bool emptyHistory: ClipboardService.model.count === 0
+                readonly property bool emptyHistory: ClipboardService.historyCount === 0
 
                 anchors.centerIn: parent
                 width: parent.width
@@ -252,27 +249,12 @@ Item {
                         onDeleteRequested: function(fullLine) {
                             ClipboardService.deleteItem(index, fullLine);
                         }
-
-                        Binding on itemText {
-                            when: model.text !== undefined && model.text !== null
-                            value: model.text
-                        }
-
-                        Binding on itemId {
-                            when: model.itemId !== undefined && model.itemId !== null
-                            value: model.itemId
-                        }
-
-                        Binding on itemFullLine {
-                            when: model.fullLine !== undefined && model.fullLine !== null
-                            value: model.fullLine
-                        }
-
-                        Binding on isImg {
-                            when: model.isImage !== undefined && model.isImage !== null
-                            value: model.isImage
-                        }
-
+                        itemText: model.text
+                        itemId: model.itemId
+                        itemFullLine: model.fullLine
+                        isImg: model.isImage
+                        isUrl: model.kind === "url"
+                        isColor: model.kind === "color"
                     }
 
                     ScrollBar.vertical: ScrollBar {
@@ -380,17 +362,13 @@ Item {
         }
 
         contentItem: Item {
-            Image {
+            ClipboardImage {
                 id: previewImage
 
                 anchors.fill: parent
                 anchors.margins: Constants.sizeXl
-                source: root.previewImageId ? "file:///tmp/quickshell-clipboard/" + root.previewImageId + ".png" : ""
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                cache: true
-                smooth: true
-                mipmap: true
+                itemId: imagePreview.visible ? root.previewImageId : ""
+                preview: true
                 focus: true
                 Keys.onPressed: function(event) {
                     if (event.key === Qt.Key_Escape || event.key === Qt.Key_Space) {

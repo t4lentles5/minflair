@@ -194,7 +194,8 @@ Item {
         visible: delegateRoot.height > delegateRoot.rowHeight
 
         Repeater {
-            model: delegateRoot.modelData.actions || []
+            model: delegateRoot.hasActions && (delegateRoot.isExpanded || delegateRoot.height > delegateRoot.rowHeight)
+                ? delegateRoot.modelData.actions : null
 
             Rectangle {
                 id: action

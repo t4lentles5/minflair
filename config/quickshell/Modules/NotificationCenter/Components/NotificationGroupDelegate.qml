@@ -13,36 +13,26 @@ Item {
     property var currentTime
     property bool expanded: false
     readonly property int notificationCount: groupData && groupData.items ? groupData.items.length : 0
-    readonly property bool isGroup: notificationCount > 1
+    readonly property int remainingCount: notificationCount - 1
     readonly property var latest: groupData ? groupData.latest : null
     readonly property var latestParsed: NotificationUtils.parse(latest)
-    readonly property var restItems: isGroup ? groupData.items.filter(function(n) {
-        return n !== latest;
+    // Keep the rows alive until the collapse animation has finished.
+    readonly property bool showRemaining: expanded || restWrapper.height > 0
+    readonly property var restItems: groupData && showRemaining ? groupData.items.filter((item, index) => {
+        return index !== groupData.latestIndex;
     }) : []
 
     signal toggleRequested()
     signal clearGroupRequested()
 
     width: ListView.view ? ListView.view.width : 400
-    implicitHeight: root.isGroup ? card.implicitHeight : singleDelegate.height
+    implicitHeight: card.implicitHeight
     height: implicitHeight
-
-    NotificationItemDelegate {
-        id: singleDelegate
-
-        width: root.width
-        visible: !root.isGroup
-        currentTime: root.currentTime
-        itemIndex: -1
-        notifData: root.isGroup ? null : (root.groupData ? root.groupData.items[0] : null)
-        notificationService: root.notificationService
-    }
 
     Rectangle {
         id: card
 
         width: root.width
-        visible: root.isGroup
         implicitHeight: cardColumn.implicitHeight
         height: implicitHeight
         border.color: Theme.border
@@ -198,7 +188,7 @@ Item {
                             color: Theme.accent
                             customSize: Constants.captionSize
                             font.weight: Font.Medium
-                            text: root.expanded ? "Show less" : (root.restItems.length + (root.restItems.length === 1 ? " more notification" : " more notifications"))
+                            text: root.expanded ? "Show less" : (root.remainingCount + (root.remainingCount === 1 ? " more notification" : " more notifications"))
                         }
 
                         SvgIcon {

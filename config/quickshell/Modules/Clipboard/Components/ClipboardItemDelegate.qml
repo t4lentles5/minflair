@@ -14,8 +14,8 @@ Item {
     property bool isCurrent: false
     property bool isDeletingAnim: false
     readonly property string normalizedText: itemText.trim()
-    readonly property bool isColor: /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(normalizedText)
-    readonly property bool isUrl: /^https?:\/\//i.test(normalizedText)
+    property bool isColor: false
+    property bool isUrl: false
     readonly property string urlHost: {
         if (!isUrl)
             return "";
@@ -146,17 +146,15 @@ Item {
                     border.color: Theme.border
                 }
 
-                Image {
-                    id: clipThumb
-
+                Loader {
                     anchors.fill: parent
                     anchors.margins: 2
-                    fillMode: Image.PreserveAspectCrop
-                    source: delegateRoot.isImg && delegateRoot.itemId ? ("file:///tmp/quickshell-clipboard/" + delegateRoot.itemId + ".png") : ""
-                    asynchronous: true
-                    cache: true
-                    smooth: true
-                    mipmap: true
+                    active: delegateRoot.isImg
+
+                    sourceComponent: ClipboardImage {
+                        itemId: delegateRoot.itemId
+                    }
+
                 }
 
             }

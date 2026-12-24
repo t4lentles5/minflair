@@ -27,7 +27,8 @@ Item {
         default: return "Search applications...";
         }
     }
-    property var allApps: []
+    readonly property var indexedApps: AppState.launcherApps
+        .filter(app => !isMinflairShortcut(app)).map(app => appEntry(app))
     property var results: []
     property alias initialFocusItem: searchField.textField
     property int maxVisibleItems: 7
@@ -85,6 +86,7 @@ Item {
         return {
             "type": "app",
             "desktopId": app.id,
+            "searchName": app.name.toLowerCase(),
             "subtitle": app.description || "",
             "name": app.name,
             "exec": app.exec,
@@ -95,18 +97,8 @@ Item {
     }
 
     function matchingApps(query) {
-        let out = [];
-        let needle = query.toLowerCase();
-        for (let i = 0; i < root.allApps.length; i++) {
-            let app = root.allApps[i];
-            if (isMinflairShortcut(app))
-                continue;
-
-            if (needle !== "" && app.name.toLowerCase().indexOf(needle) === -1)
-                continue;
-
-            out.push(appEntry(app));
-        }
+        const needle = query.toLowerCase();
+        const out = needle ? indexedApps.filter(app => app.searchName.includes(needle)) : indexedApps;
         if (!needle && SettingsService.launcherFrequentApps) {
             const counts = SettingsService.launcherLaunchCounts;
             const frequent = out.filter(app => counts[app.desktopId] > 0)
@@ -369,7 +361,6 @@ Item {
 
         searchField.text = "";
         if (AppState.launcherApps && AppState.launcherApps.length > 0) {
-            root.allApps = AppState.launcherApps;
             buildResults("");
         } else {
             loadAppsProc.running = true;
@@ -399,7 +390,6 @@ Item {
                 try {
                     let parsed = JSON.parse(appFetcherOutput.text);
                     AppState.launcherApps = parsed;
-                    root.allApps = parsed;
                     buildResults(searchField.text);
                 } catch (e) {
                     console.error("Error parsing apps JSON: " + e);

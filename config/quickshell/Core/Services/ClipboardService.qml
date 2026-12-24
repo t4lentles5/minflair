@@ -8,79 +8,90 @@ pragma Singleton
 Item {
     id: root
 
-    property alias model: clipboardModel
+    property var entries: []
+    readonly property int historyCount: entries.length
     property alias filteredModel: filteredModel
     property bool isDeleting: false
     property string currentSearchQuery: ""
 
     function refresh() {
-        loadClipboardProc.running = true;
+        if (currentSearchQuery)
+            filterClipboard("");
+        if (!loadClipboardProc.running)
+            loadClipboardProc.running = true;
     }
 
-    function syncModel(listModel, sourceArray) {
-        let sourceIds = {
-        };
-        for (let i = 0; i < sourceArray.length; i++) {
-            sourceIds[sourceArray[i].itemId] = true;
-        }
-        for (let i = listModel.count - 1; i >= 0; i--) {
-            if (!sourceIds[listModel.get(i).itemId])
-                listModel.remove(i);
+    function loadEntries(output) {
+        const limit = SettingsService.clipboardMaxItems;
+        const lines = output.split("\n", limit > 0 ? limit : undefined);
+        if (lines[lines.length - 1] === "")
+            lines.pop();
+        if (lines.length === entries.length && lines.every((line, i) => line === entries[i].fullLine))
+            return;
 
-        }
-        for (let i = 0; i < sourceArray.length; i++) {
-            let src = sourceArray[i];
-            if (i >= listModel.count) {
-                listModel.append(src);
-                continue;
-            }
-            let dest = listModel.get(i);
-            if (dest.itemId === src.itemId)
+        const rows = [];
+        for (const line of lines) {
+            const tab = line.indexOf("\t");
+            if (tab < 1)
                 continue;
 
-            let foundIdx = -1;
-            for (let j = i + 1; j < listModel.count; j++) {
-                if (listModel.get(j).itemId === src.itemId) {
-                    foundIdx = j;
-                    break;
-                }
-            }
-            if (foundIdx !== -1)
-                listModel.move(foundIdx, i, 1);
-            else
-                listModel.insert(i, src);
+            const itemId = line.slice(0, tab);
+            if (!/^\d+$/.test(itemId))
+                continue;
+
+            const text = line.slice(tab + 1);
+            const isImage = text.startsWith("[[ binary data") && text.includes("]]");
+            const searchText = isImage ? "" : text.toLowerCase();
+            const value = searchText.trim();
+            const kind = isImage ? "image" : /^https?:\/\//.test(value) ? "url"
+                : /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/.test(value) ? "color" : "text";
+            rows.push({itemId, text, fullLine: line, isImage, searchText, kind});
         }
+        entries = rows;
+        filterClipboard(currentSearchQuery);
+    }
+
+    // Preserve unchanged ends of the list and batch edits to the middle.
+    function syncModel(rows) {
+        let count = filteredModel.count;
+        // A new copy often pushes one row out of a full history. Keep the
+        // overlapping block instead of replacing every displayed thumbnail.
+        if (count && rows.length && rows[0].fullLine !== filteredModel.get(0).fullLine) {
+            const first = filteredModel.get(0).fullLine;
+            const offset = rows.findIndex(item => item.fullLine === first);
+            if (offset > 0 && count > rows.length - offset) {
+                filteredModel.remove(rows.length - offset, count - (rows.length - offset));
+                count = filteredModel.count;
+            }
+        }
+        const limit = Math.min(count, rows.length);
+        let start = 0;
+        while (start < limit && filteredModel.get(start).fullLine === rows[start].fullLine)
+            start++;
+
+        let tail = 0;
+        while (tail < limit - start && filteredModel.get(count - tail - 1).fullLine === rows[rows.length - tail - 1].fullLine)
+            tail++;
+
+        if (count > start + tail)
+            filteredModel.remove(start, count - start - tail);
+        if (rows.length > start + tail)
+            filteredModel.insert(start, rows.slice(start, rows.length - tail));
     }
 
     function filterClipboard(query) {
         currentSearchQuery = query;
-        let matchedItems = [];
-        let normalizedQuery = query.trim().toLowerCase();
-        let queryParts = normalizedQuery.split(/\s+/);
-        let typeFilter = "";
-        if (queryParts.length > 0 && ["img", "image", "url", "link", "color", "colour", "text"].includes(queryParts[0]))
-            typeFilter = queryParts.shift();
-
-        let queryLower = queryParts.join(" ");
-        for (let i = 0; i < clipboardModel.count; i++) {
-            let item = clipboardModel.get(i);
-            let isImage = item.isImage !== undefined ? item.isImage : false;
-            let text = item.text || "";
-            let isUrl = !isImage && /^https?:\/\//i.test(text.trim());
-            let isColor = !isImage && /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(text.trim());
-            let matchesType = typeFilter === "" || ((typeFilter === "img" || typeFilter === "image") && isImage) || ((typeFilter === "url" || typeFilter === "link") && isUrl) || ((typeFilter === "color" || typeFilter === "colour") && isColor) || (typeFilter === "text" && !isImage && !isUrl && !isColor);
-            let textMatches = !isImage && text.toLowerCase().includes(queryLower);
-            let imageMatches = isImage && queryLower === "";
-            if (matchesType && (textMatches || imageMatches))
-                matchedItems.push({
-                "itemId": item.itemId,
-                "text": item.text,
-                "fullLine": item.fullLine,
-                "isImage": isImage
-            });
-
+        const parts = query.trim().toLowerCase().split(/\s+/);
+        const types = {img: "image", image: "image", link: "url", url: "url",
+                       color: "color", colour: "color", text: "text"};
+        const kind = Object.prototype.hasOwnProperty.call(types, parts[0]) ? types[parts.shift()] : "";
+        const needle = parts.join(" ");
+        if (!kind && !needle) {
+            syncModel(entries);
+            return;
         }
-        syncModel(filteredModel, matchedItems);
+        syncModel(entries.filter(item => (!kind || item.kind === kind)
+            && (!needle || item.searchText.includes(needle))));
     }
 
     function copyItem(itemId, closeWidgetCallback) {
@@ -102,12 +113,7 @@ Item {
         isDeleting = true;
         deletingResetTimer.restart();
         filteredModel.remove(index);
-        for (let i = 0; i < clipboardModel.count; i++) {
-            if (clipboardModel.get(i).fullLine === fullLine) {
-                clipboardModel.remove(i);
-                break;
-            }
-        }
+        entries = entries.filter(item => item.fullLine !== fullLine);
         // The raw cliphist line is passed as an argument and written with printf, so
         // quotes, backslashes or a leading dash can no longer break or inject.
         deleteProc.command = ["sh", "-c", "printf '%s\\n' \"$1\" | cliphist delete", "minflair-clipboard", "" + fullLine];
@@ -120,14 +126,10 @@ Item {
 
         isDeleting = true;
         deletingResetTimer.restart();
-        clipboardModel.clear();
+        entries = [];
         filteredModel.remove(0, filteredModel.count);
         clearProc.running = false;
         clearProc.running = true;
-    }
-
-    ListModel {
-        id: clipboardModel
     }
 
     ListModel {
@@ -138,61 +140,54 @@ Item {
         id: loadClipboardProc
 
         command: ["cliphist", "list"]
-        onExited: function(exitCode) {
-            if (exitCode === 0) {
-                clipboardModel.clear();
-                let output = clipboardOutput.text.trim();
-                if (output === "") {
-                    root.filterClipboard("");
-                    return ;
-                }
-                let lines = output.split('\n');
-                if (SettingsService.clipboardMaxItems > 0)
-                    lines = lines.slice(0, SettingsService.clipboardMaxItems);
-
-                let imageIds = [];
-                lines.forEach(function(line) {
-                    if (line.trim() === "")
-                        return ;
-
-                    let parts = line.split('\t');
-                    if (parts.length >= 2) {
-                        let text = parts.slice(1).join('\t');
-                        let isImage = text.startsWith("[[ binary data") && text.includes("]]");
-                        // cliphist ids are numeric, so anything else is discarded
-                        // before it can reach the shell.
-                        if (isImage && /^[0-9]+$/.test(parts[0]))
-                            imageIds.push(parts[0]);
-
-                        clipboardModel.append({
-                            "itemId": parts[0],
-                            "text": text,
-                            "fullLine": line,
-                            "isImage": isImage
-                        });
-                    }
-                });
-                if (imageIds.length > 0) {
-                    let cmd = "mkdir -p /tmp/quickshell-clipboard && for id in " + imageIds.join(" ") + "; do if [ ! -f \"/tmp/quickshell-clipboard/$id.png\" ]; then cliphist decode \"$id\" > \"/tmp/quickshell-clipboard/$id.png\"; fi; done";
-                    decodeImagesProc.command = ["sh", "-c", cmd];
-                    decodeImagesProc.running = true;
-                } else {
-                    root.filterClipboard("");
-                }
-            }
-        }
-
+        onExited: code => root.loadEntries(code === 0 ? clipboardOutput.text : "")
         stdout: StdioCollector {
             id: clipboardOutput
         }
 
     }
 
-    Process {
-        id: decodeImagesProc
+    // Serialize image work and skip rows that left the view while waiting.
+    property var imageQueue: []
+    property var decoding: null
 
-        onExited: function(exitCode) {
-            root.filterClipboard("");
+    function requestImage(image) {
+        const request = {image, key: image.requestKey};
+        if (image.preview)
+            imageQueue.unshift(request);
+        else
+            imageQueue.push(request);
+        Qt.callLater(decodeNext);
+    }
+
+    function decodeNext() {
+        if (decoding)
+            return;
+
+        while (imageQueue.length) {
+            const request = imageQueue.shift();
+            const image = request.image;
+            if (!image || !image.visible || image.requestKey !== request.key || image.source.toString())
+                continue;
+
+            decoding = request;
+            imageProc.command = ["python3", Quickshell.shellDir + "/Core/Services/scripts/clipboard_image.py",
+                image.itemId, String(image.pixelWidth), String(image.pixelHeight), image.preview ? "fit" : "crop"];
+            imageProc.running = true;
+            return;
+        }
+    }
+
+    Process {
+        id: imageProc
+
+        stdout: StdioCollector { id: imageOutput }
+        onExited: code => {
+            const request = root.decoding;
+            if (code === 0 && request?.image && request.image.requestKey === request.key && imageOutput.text)
+                request.image.source = "data:image/png;base64," + imageOutput.text;
+            root.decoding = null;
+            Qt.callLater(root.decodeNext);
         }
     }
 
