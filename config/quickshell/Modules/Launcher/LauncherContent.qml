@@ -370,9 +370,11 @@ Item {
         if (AppState.launcherApps && AppState.launcherApps.length > 0) {
             root.allApps = AppState.launcherApps;
             buildResults("");
-        } else {
-            loadAppsProc.running = true;
         }
+        // Show cached results immediately, then pick up installs and removals.
+        if (!loadAppsProc.running)
+            loadAppsProc.running = true;
+
         initialFocusItem.forceActiveFocus();
     }
 
@@ -392,6 +394,10 @@ Item {
             if (exitCode === 0) {
                 try {
                     let parsed = JSON.parse(appFetcherOutput.text);
+                    // Rebuilding resets the selection and any expanded actions.
+                    if (JSON.stringify(parsed) === JSON.stringify(root.allApps))
+                        return;
+
                     AppState.launcherApps = parsed;
                     root.allApps = parsed;
                     buildResults(searchField.text);
