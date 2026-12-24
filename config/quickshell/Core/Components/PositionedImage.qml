@@ -13,6 +13,7 @@ Item {
     property real zoom: Math.max(1, Math.min(4, crop.zoom ?? 1))
     property bool playbackActive: visible
     property bool stillOnly: false
+    property bool keepPlaybackLoaded: onScreen
     readonly property bool onScreen: playbackActive && !!Window.window?.visible
     readonly property bool movie: isMovie(preferred)
     readonly property bool failed: playback.status === Loader.Error || !!playback.item?.failed
@@ -41,14 +42,14 @@ Item {
 
             anchors.fill: parent
             // Reload even when only the saved file's revision changed.
-            property url selection: root.movie && root.onScreen ? root.preferred : ""
+            property url selection: root.movie && root.keepPlaybackLoaded ? root.preferred : ""
             onSelectionChanged: {
                 source = "";
                 const path = selection.toString().split("#")[0];
                 if (root.isMovie(path)) {
                     setSource("LoopingVideo.qml", {
                         fileUrl: path,
-                        suspended: false
+                        suspended: Qt.binding(() => !root.onScreen)
                     });
                 }
             }

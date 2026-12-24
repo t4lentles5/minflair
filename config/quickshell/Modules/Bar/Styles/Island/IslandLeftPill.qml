@@ -12,6 +12,8 @@ IslandBackground {
     required property QtObject islandComponents
     required property Item centerPill
     property real openProgress: 0
+    // A reversal must keep the same content transform at the same progress.
+    readonly property bool closingFade: islandBar.isRemoving && islandBar.effectivePanel !== "dashboard"
     readonly property bool isTarget: islandBar.activeIslandTarget === "left" && (islandBar.isOpen || islandBar.isRemoving)
     readonly property bool isHovered: leftHover.hovered && !islandBar.isOpen && openProgress === 0
     readonly property bool isTranslated: isHovered || isTarget || openProgress > 0
@@ -99,8 +101,8 @@ IslandBackground {
     Item {
         anchors.fill: parent
         anchors.margins: Constants.sizeLg
-        opacity: islandBar.isRemoving ? Math.min(1, Math.max(0, (root.openProgress - 0.4) / 0.6)) : Math.min(1, Math.max(0, (root.openProgress - 0.2) / 0.8))
-        scale: islandBar.isRemoving ? (0.94 + 0.06 * Math.min(1, Math.max(0, (root.openProgress - 0.3) / 0.7))) : (0.94 + 0.06 * Math.min(1, Math.max(0, (root.openProgress - 0.15) / 0.85)))
+        opacity: root.closingFade ? Math.min(1, Math.max(0, (root.openProgress - 0.4) / 0.6)) : Math.min(1, Math.max(0, (root.openProgress - 0.2) / 0.8))
+        scale: root.closingFade ? (0.94 + 0.06 * Math.min(1, Math.max(0, (root.openProgress - 0.3) / 0.7))) : (0.94 + 0.06 * Math.min(1, Math.max(0, (root.openProgress - 0.15) / 0.85)))
         visible: opacity > 0.001
         clip: true
 

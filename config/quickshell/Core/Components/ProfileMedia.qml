@@ -20,9 +20,12 @@ PositionedImage {
     readonly property string key: pixelWidth + "x" + pixelHeight
     readonly property var preview: ProfileService.previews[original]?.[key]
     readonly property bool resolved: preview !== undefined
-    readonly property bool optimize: customMovie && onScreen && !stillOnly && width > 0 && height > 0
+    readonly property bool optimize: customMovie && keepPlaybackLoaded && !stillOnly && width > 0 && height > 0
     readonly property bool usePreview: optimize && resolved && !!preview && !rejected
     property bool rejected: false
+
+    property bool preloadMedia: false
+    keepPlaybackLoaded: onScreen || (preloadMedia && customMovie && !stillOnly)
 
     onPreviewChanged: rejected = false
     onFailedChanged: {

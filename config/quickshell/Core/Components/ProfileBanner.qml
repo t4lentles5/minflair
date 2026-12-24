@@ -9,6 +9,7 @@ Rectangle {
 
     property bool editing: false
     property bool mediaEnabled: true
+    property bool preloadMedia: false
     property bool showBadge: false
 
     signal clicked()
@@ -26,6 +27,7 @@ Rectangle {
 
             anchors.fill: parent
             kind: "banner"
+            preloadMedia: cover.preloadMedia
             playbackActive: cover.visible && cover.mediaEnabled
             fallback: ProfileService.wallpaper
             crop: SettingsService.bannerCrop

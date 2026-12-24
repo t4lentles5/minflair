@@ -12,6 +12,7 @@ Item {
     readonly property date now: SystemInfoService.currentTime
     property bool editing: false
     property bool mediaEnabled: true
+    property bool preloadMedia: false
     property alias trailing: details.data
 
     signal imageClicked(string kind)
@@ -30,6 +31,7 @@ Item {
         height: root.coverHeight + (root.inlineProfile ? Math.max(0, root.height - root.implicitHeight) : 0)
         editing: root.editing
         mediaEnabled: root.mediaEnabled
+        preloadMedia: root.preloadMedia
         showBadge: profileHover.hovered
         onClicked: root.imageClicked("banner")
     }
@@ -84,6 +86,7 @@ Item {
         y: root.inlineProfile ? details.y + (details.height - height) / 2 : cover.height - height / 2
         editing: root.editing
         mediaEnabled: root.mediaEnabled
+        preloadMedia: root.preloadMedia
         onClicked: root.imageClicked("avatar")
     }
 

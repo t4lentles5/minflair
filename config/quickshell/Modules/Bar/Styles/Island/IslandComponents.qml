@@ -109,6 +109,9 @@ Item {
                 width: dashboardView.width
                 widget: root.islandBar
                 isVertical: true
+                // Keep the first frame ready while the panel is hidden or moving.
+                preloadMedia: true
+                mediaEnabled: root.islandBar.isOpen && !root.islandBar.isRemoving && root.islandBar.bounceProgress >= 1
             }
 
             ScrollIndicator.vertical: ScrollIndicator {

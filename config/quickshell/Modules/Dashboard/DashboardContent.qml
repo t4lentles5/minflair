@@ -7,6 +7,8 @@ GridLayout {
 
     property var widget
     property bool isVertical: false
+    property bool preloadMedia: false
+    property bool mediaEnabled: !isVertical || !widget?.isOpen || widget.bounceProgress >= 1
     readonly property real bodyHeight: isVertical ? profileColumn.implicitHeight + activityColumn.implicitHeight + rowSpacing : Math.max(profileColumn.implicitHeight, activityColumn.implicitHeight)
 
     columns: isVertical ? 1 : 2
@@ -27,8 +29,8 @@ GridLayout {
             id: header
 
             inlineProfile: !root.isVertical
-            // Keep the still frames through the slide, then start the decoders.
-            mediaEnabled: !root.isVertical || !root.widget?.isOpen || root.widget.bounceProgress >= 1
+            preloadMedia: root.preloadMedia
+            mediaEnabled: root.mediaEnabled
             Layout.fillWidth: true
             Layout.fillHeight: inlineProfile
         }
