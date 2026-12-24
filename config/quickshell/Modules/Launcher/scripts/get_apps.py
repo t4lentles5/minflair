@@ -33,7 +33,9 @@ def get_apps():
             continue
         for f in d.glob("*.desktop"):
             try:
-                config = configparser.ConfigParser(interpolation=None)
+                # Some packages repeat metadata such as StartupWMClass.
+                # Keep the last value instead of discarding the entire entry.
+                config = configparser.ConfigParser(interpolation=None, strict=False)
                 config.read(f, encoding="utf-8")
                 if "Desktop Entry" in config:
                     entry = config["Desktop Entry"]
