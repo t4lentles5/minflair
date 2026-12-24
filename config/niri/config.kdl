@@ -4,6 +4,8 @@
 // https://niri-wm.github.io/niri/Configuration:-Introduction
 
 environment {
+    // Clear the GTK blur workaround inherited from a previous Hyprland session.
+    GDK_WAYLAND_DISABLE ""
     QT_QPA_PLATFORMTHEME "qt5ct"
 }
 
@@ -273,6 +275,8 @@ include optional=true "minflair-colors.kdl"
 // See the binds section below for more spawn examples.
 
 // Start the services used by the Minflair desktop.
+// Reset activation environments too, even if the user manager survived logout.
+spawn-at-startup "dbus-update-activation-environment" "--systemd" "GDK_WAYLAND_DISABLE="
 spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
 spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
 spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
