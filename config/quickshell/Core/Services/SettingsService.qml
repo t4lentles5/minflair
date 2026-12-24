@@ -109,9 +109,11 @@ Item {
 
     }
     onEnabledKbLayoutsChanged: {
-        if (settingsLoaded)
-            saveSettings();
+        if (!settingsLoaded)
+            return;
 
+        HyprlandService.ensureEnabledLayout();
+        saveSettings();
     }
     onGithubUsernameChanged: {
         if (settingsLoaded)
@@ -492,6 +494,8 @@ fi"];
                 settingsService.applyKittyFont(settingsService.kittyFontFamily);
             }
             settingsService.settingsLoaded = true;
+            // Older preferences can contain an active layout removed from the list.
+            HyprlandService.ensureEnabledLayout();
             settingsService.syncLauncherBrowser();
             HyprlandService.triggerStartupTimer();
         }
