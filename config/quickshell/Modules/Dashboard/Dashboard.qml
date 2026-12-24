@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import qs.Core
-import qs.Core.Services
 import qs.Core.Windows
 
 Item {
@@ -19,30 +18,22 @@ Item {
     signal fullyClosed()
 
     onIsOpenChanged: {
-        if (contentLoader.item && contentLoader.item.isOpen !== root.isOpen)
-            contentLoader.item.isOpen = root.isOpen;
-
+        if (isOpen)
+            contentLoader.active = true;
+        if (contentLoader.item)
+            contentLoader.item.isOpen = isOpen;
     }
 
     Loader {
         id: contentLoader
 
         anchors.fill: parent
+        active: false
         sourceComponent: sidebarComponent
-        onStatusChanged: {
-            if (status === Loader.Ready && item)
-                item.isOpen = root.isOpen;
-
-        }
+        onLoaded: item.isOpen = root.isOpen
     }
 
     Connections {
-        function onIsOpenChanged() {
-            if (contentLoader.item && root.isOpen !== contentLoader.item.isOpen)
-                root.isOpen = contentLoader.item.isOpen;
-
-        }
-
         function onWidgetOpened() {
             root.widgetOpened();
         }
@@ -53,6 +44,8 @@ Item {
 
         function onFullyClosed() {
             root.fullyClosed();
+            if (!root.isOpen)
+                contentLoader.active = false;
         }
 
         target: contentLoader.item
@@ -67,7 +60,6 @@ Item {
             id: sidebarWindow
 
             widgetId: root.widgetId
-            isOpen: root.isOpen
             anchors.fill: parent
             positionAtLeft: true
             backgroundColor: Theme.bg
@@ -107,9 +99,4 @@ Item {
         }
 
     }
-
-    Binding on isOpen {
-        value: AppState.isWidgetOpen(root.widgetId)
-    }
-
 }

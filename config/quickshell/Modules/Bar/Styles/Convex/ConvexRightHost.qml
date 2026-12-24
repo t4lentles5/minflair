@@ -27,6 +27,9 @@ Item {
         return AppState.trayItemAt(AppState.trayIndexFor(activeWidgetId));
     }
     readonly property string activeWidgetId: {
+        if (!root.enabled)
+            return "";
+
         if (AppState.activeWidget === "controlCenter")
             return "controlCenter";
 
@@ -51,7 +54,7 @@ Item {
         return "";
     }
     readonly property bool isOpen: activeWidgetId !== ""
-    property string displayedWidgetId: "controlCenter"
+    property string displayedWidgetId: ""
     readonly property bool _visible: sidebarWindow._visible
     property alias controlCenterWidget: ccFacade
     property alias notificationsCenterWidget: ncFacade
@@ -143,10 +146,10 @@ Item {
         // Exact original dimensions per widget
         contentWidth: {
             if (root.displayedWidgetId === "controlCenter")
-                return ccContent.implicitWidth > 0 ? ccContent.implicitWidth : 500;
+                return panel.item?.implicitWidth || Constants.controlCenterWidth;
 
             if (root.displayedWidgetId === "notificationsCenter")
-                return ncContent.implicitWidth > 0 ? ncContent.implicitWidth : 400;
+                return panel.item?.implicitWidth || 400;
 
             if (root.displayedWidgetId.startsWith("systemTray_"))
                 return 300;
@@ -155,7 +158,7 @@ Item {
         }
         contentHeight: {
             if (root.displayedWidgetId === "controlCenter")
-                return ccContent.implicitHeight > 0 ? ccContent.implicitHeight : 600;
+                return panel.item?.implicitHeight || 600;
 
             if (root.displayedWidgetId === "notificationsCenter")
                 return Constants.notificationCenterHeight;
@@ -166,71 +169,27 @@ Item {
             return 600;
         }
         onFullyClosed: {
-            if (!root.isOpen) {
-                root.displayedWidgetId = "controlCenter";
-                if (trayContent && typeof trayContent.resetToRoot === "function")
-                    trayContent.resetToRoot();
-
-            }
+            if (!root.isOpen)
+                root.displayedWidgetId = "";
         }
 
-        StackLayout {
-            id: rightStack
+        Loader {
+            id: panel
 
             Layout.fillWidth: true
             Layout.fillHeight: true
+            focus: active
             opacity: root.contentCrossFade
-            currentIndex: {
+            // Keep the outgoing panel alive until the sidebar finishes closing.
+            active: root.displayedWidgetId !== ""
+            sourceComponent: {
                 if (root.displayedWidgetId === "controlCenter")
-                    return 0;
-
+                    return controls;
                 if (root.displayedWidgetId === "notificationsCenter")
-                    return 1;
-
+                    return notifications;
                 if (root.displayedWidgetId.startsWith("systemTray_"))
-                    return 2;
-
-                return 0;
-            }
-
-            // Layer 0: Control Center (exact original content)
-            ControlCenterContent {
-                id: ccContent
-
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                widget: sidebarWindow
-                notificationService: root.notificationService
-            }
-
-            // Layer 1: Notification Center (exact original content)
-            NotificationCenter {
-                id: ncContent
-
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                controlCenterOpen: root.displayedWidgetId === "notificationsCenter"
-                notificationService: root.notificationService
-            }
-
-            // Layer 2: System Tray Menu (exact original content)
-            TrayMenu {
-                id: trayContent
-
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                menuHandle: (root.isTray && root.activeTrayItem) ? root.activeTrayItem.menu : null
-                title: AppState.trayTitle(root.activeTrayItem)
-                onBackRequested: {
-                    if (root.activeWidgetId !== "")
-                        AppState.closeWidget(root.activeWidgetId);
-
-                }
-                onCloseRequested: {
-                    if (root.activeWidgetId !== "")
-                        AppState.closeWidget(root.activeWidgetId);
-
-                }
+                    return tray;
+                return null;
             }
 
             Behavior on opacity {
@@ -245,4 +204,32 @@ Item {
 
     }
 
+    Component {
+        id: controls
+
+        ControlCenterContent {
+            widget: sidebarWindow
+            notificationService: root.notificationService
+        }
+    }
+
+    Component {
+        id: notifications
+
+        NotificationCenter {
+            controlCenterOpen: root.isNotificationsCenter
+            notificationService: root.notificationService
+        }
+    }
+
+    Component {
+        id: tray
+
+        TrayMenu {
+            menuHandle: root.activeTrayItem?.menu ?? null
+            title: AppState.trayTitle(root.activeTrayItem)
+            onBackRequested: sidebarWindow.close()
+            onCloseRequested: sidebarWindow.close()
+        }
+    }
 }

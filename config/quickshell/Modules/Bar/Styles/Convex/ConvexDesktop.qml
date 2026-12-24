@@ -120,6 +120,7 @@ PanelWindow {
         ConvexPanels {
             id: convexPanels
 
+            enabled: root.isConvexMode
             z: 1
             anchors.fill: parent
             barHeight: root.barHeight
@@ -165,7 +166,7 @@ PanelWindow {
                 id: convexLoader
 
                 anchors.fill: parent
-                active: !DisplayProfileService.gameModeActive
+                active: root.isConvexMode || unifiedShadowGroup.opacity > 0.001
                 visible: true
                 source: "ConvexBar.qml"
                 onLoaded: {

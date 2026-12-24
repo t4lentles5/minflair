@@ -6,7 +6,7 @@ import qs.Core.Components
 Rectangle {
     id: itemRoot
 
-    required property var menuRoot
+    required property var trayMenu
     required property var modelData
     required property int index
     property bool isHovered: itemMouseArea.containsMouse
@@ -25,7 +25,7 @@ Rectangle {
             return false;
 
         if (modelData.isSeparator)
-            return menuRoot ? !menuRoot.isRedundantSeparator(index) : false;
+            return trayMenu ? !trayMenu.isRedundantSeparator(index) : false;
 
         return Boolean(modelData.text && modelData.text !== "");
     }
@@ -148,14 +148,14 @@ Rectangle {
                 return ;
 
             if (modelData.hasChildren) {
-                let s = menuRoot.menuStack.slice();
+                let s = trayMenu.menuStack.slice();
                 s.push(modelData);
-                menuRoot.menuStack = s;
+                trayMenu.menuStack = s;
             } else {
                 if (typeof modelData.triggered === "function")
                     modelData.triggered();
 
-                menuRoot.closeRequested();
+                trayMenu?.closeRequested();
             }
         }
     }

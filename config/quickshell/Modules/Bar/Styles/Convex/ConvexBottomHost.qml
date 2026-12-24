@@ -18,6 +18,9 @@ Item {
     property int edge: Qt.BottomEdge
     readonly property bool isBottom: true
     readonly property string activeWidgetId: {
+        if (!root.enabled)
+            return "";
+
         if (AppState.isWidgetOpen("launcher"))
             return "launcher";
 

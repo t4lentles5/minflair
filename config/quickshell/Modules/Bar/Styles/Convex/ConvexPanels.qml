@@ -41,7 +41,7 @@ Item {
         id: sidebarDashboard
 
         anchors.fill: parent
-        isOpen: AppState.isWidgetOpen("dashboard")
+        isOpen: root.enabled && AppState.isWidgetOpen("dashboard")
     }
 
     // Unified Right Sidebar: Control Center, Notification Center & System Tray
