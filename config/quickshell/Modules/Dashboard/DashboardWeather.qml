@@ -22,6 +22,11 @@ Item {
     property double nextRefresh: 0
     property var request: null
 
+    readonly property bool active: configured && AppState.isWidgetOpen("dashboard")
+
+    onActiveChanged: Qt.callLater(refresh)
+    Component.onCompleted: Qt.callLater(refresh)
+
     onLocationChanged: {
         const pending = request;
         if (pending) {
@@ -32,13 +37,20 @@ Item {
         celsius = NaN;
         icon = "";
         nextRefresh = 0;
-        if (AppState.isWidgetOpen("dashboard"))
-            Qt.callLater(refresh);
+        Qt.callLater(refresh);
     }
 
     function refresh() {
-        if (!configured || request || Date.now() < nextRefresh)
+        refreshTimer.stop();
+        if (!active || request)
             return;
+
+        const remaining = nextRefresh - Date.now();
+        if (remaining > 0) {
+            refreshTimer.interval = Math.min(remaining, 30 * 60000);
+            refreshTimer.start();
+            return;
+        }
 
         const xhr = new XMLHttpRequest();
         request = xhr;
@@ -82,6 +94,7 @@ Item {
         icon = Number.isFinite(current?.weather_code) ? weatherIcon(current.weather_code, current.is_day) : "";
         celsius = Number.isFinite(value) ? value : NaN;
         nextRefresh = Date.now() + (temperature ? 30 : 5) * 60000;
+        Qt.callLater(refresh);
     }
 
     Timer {
@@ -96,10 +109,8 @@ Item {
     }
 
     Timer {
-        running: root.configured && AppState.isWidgetOpen("dashboard")
-        triggeredOnStart: true
-        repeat: true
-        interval: 60000
+        id: refreshTimer
+
         onTriggered: root.refresh()
     }
 }

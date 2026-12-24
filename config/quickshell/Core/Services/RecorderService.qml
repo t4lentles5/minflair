@@ -87,11 +87,15 @@ Singleton {
         id: checkTimer
 
         // Helpers signal transitions. Recheck for crashes or external recorders.
-        interval: root.pending ? 2000 : (root.running ? 5000 : 30000)
+        // Niri recordings are session-local and notify us over IPC.
+        interval: root.pending ? 2000 : root.running ? 5000 : CompositorService.isNiri ? 120000 : 30000
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: root.checkRecording()
+        onTriggered: {
+            if (!checkDelay.running)
+                root.checkRecording();
+        }
     }
 
     Timer {

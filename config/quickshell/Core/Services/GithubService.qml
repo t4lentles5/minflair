@@ -30,6 +30,23 @@ Item {
     property bool isFetching: false
     property var contributionData: []
     property bool fetchPending: false
+    readonly property int refreshInterval: 600000
+    property double nextRefresh: 0
+    readonly property bool autoRefresh: username.trim() !== "" && !DisplayProfileService.gameModeActive && AppState.isWidgetOpen("dashboard")
+
+    function scheduleRefresh() {
+        refreshTimer.stop();
+        if (!autoRefresh)
+            return ;
+
+        const remaining = nextRefresh - Date.now();
+        if (remaining <= 0) {
+            fetchData();
+            return ;
+        }
+        refreshTimer.interval = Math.min(remaining, refreshInterval);
+        refreshTimer.start();
+    }
 
     function getCachedAvatarPath(user) {
         let clean = ("" + user).replace(/[^a-zA-Z0-9_\-]/g, "").trim();
@@ -75,6 +92,8 @@ Item {
             githubService.contributionData = [];
             return ;
         }
+        nextRefresh = Date.now() + refreshInterval;
+        scheduleRefresh();
         githubService.isFetching = true;
         fetchInfoProc.running = false;
         fetchInfoProc.running = true;
@@ -162,6 +181,7 @@ Item {
         fetchTimer.restart();
     }
 
+    onAutoRefreshChanged: Qt.callLater(scheduleRefresh)
     Component.onCompleted: {
         if (githubService.username !== "")
             githubService.avatarUrl = "file://" + getCachedAvatarPath(githubService.username);
@@ -276,10 +296,9 @@ Item {
     }
 
     Timer {
-        interval: 600000
-        running: githubService.username !== "" && !DisplayProfileService.gameModeActive
-        repeat: true
-        onTriggered: githubService.fetchData()
+        id: refreshTimer
+
+        onTriggered: githubService.scheduleRefresh()
     }
 
 }
