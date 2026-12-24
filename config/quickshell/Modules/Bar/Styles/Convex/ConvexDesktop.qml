@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -115,7 +114,9 @@ PanelWindow {
         anchors.fill: parent
         opacity: root.isConvexMode ? 1 : 0
         visible: root.isConvexMode || opacity > 0.001
-        layer.enabled: CompositorService.shellShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver")
+        // Translucent backgrounds need one composite to avoid overlapping shadows.
+        layer.enabled: visible && CompositorService.shadowsActive && Theme.bg.a < 1
+            && (root.fsTransitionProg > 0 || shellFrameContainer.visible || convexPanels.hasAnyPanelOpen)
 
         ConvexPanels {
             id: convexPanels
@@ -195,14 +196,7 @@ PanelWindow {
 
         }
 
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: Qt.rgba(Theme.shadow.r, Theme.shadow.g, Theme.shadow.b, Theme.isDark ? 1 : Math.min(1, Theme.shadow.a * 1.6))
-            blurMax: CompositorService.shellShadowRange
-            shadowBlur: 1
-            shadowVerticalOffset: 0
-            shadowHorizontalOffset: 0
-        }
+        layer.effect: ConvexShadow {}
 
     }
 
@@ -214,17 +208,23 @@ PanelWindow {
 
     }
 
-    BackgroundEffect.blurRegion: CompositorService.isNiri ? convexBlur : null
+    // Attaching BackgroundEffect, even with a null region, overrides
+    // Hyprland's alpha-based layer rule. Only Niri needs explicit regions.
+    Binding {
+        target: CompositorService.isNiri ? root.BackgroundEffect : null
+        property: "blurRegion"
+        value: root.convexBlur
+    }
 
     property Region convexBlur: Region {
         readonly property var barShape: barContainer.activeItem?.blurShape
         readonly property bool barVisible: root.isConvexMode && barShape
-            && barContainer.opacity * Theme.bg.a >= 0.45
+            && Theme.bg.a > 0 && barContainer.opacity >= Constants.blurFadeThreshold
 
         // The frame is a rounded cutout. Subtract it before adding the panels.
         Region {
             id: frameBlur
-            readonly property bool shown: root.isConvexMode && shellFrameContainer.opacity * Theme.bg.a >= 0.45
+            readonly property bool shown: root.isConvexMode && Theme.bg.a > 0 && shellFrameContainer.opacity >= Constants.blurFadeThreshold
             readonly property real bezel: shellFrameContainer.bezelSize * shellFrameContainer.fsTransitionProg
             readonly property real offset: shellFrameContainer.expandOffset
             y: shellFrameContainer.y
@@ -245,12 +245,12 @@ PanelWindow {
             height: convexBlur.barShape?.topBezel ?? 0
         }
         Region {
-            width: convexBlur.barVisible ? Math.max(0, convexBlur.barShape.leftW - convexBlur.barShape.flareWidth) : 0
+            width: convexBlur.barVisible ? Math.max(0, (convexBlur.barShape?.leftW ?? 0) - (convexBlur.barShape?.flareWidth ?? 0)) : 0
             height: convexBlur.barShape?.baseHeight ?? 0
             bottomRightRadius: convexBlur.barShape?.bottomRadius ?? 0
         }
         Region {
-            width: convexBlur.barVisible ? Math.max(0, convexBlur.barShape.rightW - convexBlur.barShape.flareWidth) : 0
+            width: convexBlur.barVisible ? Math.max(0, (convexBlur.barShape?.rightW ?? 0) - (convexBlur.barShape?.flareWidth ?? 0)) : 0
             x: root.width - width
             height: convexBlur.barShape?.baseHeight ?? 0
             bottomLeftRadius: convexBlur.barShape?.bottomRadius ?? 0
@@ -258,7 +258,7 @@ PanelWindow {
         Region {
             readonly property real flare: convexBlur.barShape?.flareWidth ?? 0
             x: (convexBlur.barShape?.centerX ?? 0) + flare
-            width: convexBlur.barVisible ? Math.max(0, convexBlur.barShape.centerW - 2 * flare) : 0
+            width: convexBlur.barVisible ? Math.max(0, (convexBlur.barShape?.centerW ?? 0) - 2 * flare) : 0
             height: convexBlur.barShape?.centerHeight ?? 0
             bottomLeftRadius: convexBlur.barShape?.centerBottomRadius ?? 0
             bottomRightRadius: bottomLeftRadius

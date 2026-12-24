@@ -9,8 +9,7 @@ Region {
     property color backgroundColor: Theme.bg
     property real cornerRadius: 0
 
-    // Like Hyprland's ignore_alpha, ignore transparent decorations and fades.
-    item: surfaceItem && surfaceItem.visible && surfaceItem.opacity * backgroundColor.a >= 0.45
-        ? surfaceItem : null
+    // Only gate the fade, so translucent themes keep their blur.
+    item: surfaceItem && surfaceItem.visible && backgroundColor.a > 0 && surfaceItem.opacity >= Constants.blurFadeThreshold ? surfaceItem : null
     radius: Math.round(cornerRadius)
 }

@@ -174,6 +174,28 @@ Item {
         }
     }
 
+    // Animate the silhouette inside a fixed-size shadow layer.
+    Item {
+        anchors.fill: parent
+        layer.enabled: root.visible && CompositorService.shadowsActive && Theme.bg.a === 1
+
+        ConvexDrawerShape {
+            id: bg
+
+            x: contentContainer.x
+            y: contentContainer.y
+            width: contentContainer.width
+            height: contentContainer.height
+            color: root.backgroundColor
+            cornerRadius: root.cornerRadius
+            edge: root.edge
+        }
+
+        layer.effect: ConvexShadow {
+        }
+
+    }
+
     Item {
         id: contentContainer
 
@@ -190,16 +212,6 @@ Item {
         }
         x: Math.round((root.width - currentWidth) / 2)
         y: Math.round(smoothHeight - currentHeight)
-
-        ConvexDrawerShape {
-            id: bg
-
-            anchors.fill: parent
-            color: root.backgroundColor
-            cornerRadius: root.cornerRadius
-            edge: root.edge
-            enableShadow: false
-        }
 
         // The curve flares outward at the bezel, but the straight sides are inset.
         Item {

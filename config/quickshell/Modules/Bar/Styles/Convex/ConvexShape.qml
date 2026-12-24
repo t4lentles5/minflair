@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Shapes
 import qs.Core
 import qs.Core.Components
@@ -75,9 +74,7 @@ Item {
 
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
-        layer.enabled: root.enableShadow && CompositorService.shellShadow && root.opacity > 0.001
-        layer.smooth: root.enableShadow
-        layer.samples: root.enableShadow ? 4 : 1
+        layer.enabled: root.visible && root.enableShadow && CompositorService.shadowsActive && Theme.bg.a === 1
 
         ShapePath {
             strokeWidth: root.borderWidth
@@ -90,13 +87,7 @@ Item {
 
         }
 
-        layer.effect: MultiEffect {
-            shadowEnabled: root.enableShadow && CompositorService.shellShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver") && root.opacity > 0.001
-            shadowColor: Qt.rgba(Theme.shadow.r, Theme.shadow.g, Theme.shadow.b, Theme.isDark ? 1 : Math.min(1, Theme.shadow.a * 1.6))
-            blurMax: CompositorService.shellShadowRange
-            shadowBlur: 1
-            shadowVerticalOffset: 0
-            shadowHorizontalOffset: 0
+        layer.effect: ConvexShadow {
         }
 
     }

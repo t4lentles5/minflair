@@ -59,6 +59,7 @@ Item {
 
             widgetId: root.widgetId
             anchors.fill: parent
+            convexShadow: true
             positionAtLeft: true
             backgroundColor: Theme.bg
             preferredWidth: sideContent.implicitWidth + (Constants.sizeLg * 2) + 8

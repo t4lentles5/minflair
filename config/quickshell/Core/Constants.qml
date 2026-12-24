@@ -37,6 +37,7 @@ QtObject {
     readonly property int hairline: 1
     readonly property int captionSize: 11
     readonly property real sectionLetterSpacing: 0.8
+    readonly property real blurFadeThreshold: 0.45
     readonly property real secondaryTextOpacity: 0.68
     readonly property real secondaryIconOpacity: 0.78
     readonly property real buttonContentHoverScale: 1.025

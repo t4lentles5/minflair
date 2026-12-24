@@ -12,6 +12,7 @@ Item {
     readonly property bool shellAnimationsEnabled: shellAnimationSpeed > 0
         && (!isNiri || (!DisplayProfileService.gameModeActive && SystemInfoService.powerProfile !== "power-saver"))
     readonly property bool shellShadow: isNiri ? SettingsService.niriShellShadow : HyprlandService.hyprShadow
+    readonly property bool shadowsActive: shellShadow && !DisplayProfileService.gameModeActive && SystemInfoService.powerProfile !== "power-saver"
     readonly property int shellShadowRange: isNiri ? SettingsService.niriShellShadowRange : HyprlandService.hyprShadowRange
     readonly property int shellShadowSpread: isNiri ? SettingsService.niriShellShadowSpread : HyprlandService.hyprShadowRenderPower
     readonly property var backend: backendLoader.item

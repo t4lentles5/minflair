@@ -1,13 +1,10 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Shapes
 import qs.Core
-import qs.Core.Services
 
 Item {
     id: root
 
-    property bool enableShadow: false
     property color color: Theme.bg
     property color borderColor: "transparent"
     property int borderWidth: 0
@@ -21,9 +18,6 @@ Item {
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
-        layer.enabled: root.enableShadow && CompositorService.shellShadow
-        layer.smooth: root.enableShadow
-        layer.samples: root.enableShadow ? 4 : 1
 
         ShapePath {
             strokeWidth: root.borderWidth
@@ -77,15 +71,6 @@ Item {
                 }
             }
 
-        }
-
-        layer.effect: MultiEffect {
-            shadowEnabled: root.enableShadow && CompositorService.shellShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver")
-            shadowColor: Qt.rgba(Theme.shadow.r, Theme.shadow.g, Theme.shadow.b, Theme.isDark ? 1 : Math.min(1, Theme.shadow.a * 1.6))
-            blurMax: CompositorService.shellShadowRange
-            shadowBlur: 1
-            shadowVerticalOffset: 0
-            shadowHorizontalOffset: 0
         }
 
     }

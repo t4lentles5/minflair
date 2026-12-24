@@ -137,6 +137,7 @@ Item {
 
         anchors.fill: parent
         widgetId: root.activeWidgetId !== "" ? root.activeWidgetId : root.displayedWidgetId
+        convexShadow: true
         positionAtLeft: false
         backgroundColor: Theme.bg
         alignTop: root.displayedWidgetId.startsWith("systemTray_")

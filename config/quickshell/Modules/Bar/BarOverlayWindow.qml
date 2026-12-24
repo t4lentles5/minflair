@@ -335,7 +335,13 @@ PanelWindow {
 
     }
 
-    BackgroundEffect.blurRegion: CompositorService.isNiri ? islandBlur : null
+    // Attaching BackgroundEffect, even with a null region, overrides
+    // Hyprland's alpha-based layer rule. Only Niri needs explicit regions.
+    Binding {
+        target: CompositorService.isNiri ? root.BackgroundEffect : null
+        property: "blurRegion"
+        value: root.islandBlur
+    }
 
     property Region islandBlur: Region {
         SurfaceBlurRegion {

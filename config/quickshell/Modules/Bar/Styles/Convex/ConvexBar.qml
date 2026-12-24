@@ -9,7 +9,6 @@ Item {
     id: root
 
     readonly property alias blurShape: barShape
-
     property var notificationService: null
     property var mainPanelWidget: null
     property var controlCenterWidget: null
@@ -31,6 +30,7 @@ Item {
 
     ConvexShape {
         id: barShape
+
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
@@ -42,7 +42,6 @@ Item {
         centerHeight: root.centerHeight
         rightW: root.rightWidth
         z: -1
-        enableShadow: false
         centerBottomRadius: convexCenter.currentRadius
     }
 

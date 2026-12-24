@@ -1,7 +1,7 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Shapes
 import qs.Core
+import qs.Core.Components
 import qs.Core.Services
 
 Item {
@@ -17,14 +17,20 @@ Item {
     property bool enableTransitionAnim: false
     property real expandOffset: (hasFrame && isShellReady && fsTransitionProg > 0.01) ? 0 : 28
     property real topBezelProg: 0
+    // Only the side rails and bottom edge cast a shadow. Include the rounded
+    // corners and a blur margin, without allocating a desktop-sized texture.
+    readonly property int margin: CompositorService.shellShadowRange * 2
+    readonly property int stripWidth: Math.min(Math.floor(width / 2), bezelSize + innerRadius + margin)
+    readonly property int stripHeight: Math.min(height, bezelSize + margin)
 
     anchors.fill: parent
     anchors.topMargin: barHeight
     opacity: (hasFrame && isShellReady) ? fsTransitionProg : 0
     visible: opacity > 0.001
-    layer.enabled: false
 
     Shape {
+        id: frame
+
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
 
@@ -54,6 +60,43 @@ Item {
                     let inner = `M ${inX} ${inY + r} ` + `L ${inX} ${inY + inH - r} ` + `C ${inX} ${inY + inH - r + k}, ${inX + r - k} ${inY + inH}, ${inX + r} ${inY + inH} ` + `L ${inX + inW - r} ${inY + inH} ` + `C ${inX + inW - r + k} ${inY + inH}, ${inX + inW} ${inY + inH - r + k}, ${inX + inW} ${inY + inH - r} ` + `L ${inX + inW} ${inY + r} ` + `C ${inX + inW} ${inY + r - k}, ${inX + inW - r + k} ${inY}, ${inX + inW - r} ${inY} ` + `L ${inX + r} ${inY} ` + `C ${inX + r - k} ${inY}, ${inX} ${inY + r - k}, ${inX} ${inY + r} Z`;
                     return outer + inner;
                 }
+            }
+
+        }
+
+    }
+
+    Repeater {
+        model: root.visible && CompositorService.shadowsActive && Theme.bg.a === 1 ? 3 : 0
+
+        delegate: Item {
+            id: strip
+
+            required property int index
+            readonly property bool isBottom: index === 2
+
+            x: isBottom ? root.stripWidth : index === 0 ? 0 : root.width - width
+            y: isBottom ? root.height - height : 0
+            width: isBottom ? root.width - 2 * root.stripWidth : root.stripWidth
+            height: isBottom ? root.stripHeight : root.height
+            clip: true
+
+            // Overlap the blur inputs, then clip their outputs at the joins.
+            ShaderEffectSource {
+                id: sample
+
+                sourceItem: frame
+                sourceRect: Qt.rect(strip.x - root.margin, strip.y, strip.width + 2 * root.margin, strip.height)
+                hideSource: true
+                visible: false
+            }
+
+            ConvexShadow {
+                source: sample
+                x: -root.margin
+                width: strip.width + 2 * root.margin
+                height: strip.height
+                autoPaddingEnabled: false
             }
 
         }
