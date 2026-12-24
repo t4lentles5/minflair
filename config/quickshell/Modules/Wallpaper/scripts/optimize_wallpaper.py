@@ -130,12 +130,15 @@ def fingerprint(source):
 
 
 def prune(cache):
-    # Only remove our own indexed files. Keep other monitors' valid resolutions.
+    # Only remove our indexed files. Keep other monitors' valid resolutions.
     for record in cache.glob("*.json"):
-        if not re.fullmatch("[0-9a-f]{64}", record.stem):
+        if not re.fullmatch(r"(?:probe-)?[0-9a-f]{64}", record.stem):
             continue
         try:
             saved = json.loads(record.read_text())
+            probe = record.stem.startswith("probe-")
+            if probe and isinstance(saved, dict):
+                saved = saved.get("source")
             if (
                 not isinstance(saved, list)
                 or len(saved) != 3
@@ -147,10 +150,42 @@ def prune(cache):
                     continue
             except FileNotFoundError:
                 pass
-            record.with_suffix(".mp4").unlink(missing_ok=True)
+            if not probe:
+                record.with_suffix(".mp4").unlink(missing_ok=True)
             record.unlink(missing_ok=True)
         except (OSError, ValueError):
             continue
+
+
+def save_probe(record, original, size):
+    # Publish the result atomically when multiple outputs request the same file.
+    with tempfile.TemporaryDirectory(dir=record.parent) as directory:
+        temp = Path(directory) / "probe.json"
+        temp.write_text(json.dumps({"source": original, "size": size}))
+        temp.replace(record)
+
+
+def cached_dimensions(source, original, record):
+    try:
+        data = json.loads(record.read_text())
+        if isinstance(data, dict) and data.get("source") == list(original):
+            size = data["size"]
+            if size is None:
+                return None
+            if isinstance(size, list) and len(size) == 2 and all(
+                type(side) is int and side > 0 for side in size
+            ):
+                return size
+    except (OSError, ValueError, KeyError):
+        pass
+
+    # Only scan for obsolete revisions on a miss, never on a warm lookup.
+    prune(record.parent)
+    size = dimensions(source)
+    if original != fingerprint(source):
+        return None
+    save_probe(record, original, size)
+    return size
 
 
 def optimize(source, screen_width, screen_height, profile=False):
@@ -159,9 +194,10 @@ def optimize(source, screen_width, screen_height, profile=False):
         / "quickshell" / ("profile-previews" if profile else "wallpapers")
     )
     cache.mkdir(parents=True, exist_ok=True)
-    prune(cache)
     original = fingerprint(source)
-    size = dimensions(source)
+    digest = hashlib.sha256(repr(original).encode()).hexdigest()
+    probe = cache / f"probe-{digest}.json"
+    size = cached_dimensions(source, original, probe)
     if not size:
         return
     scale = max(screen_width / size[0], screen_height / size[1])
@@ -186,9 +222,12 @@ def optimize(source, screen_width, screen_height, profile=False):
         if not target.exists():
             with tempfile.TemporaryDirectory(dir=cache) as directory:
                 output = Path(directory) / "video.mp4"
-                if not encode(source, width, height, output) or original != fingerprint(
-                    source
-                ):
+                # Unsupported frame timing or transparency needs direct playback
+                # at every resolution. Do not retry the conversion on each load.
+                if not encode(source, width, height, output):
+                    save_probe(probe, original, None)
+                    return
+                if original != fingerprint(source):
                     return
                 record.write_text(json.dumps(original))
                 output.replace(target)

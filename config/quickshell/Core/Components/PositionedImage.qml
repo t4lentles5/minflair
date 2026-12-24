@@ -66,7 +66,9 @@ Item {
             asynchronous: true
             autoTransform: true
             mipmap: true
-            cache: false
+            // Saved profile images and posters carry a revision in the URL.
+            // Unversioned files can change in place.
+            cache: /#\d+$/.test(source.toString())
         }
     }
 

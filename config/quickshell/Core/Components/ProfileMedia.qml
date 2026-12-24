@@ -10,13 +10,13 @@ PositionedImage {
     readonly property string original: kind === "avatar" ? ProfileService.avatar : ProfileService.banner
     readonly property bool customMovie: /\.(gif|webm|mp4)#\d+$/i.test(original)
     readonly property string poster: original.replace(/\.(gif|webm|mp4)(?=#\d+$)/i, ".png")
-    // Round up to stable resolution tiers during layout changes and zooming.
+    // Round decoder requests to blocks, without jumping to twice the size.
     function tier(size) {
-        return 2 ** Math.ceil(Math.log2(Math.max(1, size * zoom * Screen.devicePixelRatio)));
+        return Math.max(1, Math.ceil(size * zoom / 16)) * 16;
     }
 
-    readonly property int pixelWidth: tier(width)
-    readonly property int pixelHeight: tier(height)
+    readonly property int pixelWidth: tier(width * Screen.devicePixelRatio)
+    readonly property int pixelHeight: tier(height * Screen.devicePixelRatio)
     readonly property string key: pixelWidth + "x" + pixelHeight
     readonly property var preview: ProfileService.previews[original]?.[key]
     readonly property bool resolved: preview !== undefined
@@ -36,7 +36,7 @@ PositionedImage {
     stillOnly: DisplayProfileService.gameModeActive || SystemInfoService.powerProfile === "power-saver"
     preferred: !customMovie ? original : !optimize || !resolved ? poster : usePreview ? preview : original
     posterSource: customMovie ? poster : ""
-    sourceSize.width: Math.ceil(width * zoom)
+    sourceSize.width: pixelWidth
 
     Loader {
         active: root.optimize && !root.resolved
