@@ -13,6 +13,7 @@ Item {
     PositionedImage {
         id: cropped
 
+        stillOnly: true
         anchors.fill: parent
         preferred: root.cropMode ? WallpaperManager.previewUrl : ""
         crop: root.crop

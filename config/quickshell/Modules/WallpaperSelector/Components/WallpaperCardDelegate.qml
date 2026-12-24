@@ -74,8 +74,9 @@ Item {
                 source: poster.url
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
-                cache: true
-                sourceSize: Qt.size(450, 270)
+                cache: false
+                // Use the largest card size so scrolling never requests intermediate sizes.
+                sourceSize: Qt.size(Math.ceil(selectorRoot.selectedWidth), selectorRoot.cardItemHeight)
                 mipmap: true
             }
 

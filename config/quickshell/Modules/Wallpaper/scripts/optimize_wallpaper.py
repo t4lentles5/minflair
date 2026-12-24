@@ -1,4 +1,4 @@
-"""Print a cached MP4 for oversized wallpapers, or nothing for direct playback."""
+"""Print a cached MP4 for oversized wallpapers and profile media, or nothing for direct playback."""
 
 import fcntl
 import hashlib
@@ -153,10 +153,10 @@ def prune(cache):
             continue
 
 
-def optimize(source, screen_width, screen_height):
+def optimize(source, screen_width, screen_height, profile=False):
     cache = (
         Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache")
-        / "quickshell/wallpapers"
+        / "quickshell" / ("profile-previews" if profile else "wallpapers")
     )
     cache.mkdir(parents=True, exist_ok=True)
     prune(cache)
@@ -172,7 +172,7 @@ def optimize(source, screen_width, screen_height):
     target = cache / (hashlib.sha256(repr(key).encode()).hexdigest() + ".mp4")
     record = target.with_suffix(".json")
     if target.is_file():
-        print(target)
+        print(target.as_uri() if profile else target)
         if not record.exists():
             try:
                 record.write_text(json.dumps(original))
@@ -192,7 +192,7 @@ def optimize(source, screen_width, screen_height):
                     return
                 record.write_text(json.dumps(original))
                 output.replace(target)
-        print(target)
+        print(target.as_uri() if profile else target)
 
 
 def stop(*_):
@@ -202,4 +202,7 @@ def stop(*_):
 if __name__ == "__main__":
     signal.signal(signal.SIGTERM, stop)
     os.nice(10)
-    optimize(Path(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]))
+    profile = sys.argv[4:] == ["--profile"]
+    if profile:
+        os.umask(0o077)
+    optimize(Path(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), profile)

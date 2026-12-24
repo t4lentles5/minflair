@@ -95,10 +95,19 @@ Item {
         SettingsService.saveSettings();
     }
 
-    // Custom movies have a matching PNG with the same revision.
-    function displaySource(uri) {
-        return DisplayProfileService.gameModeActive
-            ? uri.replace(/\.(gif|webm|mp4)(?=#\d+$)/i, ".png") : uri;
+    // Multiple panels or screens can display different sizes of the same revision.
+    property var previews: ({})
+
+    function rememberPreview(original, key, uri) {
+        if (original !== avatar && original !== banner)
+            return;
+        const current = {};
+        for (const source of [avatar, banner]) {
+            if (previews[source])
+                current[source] = previews[source];
+        }
+        current[original] = Object.assign({}, current[original], { [key]: uri });
+        previews = current;
     }
 
     function saveImage(kind, uri, crop) {

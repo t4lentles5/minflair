@@ -20,15 +20,13 @@ Rectangle {
         anchors.fill: parent
         scale: coverHover.hovered ? Constants.profileBannerHoverScale : 1
 
-        PositionedImage {
+        ProfileMedia {
             id: wallpaper
 
             anchors.fill: parent
-            stillOnly: DisplayProfileService.gameModeActive
-            preferred: ProfileService.displaySource(ProfileService.banner)
+            kind: "banner"
             fallback: ProfileService.wallpaper
             crop: SettingsService.bannerCrop
-            sourceSize.width: Math.ceil(width * 2 * zoom)
             opacity: status === Image.Ready ? 1 : 0
 
             Behavior on opacity {

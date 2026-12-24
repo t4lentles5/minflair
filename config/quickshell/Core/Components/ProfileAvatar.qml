@@ -59,16 +59,15 @@ Item {
         visible: avatar.status !== Image.Ready
     }
 
-    PositionedImage {
+    ProfileMedia {
         id: avatar
 
         playbackActive: avatarWrapper.visible
         anchors.fill: parent
         anchors.margins: Constants.size2Xs
-        preferred: ProfileService.displaySource(ProfileService.avatar)
+        kind: "avatar"
         fallback: SettingsService.dashboardAvatar === "github" ? "" : ProfileService.systemAvatar
         crop: SettingsService.avatarCrop
-        sourceSize.width: Math.ceil(width * 2 * zoom)
         visible: false
     }
 
