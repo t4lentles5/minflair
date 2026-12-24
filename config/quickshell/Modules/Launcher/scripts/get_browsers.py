@@ -33,7 +33,9 @@ def get_browsers():
             continue
         for f in sorted(d.glob("*.desktop")):
             try:
-                config = configparser.ConfigParser(interpolation=None)
+                # Some packages repeat metadata such as StartupWMClass.
+                # Keep the last value instead of discarding the entire entry.
+                config = configparser.ConfigParser(interpolation=None, strict=False)
                 config.read(f, encoding="utf-8")
                 if "Desktop Entry" not in config:
                     continue
