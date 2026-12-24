@@ -66,33 +66,18 @@ QuickSettingsTile {
             expanded = false;
             btDiscoveryProc.running = false;
             btList = [];
-        } else {
-            btGetProc.running = false;
-            btGetProc.running = true;
-        }
-    }
-    onIsVisibleChanged: {
-        if (isVisible && isActive) {
-            btGetProc.running = false;
-            btGetProc.running = true;
-        }
-    }
-    Component.onCompleted: {
-        if (isActive) {
-            btGetProc.running = false;
-            btGetProc.running = true;
         }
     }
 
-    Timer {
-        id: updateTimer
+    EventRefresh {
+        active: root.isVisible && root.visible
+        command: ["stdbuf", "-oL", "gdbus", "monitor", "--system", "--dest", "org.bluez"]
+        pattern: /Powered|Connected|InterfacesAdded|InterfacesRemoved|Alias|NameOwnerChanged/
+        fallbackInterval: 2500
+        onRefresh: {
+            if (!btGetProc.running)
+                btGetProc.running = true;
 
-        interval: 2500
-        running: root.isVisible
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            btGetProc.running = true;
         }
     }
 

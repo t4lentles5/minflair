@@ -37,6 +37,18 @@ def notify(message):
         pass
 
 
+def refresh_recorder():
+    try:
+        subprocess.run(
+            ["qs", "ipc", "call", "recorder", "refresh"],
+            capture_output=True,
+            timeout=1,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def request(path, command):
     with socket.socket(socket.AF_UNIX) as client:
         client.settimeout(1)
@@ -50,7 +62,17 @@ def request(path, command):
 
 def run_child(server, process, output=None, first_frame=None):
     stopping = False
+    recording = False
     while process.poll() is None:
+        if not recording and not stopping and output is not None:
+            # wf-recorder can buffer MKV writes for seconds.
+            recording = (
+                first_frame.exists() and first_frame.stat().st_size > 0
+                if first_frame is not None
+                else output.exists()
+            )
+            if recording:
+                refresh_recorder()
         try:
             client, _ = server.accept()
         except TimeoutError:
@@ -64,11 +86,7 @@ def run_child(server, process, output=None, first_frame=None):
                     process.send_signal(signal.SIGINT if output else signal.SIGTERM)
                 if stopping:
                     state = "stopping"
-                elif output is not None and (
-                    first_frame.exists() and first_frame.stat().st_size > 0
-                    if first_frame is not None
-                    else output.exists()  # wf-recorder can buffer MKV writes for seconds.
-                ):
+                elif recording:
                     state = "recording"
                 else:
                     state = "starting"
@@ -240,6 +258,7 @@ def main():
                 record(server, command, "--audio" in sys.argv[2:], geometry)
         finally:
             path.unlink(missing_ok=True)
+            refresh_recorder()
 
 
 if __name__ == "__main__":

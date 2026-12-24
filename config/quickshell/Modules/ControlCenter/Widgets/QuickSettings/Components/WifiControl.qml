@@ -61,33 +61,22 @@ QuickSettingsTile {
     }
     onIsActiveChanged: {
         if (isActive) {
-            scan(false);
-            if (expanded)
-                scan(true);
-
+            scan(expanded);
         } else {
             wifiList = [];
             connectedSsid = "Disconnected";
         }
     }
-    onIsVisibleChanged: {
-        if (isVisible && isActive && root.wifiList.length === 0)
-            scan(false);
 
-    }
-    Component.onCompleted: {
-        if (isActive && root.wifiList.length === 0)
-            scan(false);
+    EventRefresh {
+        active: root.isVisible && root.visible
+        command: ["stdbuf", "-oL", "gdbus", "monitor", "--system", "--dest", "org.freedesktop.NetworkManager"]
+        pattern: /WirelessEnabled|ActiveAccessPoint|StateChanged|ActiveConnections|PrimaryConnection|NameOwnerChanged/
+        fallbackInterval: 2000
+        onRefresh: {
+            if (!wifiGetProc.running)
+                wifiGetProc.running = true;
 
-    }
-
-    Timer {
-        interval: 2000
-        running: root.isVisible
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            wifiGetProc.running = true;
         }
     }
 

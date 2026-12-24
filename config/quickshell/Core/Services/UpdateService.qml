@@ -1,3 +1,4 @@
+import Qt.labs.folderlistmodel
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -9,7 +10,7 @@ Item {
     id: updateService
 
     property bool packageOperationRunning: false
-    property bool pacmanLocked: false
+    readonly property bool pacmanLocked: lockFiles.count > 0
     readonly property bool isSystemUpdating: packageOperationRunning || pacmanLocked
     property bool packageManagerChecksEnabled: true
     property int packageManagerCheckInterval: 3.6e+06
@@ -69,32 +70,27 @@ Item {
 
     }
 
-    Process {
-        id: checkLockProc
+    FolderListModel {
+        id: lockFiles
 
-        command: ["test", "-f", "/var/lib/pacman/db.lck"]
-        onExited: (code) => {
-            updateService.pacmanLocked = (code === 0);
+        // Directory changes must not restart the hourly timer.
+        property bool initialized: false
+
+        onStatusChanged: {
+            if (status === FolderListModel.Ready)
+                initialized = true;
+
         }
-    }
-
-    Timer {
-        id: lockCheckTimer
-
-        interval: updateService.isSystemUpdating || AppState.activeWidget === "packagemanager" ? 1500 : 10000
-        running: SettingsService.settingsLoaded && (!DisplayProfileService.gameModeActive || updateService.isSystemUpdating || AppState.activeWidget === "packagemanager")
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            checkLockProc.running = true;
-        }
+        folder: "file:///var/lib/pacman"
+        nameFilters: ["db.lck"]
+        showDirs: false
     }
 
     Timer {
         id: hourlyUpdateTimer
 
         interval: updateService.packageManagerCheckInterval
-        running: SettingsService.settingsLoaded && updateService.packageManagerChecksEnabled && !DisplayProfileService.gameModeActive
+        running: SettingsService.settingsLoaded && lockFiles.initialized && updateService.packageManagerChecksEnabled && !DisplayProfileService.gameModeActive
         repeat: true
         triggeredOnStart: true
         onTriggered: {

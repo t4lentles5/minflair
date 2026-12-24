@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.Core.Components
 import qs.Core.Services
 pragma Singleton
 
@@ -30,13 +31,13 @@ Item {
     }
 
     function applyNightLight(state) {
+        // wlsunset requires distinct temperatures. A 1 K difference
+        // keeps the manual effect effectively constant all day.
+
         if (!CompositorService.isHyprland && !CompositorService.isNiri)
             return ;
 
         if (state) {
-            // wlsunset requires distinct temperatures. A 1 K difference
-            // keeps the manual effect effectively constant all day.
-
             const temperature = displayProfileService.nightLightTemperature;
             if (CompositorService.isNiri)
                 nightLightProc.command = ["sh", "-c", 'exec wlsunset -t "$1" -T "$2" -S 06:00 -s 18:00', "minflair-night-light", String(temperature), String(temperature + 1)];
@@ -151,14 +152,12 @@ Item {
 
     }
 
-    Timer {
-        id: gameDaemonPollTimer
-
-        interval: 3000
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
+    EventRefresh {
+        active: true
+        command: ["stdbuf", "-oL", "gdbus", "monitor", "--session", "--dest", "com.feralinteractive.GameMode"]
+        pattern: /GameRegistered|GameUnregistered|ClientCount|PropertiesChanged|has no owner/
+        fallbackInterval: 3000
+        onRefresh: {
             if (!checkGameDaemonProc.running)
                 checkGameDaemonProc.running = true;
 

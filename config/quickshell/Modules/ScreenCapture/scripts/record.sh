@@ -79,6 +79,9 @@ if [ -n "$AUDIO_SOURCE" ]; then
   CMD+=("--audio=$AUDIO_SOURCE")
 fi
 
+# Quickshell defers the status check until wf-recorder has started.
+qs ipc call recorder refresh >/dev/null 2>&1 || true
 "${CMD[@]}" >>"$LOG" 2>&1
+qs ipc call recorder refresh >/dev/null 2>&1 || true
 
 qs ipc call osd showMessage "Recording" "Saved" "record-icon" 2>/dev/null || true

@@ -67,6 +67,14 @@ Singleton {
         }
     }
 
+    IpcHandler {
+        target: "recorder"
+
+        function refresh(): void {
+            checkDelay.restart();
+        }
+    }
+
     Timer {
         id: durationTimer
 
@@ -78,7 +86,8 @@ Singleton {
     Timer {
         id: checkTimer
 
-        interval: root.pending ? 150 : (root.running ? 1000 : 5000)
+        // Helpers signal transitions. Recheck for crashes or external recorders.
+        interval: root.pending ? 2000 : (root.running ? 5000 : 30000)
         running: true
         repeat: true
         triggeredOnStart: true
