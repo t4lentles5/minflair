@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -279,10 +278,7 @@ PanelWindow {
     }
 
     Item {
-        id: unifiedShadowGroup
-
         anchors.fill: parent
-        layer.enabled: false
 
         MouseArea {
             id: dismissArea
@@ -322,15 +318,6 @@ PanelWindow {
                     y: 0
                 }
             ]
-        }
-
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: Theme.shadow
-            blurMax: CompositorService.shellShadowRange * 2
-            shadowBlur: 1
-            shadowVerticalOffset: 0
-            shadowHorizontalOffset: 0
         }
 
     }

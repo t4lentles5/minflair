@@ -62,6 +62,8 @@ IslandBackground {
         notifLayer.restartDisplayTimer();
     }
 
+    shadowWidth: isTarget && openProgress < 1 ? Math.max(baseW, panelW) : width
+    shadowHeight: isTarget && openProgress < 1 ? Math.max(baseH, panelH) : height
     z: isTarget ? 10 : 1
     x: Math.round((islandContainer.width - width) / 2)
     y: 0

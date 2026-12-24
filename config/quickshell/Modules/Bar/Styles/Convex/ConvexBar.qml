@@ -35,6 +35,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         height: Math.max(root.baseBarHeight, root.centerHeight)
+        shadowHeight: convexCenter.isOverlayActive ? convexCenter.smoothExpandedH : convexCenter.notifProgress > 0 ? convexCenter.smoothNotifH : height
         baseHeight: root.baseBarHeight
         leftW: root.leftWidth
         centerX: root.centerX

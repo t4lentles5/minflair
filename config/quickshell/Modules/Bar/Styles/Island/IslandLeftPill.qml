@@ -31,6 +31,8 @@ IslandBackground {
     readonly property real panelR: isTarget ? islandComponents.getTargetRadius("dashboard") : idleR
     readonly property Item activeItem: leftLoader.item
 
+    shadowWidth: isTarget && openProgress < 1 ? Math.max(idleW, panelW) : width
+    shadowHeight: isTarget && openProgress < 1 ? Math.max(idleH, panelH) : height
     z: isTarget ? 10 : 1
     x: Math.max(islandBar.edgeMargin, Math.round(centerPill.x - islandBar.pillGap - width))
     y: 0

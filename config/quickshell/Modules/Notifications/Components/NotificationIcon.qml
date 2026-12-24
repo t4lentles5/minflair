@@ -71,7 +71,7 @@ Item {
                 return "";
             }
             sourceSize: Qt.size(root.width > 0 ? root.width : root.iconSize, root.height > 0 ? root.height : root.iconSize)
-            layer.enabled: true
+            layer.enabled: imageBg.visible && status === Image.Ready
 
             layer.effect: MultiEffect {
                 maskEnabled: true

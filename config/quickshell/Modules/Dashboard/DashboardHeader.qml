@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
+import Quickshell
 import qs.Core
 import qs.Core.Components
 import qs.Core.Services
@@ -19,25 +20,26 @@ ProfileCard {
         spacing: Constants.sizeXs
 
         Item {
-            visible: DashboardWeather.icon !== ""
-            implicitWidth: weatherMask.implicitWidth
-            implicitHeight: weatherMask.implicitHeight
+            id: weatherIcon
 
-            SvgIcon {
+            visible: DashboardWeather.icon !== ""
+            implicitWidth: Math.round(Constants.size3Xl * SettingsService.fontScale)
+            implicitHeight: implicitWidth
+
+            // The SVG image already provides the alpha texture for the gradient.
+            Image {
                 id: weatherMask
 
+                anchors.fill: parent
                 visible: false
-                layer.enabled: true
-                icon: DashboardWeather.icon
-                flat: true
-                iconSize: Constants.size3Xl
-                useOriginalColors: true
+                source: DashboardWeather.icon ? Quickshell.shellDir + "/assets/" + DashboardWeather.icon + ".svg" : ""
+                sourceSize: Qt.size(weatherIcon.implicitWidth, weatherIcon.implicitHeight)
             }
 
             Item {
                 anchors.fill: parent
                 clip: true
-                layer.enabled: true
+                layer.enabled: weatherIcon.visible
 
                 Rectangle {
                     anchors.centerIn: parent

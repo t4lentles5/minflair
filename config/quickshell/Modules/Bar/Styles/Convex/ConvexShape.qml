@@ -22,6 +22,7 @@ Item {
     property real centerW: 0
     property real rightW: 0
     property real centerHeight: height
+    property real shadowHeight: height
 
     function getPath(w, h, lW, cX, cW, rW, tb, fw, fh, br, cH, baseH, cbr) {
         if (w <= 0 || h <= 0)
@@ -72,7 +73,9 @@ Item {
     Shape {
         id: visibleShape
 
-        anchors.fill: parent
+        // The path follows the animated height, the texture holds its full extent.
+        width: root.width
+        height: layer.enabled ? Math.max(root.height, root.shadowHeight) : root.height
         preferredRendererType: Shape.CurveRenderer
         layer.enabled: root.visible && root.enableShadow && CompositorService.shadowsActive && Theme.bg.a === 1
 

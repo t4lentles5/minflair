@@ -11,6 +11,8 @@ Item {
     required property int index
     required property string name
     required property string rawPath
+    // ListView preloads cards outside the clip. Only mask cards in the viewport.
+    readonly property real viewportX: x + cardTranslation.x + width * (1 - scale) / 2 - (ListView.view?.contentX ?? 0)
     readonly property real distance: Math.abs(index - selectorRoot.visualIndex)
     readonly property real emphasis: Math.max(0, 1 - distance)
 
@@ -60,7 +62,8 @@ Item {
 
             anchors.fill: parent
             anchors.margins: Constants.hairline * (1 + delegateRoot.emphasis)
-            layer.enabled: true
+            layer.enabled: delegateRoot.visible && delegateRoot.viewportX < selectorRoot.width
+                && delegateRoot.viewportX + delegateRoot.width * delegateRoot.scale > 0
 
             Rectangle {
                 anchors.fill: parent
@@ -142,6 +145,8 @@ Item {
     }
 
     transform: Translate {
+        id: cardTranslation
+
         y: (delegateRoot.selectorRoot.cardItemHeight - delegateRoot.height) / 2
         x: delegateRoot.selectorRoot.cardOffset(delegateRoot.index)
     }
