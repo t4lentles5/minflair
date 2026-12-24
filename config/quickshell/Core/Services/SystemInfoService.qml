@@ -11,6 +11,14 @@ Item {
     property string powerProfile: "balanced"
     property bool hasPerformanceProfile: true
     property date currentTime: systemClock.date
+    // Share one clock. Only the seconds label needs every tick.
+    readonly property double minuteStart: Math.floor(currentTime.getTime() / 60000) * 60000
+    readonly property date currentMinute: new Date(minuteStart)
+    readonly property date today: new Date(currentMinute.getFullYear(), currentMinute.getMonth(), currentMinute.getDate(), 12)
+    readonly property string clockTime: SettingsService.clock24h ? Qt.formatDateTime(currentMinute, "HH:mm") : (currentMinute.getHours() % 12 || 12) + ":" + currentMinute.getMinutes().toString().padStart(2, "0")
+    readonly property string clockPeriod: currentMinute.getHours() >= 12 ? "PM" : "AM"
+    readonly property string clockDate: Qt.formatDateTime(today, "ddd, d MMM")
+    readonly property string longDate: Qt.formatDate(today, "dddd, d MMMM")
     property string osId: "arch"
     readonly property string osName: {
         switch (osId) {

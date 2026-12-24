@@ -32,13 +32,13 @@ Card {
         Meter {
             label: "CPU"
             usage: Math.round(SystemStats.cpuUsage)
-            details: SystemStats.cpuModel + "\n" + root.temperature(SystemStats.cpuTemp) + " · " + SystemStats.cpuFreq + " · " + SystemStats.cpuCores
+            details: !active ? "" : SystemStats.cpuModel + "\n" + root.temperature(SystemStats.cpuTemp) + " · " + SystemStats.cpuFreq + " · " + SystemStats.cpuCores
         }
 
         Meter {
             label: "RAM"
             usage: SystemStats.memTotalGib > 0 ? Math.round(SystemStats.memUsage) : -1
-            details: usage >= 0 ? SystemStats.memUsed.toFixed(1) + " / " + SystemStats.memTotalGib.toFixed(1) + " GiB" : "—"
+            details: active && usage >= 0 ? SystemStats.memUsed.toFixed(1) + " / " + SystemStats.memTotalGib.toFixed(1) + " GiB" : "—"
         }
 
         Meter {
@@ -46,12 +46,16 @@ Card {
             label: "GPU"
             usage: Math.round(root.gpu?.usage ?? SystemStats.gpuUsage)
             details: {
+                if (!active)
+                    return "";
+
                 const vram = root.gpu?.vram ?? SystemStats.gpuVram;
                 const memory = vram && vram !== "GPU Active" && vram !== "None" ? " · " + vram : "";
                 return (root.gpu?.name ?? SystemStats.gpuName) + "\n" + root.temperature(root.gpu?.temp ?? SystemStats.gpuTemp) + memory;
             }
             selectedKey: root.gpu?.pci ?? ""
-            options: SystemStats.gpus.map(g => ({
+            selectable: SystemStats.gpus.length > 1
+            buildOptions: () => SystemStats.gpus.map(g => ({
                 key: g.pci,
                 title: g.name + (SystemStats.gpus.some(other => other.name === g.name && other.pci !== g.pci) ? " · " + g.pci : "")
             }))
@@ -61,9 +65,10 @@ Card {
         Meter {
             label: "Disk"
             usage: root.disk?.totalGib > 0 ? Math.round(root.disk.usage) : -1
-            details: root.disk ? root.disk.name + " · " + root.disk.mount + "\n" + root.disk.sizeText : "—"
+            details: active && root.disk ? root.disk.name + " · " + root.disk.mount + "\n" + root.disk.sizeText : "—"
             selectedKey: root.disk?.mount ?? ""
-            options: SystemStats.disks.map(d => ({key: d.mount, title: d.name + " · " + d.mount}))
+            selectable: SystemStats.disks.length > 1
+            buildOptions: () => SystemStats.disks.map(d => ({key: d.mount, title: d.name + " · " + d.mount}))
             onChosen: key => SystemStats.selectedDiskMount = key
         }
     }
@@ -77,9 +82,9 @@ Card {
         required property string label
         required property string details
         required property int usage
-        property var options: []
+        property var buildOptions: null
         property string selectedKey: ""
-        readonly property bool selectable: options.length > 1
+        property bool selectable: false
         readonly property bool active: hover.hovered || menu.visible
         signal chosen(string key)
 
@@ -105,6 +110,9 @@ Card {
 
         ProgressRing {
             id: gauge
+
+            // Only invalidate the tick colors when the arc crosses a tick.
+            readonly property int lastLitTick: progress > 0 ? Math.floor(progress * meter.scaleSteps) : -1
 
             anchors.horizontalCenter: parent.horizontalCenter
             y: Constants.sizeXs
@@ -138,7 +146,7 @@ Card {
                     height: major ? Constants.size2Xs + Constants.size3Xs : Constants.size2Xs
                     radius: width / 2
                     antialiasing: true
-                    color: gauge.progress > 0 && fraction <= gauge.progress
+                    color: index <= gauge.lastLitTick
                         ? Qt.tint(gauge.accentColor, Qt.alpha(gauge.endColor, fraction))
                         : Qt.alpha(Theme.fg, major ? Constants.secondaryTextOpacity : meter.inactiveOpacity)
                     Behavior on color {
@@ -202,9 +210,10 @@ Card {
             enabled: meter.selectable
             onTapped: {
                 // Keep the list stable while the collector refreshes usage values.
-                choices.model = meter.options;
+                const options = meter.buildOptions();
+                choices.model = options;
                 menu.open();
-                choices.currentIndex = meter.options.findIndex(item => item.key === meter.selectedKey);
+                choices.currentIndex = options.findIndex(item => item.key === meter.selectedKey);
                 choices.positionViewAtIndex(choices.currentIndex, ListView.Contain);
             }
         }

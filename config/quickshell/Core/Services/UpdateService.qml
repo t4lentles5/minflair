@@ -16,7 +16,7 @@ Item {
     property int packageManagerCheckInterval: 3.6e+06
     property string pacmanUpdatesCount: "..."
     property string aurUpdatesCount: "..."
-    readonly property bool isCheckingUpdates: pacmanProc.running || aurProc.running
+    readonly property bool isCheckingUpdates: pacmanProc.running === true || aurProc.running === true
 
     signal checkUpdates()
 

@@ -36,15 +36,7 @@ Rectangle {
         ThemedText {
             id: baseTimeText
 
-            text: {
-                const t = SystemInfoService.currentTime;
-                if (SettingsService.clock24h)
-                    return Qt.formatDateTime(t, "HH:mm");
-
-                const h = t.getHours() % 12 || 12;
-                const m = t.getMinutes().toString().padStart(2, "0");
-                return h + ":" + m;
-            }
+            text: SystemInfoService.clockTime
             font.bold: true
         }
 
@@ -77,7 +69,7 @@ Rectangle {
         ThemedText {
             id: apText
 
-            text: " " + (SystemInfoService.currentTime.getHours() >= 12 ? "PM" : "AM")
+            text: " " + SystemInfoService.clockPeriod
             font.bold: true
             visible: !SettingsService.clock24h
         }
@@ -135,7 +127,7 @@ Rectangle {
         ThemedText {
             id: dateText
 
-            text: Qt.formatDateTime(SystemInfoService.currentTime, "ddd, d MMM")
+            text: SystemInfoService.clockDate
             color: Theme.muted
             opacity: SettingsService.clockShowDate ? 1 : 0
             Layout.preferredWidth: SettingsService.clockShowDate ? implicitWidth : 0

@@ -9,7 +9,6 @@ Item {
 
     property bool inlineProfile: false
     readonly property int coverHeight: Constants.size5Xl * 2 + Constants.sizeXs
-    readonly property date now: visible ? SystemInfoService.currentTime : new Date()
     property bool editing: false
     property bool mediaEnabled: true
     property bool preloadMedia: false
@@ -70,7 +69,7 @@ Item {
 
             ThemedText {
                 Layout.fillWidth: true
-                text: Qt.formatDate(root.now, "dddd, d MMMM")
+                text: SystemInfoService.longDate
                 color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                 elide: Text.ElideRight
             }

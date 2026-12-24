@@ -22,9 +22,7 @@ AnimatedBarItem {
             return RecorderService.counting;
 
         if (widgetType === "media") {
-            let p = MprisService.activePlayer;
-            let rawHas = p !== null && (((p.trackTitle || "").trim() !== "") || ((p.trackArtist || "").trim() !== ""));
-            let hasMedia = (loader.item && loader.item.hasMedia !== undefined) ? loader.item.hasMedia : rawHas;
+            const hasMedia = loader.item?.hasMedia ?? MprisService.hasTrack;
             if (!hasMedia && (!loader.item || loader.item.implicitWidth <= 0.5))
                 return false;
 

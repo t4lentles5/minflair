@@ -41,15 +41,7 @@ Item {
                 ThemedText {
                     id: baseTimeText
 
-                    text: {
-                        let t = SystemInfoService.currentTime;
-                        if (SettingsService.clock24h)
-                            return Qt.formatDateTime(t, "HH:mm");
-
-                        let h = t.getHours() % 12 || 12;
-                        let m = t.getMinutes().toString().padStart(2, "0");
-                        return h + ":" + m;
-                    }
+                    text: SystemInfoService.clockTime
                     font.bold: true
                     Layout.alignment: Qt.AlignVCenter
                 }
@@ -67,7 +59,7 @@ Item {
                 ThemedText {
                     id: apText
 
-                    text: SystemInfoService.currentTime.getHours() >= 12 ? "PM" : "AM"
+                    text: SystemInfoService.clockPeriod
                     font.bold: true
                     color: Theme.accent
                     visible: !SettingsService.clock24h
@@ -87,7 +79,7 @@ Item {
                 ThemedText {
                     id: dateText
 
-                    text: Qt.formatDateTime(SystemInfoService.currentTime, "ddd, d MMM")
+                    text: SystemInfoService.clockDate
                     color: Theme.muted
                     font.bold: true
                     visible: SettingsService.clockShowDate

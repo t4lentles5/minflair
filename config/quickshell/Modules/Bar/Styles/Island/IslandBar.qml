@@ -17,10 +17,10 @@ Item {
     property string activePanelName: ""
     readonly property string effectivePanel: (AppState.activeWidget !== "" && islandBar.isHostPanel) ? AppState.activeWidget : activePanelName
     property bool isOpen: false
-    readonly property real bounceProgress: activeIslandTarget === "left" ? leftPill.openProgress : activeIslandTarget === "right" ? rightPill.openProgress : centerPill.openProgress
+    readonly property Item activePill: activeIslandTarget === "left" ? leftPill : activeIslandTarget === "right" ? rightPill : centerPill
+    readonly property real bounceProgress: activePill.openProgress
     property bool isRemoving: false
-    readonly property bool hasPlayingMedia: MprisService.activePlayer !== null && (((MprisService.activePlayer.trackTitle || "").trim() !== "") || ((MprisService.activePlayer.trackArtist || "").trim() !== ""))
-    readonly property bool showMediaOnRight: (SettingsService.islandRightMode === "music") || (SettingsService.islandRightMode === "auto" && hasPlayingMedia)
+    readonly property bool showMediaOnRight: (SettingsService.islandRightMode === "music") || (SettingsService.islandRightMode === "auto" && MprisService.hasTrack)
     property string currentIslandTarget: ""
     readonly property string activeIslandTarget: (isOpen || isRemoving) && currentIslandTarget !== "" ? currentIslandTarget : getTargetPill(effectivePanel)
     readonly property bool isOverlayActive: isOpen || (leftPill.openProgress > 0.001) || (centerPill.openProgress > 0.001) || (rightPill.openProgress > 0.001) || isRemoving
@@ -28,15 +28,7 @@ Item {
     readonly property bool hasActiveNotifications: centerPill.hasActiveNotifications
     readonly property real notifProgress: centerPill.notifProgress
     readonly property bool isOccupied: isOverlayActive || hasActiveNotifications
-    readonly property var activeItem: {
-        if (activeIslandTarget === "left")
-            return leftPill.activeItem;
-
-        if (activeIslandTarget === "right")
-            return rightPill.activeItem;
-
-        return centerPill.activeItem;
-    }
+    readonly property Item activeItem: activePill.activeItem
     // Bar Style Interface
     readonly property real leftWidth: 0
     readonly property real rightWidth: 0
@@ -46,44 +38,13 @@ Item {
     readonly property bool isExpanded: false
     readonly property string activeBarStyle: "island"
     // Geometry exposed for popupSurface mask
-    readonly property real blockX: {
-        if (activeIslandTarget === "left")
-            return islandBar.x + leftPill.x + (leftPill.isTranslated ? -4 : 0);
-
-        if (activeIslandTarget === "right")
-            return islandBar.x + rightPill.x + (rightPill.isTranslated ? 4 : 0);
-
-        return islandBar.x + centerPill.x;
-    }
-    readonly property real blockY: {
-        if (activeIslandTarget === "left")
-            return leftPill.y + (leftPill.isTranslated ? 4 : 0);
-
-        if (activeIslandTarget === "right")
-            return rightPill.y + (rightPill.isTranslated ? 4 : 0);
-
-        return centerPill.y + (centerPill.isTranslated ? 4 : 0);
-    }
-    readonly property real blockWidth: {
-        if (activeIslandTarget === "left")
-            return leftPill.width;
-
-        if (activeIslandTarget === "right")
-            return rightPill.width;
-
-        return centerPill.width;
-    }
-    readonly property real blockHeight: {
-        if (activeIslandTarget === "left")
-            return leftPill.height;
-
-        if (activeIslandTarget === "right")
-            return rightPill.height;
-
-        return centerPill.height;
-    }
+    readonly property real blockX: x + activePill.x + (activePill.isTranslated ? (activePill === leftPill ? -4 : activePill === rightPill ? 4 : 0) : 0)
+    readonly property real blockY: activePill.y + (activePill.isTranslated ? 4 : 0)
+    readonly property real blockWidth: activePill.width
+    readonly property real blockHeight: activePill.height
     readonly property real currentHeight: Math.max(leftPill.height + (leftPill.isTranslated ? 4 : 0), Math.max(centerPill.height + (centerPill.isTranslated ? 4 : 0), rightPill.height + (rightPill.isTranslated ? 4 : 0)))
-    readonly property real totalIdleWidth: singlePill ? centerPill.width : ((leftPill && rightPill) ? Math.max(0, (rightPill.x + rightPill.width) - leftPill.x) : 260)
+    // Ignore the changing panel dimensions until the bar returns to idle.
+    readonly property real idleWidth: isOccupied ? 0 : centerWidth
     readonly property int idleSpacing: 5
     readonly property int pillGap: 10
     readonly property int edgeMargin: 16
@@ -125,11 +86,9 @@ Item {
     }
 
     function syncDimensions() {
-        if (!isOccupied && totalIdleWidth > 0) {
-            AppState.barIslandWidth = totalIdleWidth;
-            AppState.islandWidth = totalIdleWidth;
+        if (idleWidth > 0) {
+            AppState.barIslandWidth = idleWidth;
             AppState.barIslandHeight = idleHeight;
-            AppState.islandHeight = idleHeight;
         }
     }
 
@@ -255,8 +214,8 @@ Item {
     anchors.top: parent ? parent.top : undefined
     implicitHeight: currentHeight
     height: currentHeight
-    onTotalIdleWidthChanged: syncDimensions()
-    onCurrentHeightChanged: syncDimensions()
+    onIdleWidthChanged: syncDimensions()
+    onIdleHeightChanged: syncDimensions()
     Component.onCompleted: syncDimensions()
     onHasActiveNotificationsChanged: {
         if (SettingsService.barIslandMode) {

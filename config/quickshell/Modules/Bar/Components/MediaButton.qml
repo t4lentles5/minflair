@@ -11,9 +11,9 @@ Rectangle {
 
     readonly property bool hasPlayer: MprisService.activePlayer !== null
     readonly property bool isPlaying: MprisService.isPlaying
-    readonly property string trackTitle: hasPlayer ? (MprisService.activePlayer.trackTitle || "").trim() : ""
-    readonly property string trackArtist: hasPlayer ? (MprisService.activePlayer.trackArtist || "").trim() : ""
-    readonly property bool rawHasMedia: hasPlayer && (trackTitle !== "" || trackArtist !== "")
+    readonly property string trackTitle: MprisService.trackTitle
+    readonly property string trackArtist: MprisService.trackArtist
+    readonly property bool rawHasMedia: MprisService.hasTrack
     property bool hasMedia: rawHasMedia
     property string lastTrackTitle: ""
     property string lastTrackArtist: ""

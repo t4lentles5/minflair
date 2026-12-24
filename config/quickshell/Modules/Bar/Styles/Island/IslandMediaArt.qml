@@ -10,8 +10,7 @@ Item {
 
     property bool clickable: true
     property real artSize: Constants.sizeXl
-    readonly property bool hasPlayingMedia: MprisService.activePlayer !== null && (((MprisService.activePlayer.trackTitle || "").trim() !== "") || ((MprisService.activePlayer.trackArtist || "").trim() !== ""))
-    readonly property bool showMedia: (SettingsService.islandRightMode === "music") || (SettingsService.islandRightMode === "auto" && hasPlayingMedia)
+    required property bool showMedia
 
     clip: true
 

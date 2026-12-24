@@ -11,7 +11,7 @@ Item {
     property var widget: null
     property real calendarWidth: 320
     readonly property bool isVisibleOnScreen: visible && (widget !== null && widget.isOpen !== undefined ? widget.isOpen : true)
-    readonly property var today: SystemInfoService.currentTime
+    readonly property date today: SystemInfoService.today
     property int viewMonth: new Date().getMonth()
     property int viewYear: new Date().getFullYear()
     readonly property int firstColumn: (new Date(viewYear, viewMonth, 1).getDay() - Qt.locale().firstDayOfWeek + 7) % 7
@@ -248,7 +248,7 @@ Item {
                     required property int index
                     readonly property date date: new Date(root.viewYear, root.viewMonth, index - root.firstColumn + 1, 12)
                     readonly property bool inMonth: date.getMonth() === root.viewMonth
-                    readonly property bool isToday: date.toDateString() === root.today.toDateString()
+                    readonly property bool isToday: date.getTime() === root.today.getTime()
 
                     Layout.fillWidth: true
                     implicitHeight: Constants.size3Xl + Constants.size2Xs

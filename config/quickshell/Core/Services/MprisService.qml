@@ -25,6 +25,9 @@ Item {
         return ids;
     }
     property var activePlayer: null
+    readonly property string trackTitle: (activePlayer?.trackTitle || "").trim()
+    readonly property string trackArtist: (activePlayer?.trackArtist || "").trim()
+    readonly property bool hasTrack: trackTitle !== "" || trackArtist !== ""
     readonly property bool isPlaying: root.activePlayer !== null && (root.activePlayer.playbackState === 1 || root.activePlayer.playbackState === Mpris.Playing || String(root.activePlayer.playbackState).toLowerCase().includes("playing"))
     readonly property string activePlayerName: {
         if (!root.activePlayer)

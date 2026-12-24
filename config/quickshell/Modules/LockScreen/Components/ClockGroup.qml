@@ -15,9 +15,7 @@ ColumnLayout {
 
     ThemedText {
         Layout.alignment: Qt.AlignHCenter
-        readonly property date now: SystemInfoService.currentTime
-        text: SettingsService.clock24h ? Qt.formatTime(now, "HH:mm")
-                                      : (now.getHours() % 12 || 12) + Qt.formatTime(now, ":mm")
+        text: SystemInfoService.clockTime
         customSize: Constants.lockClockSize
         font.weight: Font.Light
     }
@@ -29,23 +27,21 @@ ColumnLayout {
 
         ThemedText {
             id: dateLabel
-            text: Qt.formatDate(SystemInfoService.currentTime, "dddd, d MMMM")
+
+            text: SystemInfoService.longDate
             customSize: Constants.sizeMd
             font.letterSpacing: Constants.sectionLetterSpacing
         }
 
         RowLayout {
             id: music
+
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.bottom
             anchors.topMargin: Constants.sizeMd
             spacing: Constants.sizeXs
             opacity: !root.active && MprisService.isPlaying && track.text.length ? 1 : 0
             visible: opacity > 0
-
-            Behavior on opacity {
-                NumberAnimation { duration: Constants.animNormal }
-            }
 
             MiniCavaBars {
                 maxBarHeight: Constants.sizeSm
@@ -54,12 +50,23 @@ ColumnLayout {
 
             ThemedText {
                 id: track
+
                 Layout.maximumWidth: Constants.lockInputWidth - Constants.size3Xl
-                text: MprisService.activePlayer?.trackTitle?.trim() || ""
+                text: MprisService.trackTitle
                 textFormat: Text.PlainText
                 maximumLineCount: 1
                 elide: Text.ElideRight
             }
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Constants.animNormal
+                }
+
+            }
+
         }
+
     }
+
 }

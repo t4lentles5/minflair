@@ -16,8 +16,7 @@ IslandBackground {
     readonly property bool isTarget: islandBar.activeIslandTarget === "right" && (islandBar.isOpen || islandBar.isRemoving)
     readonly property bool isHovered: rightHover.hovered && !islandBar.isOpen && openProgress === 0
     readonly property bool isTranslated: isHovered || isTarget || openProgress > 0
-    readonly property bool hasPlayingMedia: MprisService.activePlayer !== null && (((MprisService.activePlayer.trackTitle || "").trim() !== "") || ((MprisService.activePlayer.trackArtist || "").trim() !== ""))
-    readonly property bool showMedia: islandBar ? islandBar.showMediaOnRight : ((SettingsService.islandRightMode === "music") || (SettingsService.islandRightMode === "auto" && hasPlayingMedia))
+    readonly property bool showMedia: islandBar.showMediaOnRight
     readonly property bool isMusicActive: showMedia && MprisService.isPlaying
     property real trayWidth: 0
     property bool trayAvailable: false
@@ -79,6 +78,7 @@ IslandBackground {
                 id: mediaArt
 
                 Layout.alignment: Qt.AlignVCenter
+                showMedia: root.showMedia
                 artSize: root.artSize
                 implicitWidth: root.mediaW
                 implicitHeight: root.idleH
