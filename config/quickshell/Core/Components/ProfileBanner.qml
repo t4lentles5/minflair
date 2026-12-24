@@ -8,6 +8,7 @@ Rectangle {
     id: cover
 
     property bool editing: false
+    property bool mediaEnabled: true
     property bool showBadge: false
 
     signal clicked()
@@ -25,6 +26,7 @@ Rectangle {
 
             anchors.fill: parent
             kind: "banner"
+            playbackActive: cover.visible && cover.mediaEnabled
             fallback: ProfileService.wallpaper
             crop: SettingsService.bannerCrop
             opacity: status === Image.Ready ? 1 : 0

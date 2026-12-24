@@ -10,7 +10,6 @@ Item {
     id: root
 
     readonly property alias blurItem: blurInterior
-
     property string widgetId: ""
     property bool isOpen: false
     property bool positionAtLeft: false
@@ -130,9 +129,6 @@ Item {
 
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
-                layer.enabled: true
-                layer.smooth: true
-                layer.samples: 4
 
                 ShapePath {
                     strokeWidth: 0
@@ -188,6 +184,7 @@ Item {
 
                 readonly property real cornerRadius: Math.ceil(bg.cornerRadius)
                 readonly property int sideInset: Math.ceil(bg.bezel + bg.flareX)
+
                 x: root.positionAtLeft ? sideInset : 0
                 y: Math.ceil(bg.flareY)
                 width: Math.max(0, parent.width - sideInset)

@@ -18,8 +18,6 @@ Item {
     signal fullyClosed()
 
     onIsOpenChanged: {
-        if (isOpen)
-            contentLoader.active = true;
         if (contentLoader.item)
             contentLoader.item.isOpen = isOpen;
     }
@@ -28,7 +26,9 @@ Item {
         id: contentLoader
 
         anchors.fill: parent
-        active: false
+        // Prepare the layout before the first slide, then reuse it in Convex.
+        active: root.enabled
+        asynchronous: !root.isOpen
         sourceComponent: sidebarComponent
         onLoaded: item.isOpen = root.isOpen
     }
@@ -44,8 +44,6 @@ Item {
 
         function onFullyClosed() {
             root.fullyClosed();
-            if (!root.isOpen)
-                contentLoader.active = false;
         }
 
         target: contentLoader.item

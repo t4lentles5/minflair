@@ -76,7 +76,7 @@ ColumnLayout {
 
         Layout.fillWidth: true
         Layout.fillHeight: true
-        quickSettingsOpen: root.isWidgetOpen
+        quickSettingsOpen: root.visible && root.isWidgetOpen
         notificationService: root.notificationService
     }
 

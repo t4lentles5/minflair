@@ -146,10 +146,10 @@ Item {
         // Exact original dimensions per widget
         contentWidth: {
             if (root.displayedWidgetId === "controlCenter")
-                return panel.item?.implicitWidth || Constants.controlCenterWidth;
+                return controls.item?.implicitWidth || Constants.controlCenterWidth;
 
             if (root.displayedWidgetId === "notificationsCenter")
-                return panel.item?.implicitWidth || 400;
+                return notifications.item?.implicitWidth || 400;
 
             if (root.displayedWidgetId.startsWith("systemTray_"))
                 return 300;
@@ -158,7 +158,7 @@ Item {
         }
         contentHeight: {
             if (root.displayedWidgetId === "controlCenter")
-                return panel.item?.implicitHeight || 600;
+                return controls.item?.implicitHeight || 600;
 
             if (root.displayedWidgetId === "notificationsCenter")
                 return Constants.notificationCenterHeight;
@@ -173,23 +173,46 @@ Item {
                 root.displayedWidgetId = "";
         }
 
-        Loader {
-            id: panel
-
+        StackLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            focus: active
             opacity: root.contentCrossFade
-            // Keep the outgoing panel alive until the sidebar finishes closing.
-            active: root.displayedWidgetId !== ""
-            sourceComponent: {
-                if (root.displayedWidgetId === "controlCenter")
-                    return controls;
-                if (root.displayedWidgetId === "notificationsCenter")
-                    return notifications;
-                if (root.displayedWidgetId.startsWith("systemTray_"))
-                    return tray;
-                return null;
+            currentIndex: root.displayedWidgetId.startsWith("systemTray_") ? 2
+                : root.displayedWidgetId === "notificationsCenter" ? 1 : 0
+
+            Loader {
+                id: controls
+
+                active: root.enabled
+                asynchronous: !root.isControlCenter
+                focus: visible
+                sourceComponent: ControlCenterContent {
+                    widget: sidebarWindow
+                    notificationService: root.notificationService
+                }
+            }
+
+            Loader {
+                id: notifications
+
+                active: root.enabled
+                asynchronous: !root.isNotificationsCenter
+                focus: visible
+                sourceComponent: NotificationCenter {
+                    controlCenterOpen: root.isNotificationsCenter
+                    notificationService: root.notificationService
+                }
+            }
+
+            Loader {
+                active: root.displayedWidgetId.startsWith("systemTray_")
+                focus: visible
+                sourceComponent: TrayMenu {
+                    menuHandle: root.activeTrayItem?.menu ?? null
+                    title: AppState.trayTitle(root.activeTrayItem)
+                    onBackRequested: sidebarWindow.close()
+                    onCloseRequested: sidebarWindow.close()
+                }
             }
 
             Behavior on opacity {
@@ -202,34 +225,5 @@ Item {
 
         }
 
-    }
-
-    Component {
-        id: controls
-
-        ControlCenterContent {
-            widget: sidebarWindow
-            notificationService: root.notificationService
-        }
-    }
-
-    Component {
-        id: notifications
-
-        NotificationCenter {
-            controlCenterOpen: root.isNotificationsCenter
-            notificationService: root.notificationService
-        }
-    }
-
-    Component {
-        id: tray
-
-        TrayMenu {
-            menuHandle: root.activeTrayItem?.menu ?? null
-            title: AppState.trayTitle(root.activeTrayItem)
-            onBackRequested: sidebarWindow.close()
-            onCloseRequested: sidebarWindow.close()
-        }
     }
 }

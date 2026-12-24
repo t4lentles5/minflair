@@ -27,6 +27,8 @@ GridLayout {
             id: header
 
             inlineProfile: !root.isVertical
+            // Keep the still frames through the slide, then start the decoders.
+            mediaEnabled: !root.isVertical || !root.widget?.isOpen || root.widget.bounceProgress >= 1
             Layout.fillWidth: true
             Layout.fillHeight: inlineProfile
         }

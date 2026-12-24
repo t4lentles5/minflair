@@ -8,6 +8,7 @@ Item {
     id: avatarWrapper
 
     property bool editing: false
+    property bool mediaEnabled: true
 
     signal clicked()
 
@@ -62,7 +63,7 @@ Item {
     ProfileMedia {
         id: avatar
 
-        playbackActive: avatarWrapper.visible
+        playbackActive: avatarWrapper.visible && avatarWrapper.mediaEnabled
         anchors.fill: parent
         anchors.margins: Constants.size2Xs
         kind: "avatar"

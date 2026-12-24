@@ -32,6 +32,7 @@ PositionedImage {
 
     stillOnly: DisplayProfileService.gameModeActive || SystemInfoService.powerProfile === "power-saver"
     preferred: !customMovie ? original : !optimize || !resolved ? poster : usePreview ? preview : original
+    posterSource: customMovie ? poster : ""
     sourceSize.width: Math.ceil(width * zoom)
 
     Loader {

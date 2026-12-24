@@ -5,6 +5,7 @@ Item {
 
     required property url preferred
     property url fallback
+    property url posterSource
     property var crop: ({
     })
     property real positionX: Math.max(0, Math.min(1, crop.x ?? 0.5))
@@ -17,7 +18,7 @@ Item {
     readonly property bool failed: playback.status === Loader.Error || !!playback.item?.failed
     readonly property int status: failed && !fallback.toString() ? Image.Error
         : !movie || failed ? picture.status
-        : playback.item?.ready ? Image.Ready : Image.Loading
+        : playback.item?.ready || picture.status === Image.Ready ? Image.Ready : Image.Loading
     property alias sourceSize: picture.sourceSize
     readonly property real ratio: playback.item?.ratio || picture.implicitWidth / Math.max(1, picture.implicitHeight) || 1
     readonly property real overflowX: Math.max(0, picture.width - width)
@@ -57,7 +58,8 @@ Item {
             id: picture
 
             anchors.fill: parent
-            preferred: root.movie ? (root.failed ? root.fallback : "") : root.preferred
+            visible: !root.movie || root.failed || !playback.item?.ready
+            preferred: root.movie ? (root.failed ? root.fallback : root.posterSource) : root.preferred
             fallback: root.fallback
             fillMode: Image.Stretch
             asynchronous: true
