@@ -42,7 +42,7 @@ QuickSettingsTile {
         id: updateTimer
 
         interval: 5000
-        running: root.isVisible
+        running: root.isVisible && root.visible && SystemInfoService.hasBattery
         repeat: true
         triggeredOnStart: true
         onTriggered: {
@@ -82,7 +82,7 @@ QuickSettingsTile {
 
         command: ["sudo", root.helper, "toggle"]
         onRunningChanged: {
-            if (!running)
+            if (!running && updateTimer.running)
                 statusProcess.running = true;
 
         }

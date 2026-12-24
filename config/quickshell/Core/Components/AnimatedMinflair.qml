@@ -180,7 +180,7 @@ Item {
         SequentialAnimation {
             id: intervalAnim
 
-            running: root.animationsEnabled && root.durationFactor > 0 && root.enableIntervalAnim && !introAnim.running
+            running: root.visible && root.animationsEnabled && root.durationFactor > 0 && root.enableIntervalAnim && !introAnim.running
             loops: Animation.Infinite
 
             PauseAnimation {

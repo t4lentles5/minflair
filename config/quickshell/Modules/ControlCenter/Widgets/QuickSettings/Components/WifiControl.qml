@@ -21,6 +21,8 @@ QuickSettingsTile {
         return connectedSsid;
     }
     property bool isVisible: true
+    readonly property bool monitoring: isVisible && visible
+    readonly property bool scanVisible: monitoring && expanded && isActive
 
     function toggle() {
         wifiSetProc.command = ["python3", Quickshell.shellDir + "/Modules/ControlCenter/scripts/wifi.py", "toggle-radio"];
@@ -29,7 +31,7 @@ QuickSettingsTile {
     }
 
     function scan(forceRescan) {
-        if (!root.isActive)
+        if (!root.scanVisible)
             return ;
 
         let rescan = (forceRescan === undefined) ? true : forceRescan;
@@ -49,27 +51,31 @@ QuickSettingsTile {
         wifiConnectProc.running = true;
     }
 
+    onMonitoringChanged: {
+        if (!monitoring)
+            wifiGetProc.running = false;
+
+    }
+    onScanVisibleChanged: {
+        if (scanVisible)
+            scan();
+        else
+            wifiScanProc.running = false;
+    }
     hasMenu: true
     icon: root.isActive ? "wifi" : "wifi-off"
     label: "Wi-Fi"
     subtitle: root.currentSsid
     onClicked: root.toggle()
-    onExpandedChanged: {
-        if (expanded)
-            scan(true);
-
-    }
     onIsActiveChanged: {
-        if (isActive) {
-            scan(expanded);
-        } else {
+        if (!isActive) {
             wifiList = [];
             connectedSsid = "Disconnected";
         }
     }
 
     EventRefresh {
-        active: root.isVisible && root.visible
+        active: root.monitoring
         command: ["stdbuf", "-oL", "gdbus", "monitor", "--system", "--dest", "org.freedesktop.NetworkManager"]
         pattern: /WirelessEnabled|ActiveAccessPoint|StateChanged|ActiveConnections|PrimaryConnection|NameOwnerChanged/
         fallbackInterval: 2000
@@ -105,7 +111,7 @@ QuickSettingsTile {
         id: wifiSetProc
 
         onRunningChanged: {
-            if (!running)
+            if (!running && root.monitoring)
                 wifiGetProc.running = true;
 
         }
@@ -139,7 +145,7 @@ QuickSettingsTile {
         property bool hasResult: false
 
         onRunningChanged: {
-            if (!running) {
+            if (!running && root.monitoring) {
                 wifiGetProc.running = true;
                 root.scan(true);
             }

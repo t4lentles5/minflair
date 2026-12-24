@@ -137,7 +137,7 @@ ConnectionList {
         }]) : root.wifiDetailsFor(modelData)
         iconName: root.getWifiIcon(modelData.signal)
         isActive: modelData.active
-        menuExpanded: root.expandedSsid === modelData.ssid
+        menuExpanded: root.isVisible && root.expandedSsid === modelData.ssid
         onMenuToggleRequested: root.expandedSsid = root.expandedSsid === modelData.ssid ? "" : modelData.ssid
         onMenuCloseRequested: root.expandedSsid = ""
         canForget: true
@@ -201,7 +201,7 @@ ConnectionList {
         details: root.wifiDetailsFor(modelData)
         iconName: root.getWifiIcon(modelData.signal)
         isActive: false
-        menuExpanded: root.expandedSsid === modelData.ssid
+        menuExpanded: root.isVisible && root.expandedSsid === modelData.ssid
         onMenuToggleRequested: root.expandedSsid = root.expandedSsid === modelData.ssid ? "" : modelData.ssid
         onMenuCloseRequested: root.expandedSsid = ""
         onConnectRequested: root.connect(modelData.ssid)

@@ -15,6 +15,8 @@ QuickSettingsTile {
     property string connectionStatus: ""
     property bool isConnecting: btConnectProc.running
     property bool isVisible: true
+    readonly property bool monitoring: isVisible && visible
+    readonly property bool scanVisible: monitoring && expanded && isActive
 
     function toggle() {
         btSetProc.command = ["python3", Quickshell.shellDir + "/Modules/ControlCenter/scripts/bluetooth.py", "toggle-power"];
@@ -22,7 +24,7 @@ QuickSettingsTile {
     }
 
     function scan() {
-        if (!root.isActive)
+        if (!root.scanVisible)
             return ;
 
         btDiscoveryProc.running = false;
@@ -40,6 +42,17 @@ QuickSettingsTile {
         btConnectProc.running = true;
     }
 
+    onMonitoringChanged: {
+        if (!monitoring)
+            btGetProc.running = false;
+
+    }
+    onScanVisibleChanged: {
+        if (scanVisible)
+            scan();
+        else
+            btDiscoveryProc.running = false;
+    }
     hasMenu: true
     icon: root.isActive ? "bluetooth" : "bluetooth-off"
     label: "Bluetooth"
@@ -55,22 +68,14 @@ QuickSettingsTile {
         return "Disconnected";
     }
     onClicked: root.toggle()
-    onExpandedChanged: {
-        if (expanded)
-            scan();
-        else
-            btDiscoveryProc.running = false;
-    }
     onIsActiveChanged: {
-        if (!isActive) {
-            expanded = false;
-            btDiscoveryProc.running = false;
+        if (!isActive)
             btList = [];
-        }
+
     }
 
     EventRefresh {
-        active: root.isVisible && root.visible
+        active: root.monitoring
         command: ["stdbuf", "-oL", "gdbus", "monitor", "--system", "--dest", "org.bluez"]
         pattern: /Powered|Connected|InterfacesAdded|InterfacesRemoved|Alias|NameOwnerChanged/
         fallbackInterval: 2500
@@ -111,7 +116,7 @@ QuickSettingsTile {
         id: btSetProc
 
         onRunningChanged: {
-            if (!running)
+            if (!running && root.monitoring)
                 btGetProc.running = true;
 
         }
@@ -145,7 +150,7 @@ QuickSettingsTile {
         property bool hasResult: false
 
         onRunningChanged: {
-            if (!running)
+            if (!running && root.monitoring)
                 btGetProc.running = true;
 
         }

@@ -106,9 +106,11 @@ def get_system_mem():
         with open("/proc/meminfo", "r") as f:
             meminfo = {}
             for line in f:
-                parts = line.split(":")
-                if len(parts) == 2:
-                    meminfo[parts[0].strip()] = parts[1].strip()
+                if line.startswith(("MemTotal:", "MemAvailable:")):
+                    key, value = line.split(":", 1)
+                    meminfo[key] = value
+                    if len(meminfo) == 2:
+                        break
         total_kb = float(meminfo["MemTotal"].split()[0])
         avail_kb = float(meminfo["MemAvailable"].split()[0])
         used_kb = total_kb - avail_kb
@@ -133,7 +135,22 @@ def get_system_tasks():
         return 0
 
 
+_cpu_temp_path = None
+
+
 def get_cpu_temp():
+    global _cpu_temp_path
+    # Rediscover the sensor if the driver is reloaded while the panel is open.
+    if _cpu_temp_path:
+        try:
+            with open(_cpu_temp_path) as sensor:
+                value = int(sensor.read())
+            if value > 0:
+                return f"{value // 1000}°C"
+        except (OSError, ValueError):
+            pass
+        _cpu_temp_path = None
+
     try:
         hwmon_base = "/sys/class/hwmon"
         if os.path.exists(hwmon_base):
@@ -155,6 +172,7 @@ def get_cpu_temp():
                                 with open(os.path.join(hwmon_path, file), "r") as f:
                                     t = int(f.read().strip())
                                     if t > 0:
+                                        _cpu_temp_path = f.name
                                         return f"{t // 1000}°C"
     except Exception:
         pass
@@ -175,6 +193,7 @@ def get_cpu_temp():
                                 with open(temp_path, "r") as f:
                                     t = int(f.read().strip())
                                     if t > 0:
+                                        _cpu_temp_path = f.name
                                         return f"{t // 1000}°C"
     except Exception:
         pass
@@ -684,7 +703,7 @@ def check_music_players():
 
 
 def collect_and_output(
-    prev_sys_ticks, prev_proc_ticks, sort_by, limit=25, no_processes=False
+    prev_sys_ticks, prev_proc_ticks, sort_by, limit=25, no_processes=False, dashboard=False
 ):
     curr_sys_ticks = get_system_cpu_ticks()
     curr_proc_ticks = {} if no_processes else get_all_processes_ticks()
@@ -700,7 +719,7 @@ def collect_and_output(
 
     mem_info = get_system_mem()
     total_mem_bytes = mem_info.get("mem_total_gb", 0) * 1024 * 1024 * 1024
-    if total_mem_bytes == 0:
+    if not no_processes and total_mem_bytes == 0:
         try:
             with open("/proc/meminfo") as f:
                 for line in f:
@@ -758,18 +777,20 @@ def collect_and_output(
             "mem_usage": mem_info["mem_usage"],
             "mem_total_gb": mem_info["mem_total_gb"],
             "mem_used_gb": mem_info["mem_used_gb"],
-            "tasks_total": get_system_tasks(),
             "cpu_temp": get_cpu_temp(),
-            "uptime": get_uptime(),
             "cpu_freq": get_cpu_frequency(),
-            "load_avg": get_load_average(),
             "cpu_cores": get_cores_text(),
         },
         "gpus": get_gpus_info(),
         "storage": get_storage_info(),
-        "players": check_music_players(),
         "processes": processes[:limit],
     }
+
+    if not dashboard:
+        output_data["system"].update(
+            tasks_total=get_system_tasks(), uptime=get_uptime(), load_avg=get_load_average()
+        )
+        output_data["players"] = check_music_players()
 
     print(json.dumps(output_data), flush=True)
     return curr_sys_ticks, curr_proc_ticks
@@ -779,11 +800,15 @@ if __name__ == "__main__":
     sort_by = "cpu"
     interval = 4.0
     is_daemon = False
+    dashboard = False
     no_processes = False
 
     for arg in sys.argv[1:]:
         if arg == "--daemon":
             is_daemon = True
+        elif arg == "--dashboard":
+            dashboard = True
+            no_processes = True
         elif arg == "--no-processes":
             no_processes = True
         elif arg in ["cpu", "mem"]:
@@ -794,20 +819,13 @@ if __name__ == "__main__":
             except ValueError:
                 pass
 
-    if is_daemon:
-        prev_sys = get_system_cpu_ticks()
-        prev_proc = {} if no_processes else get_all_processes_ticks()
-        time.sleep(0.2)
+    prev_sys = get_system_cpu_ticks()
+    prev_proc = {} if no_processes else get_all_processes_ticks()
+    time.sleep(0.2 if is_daemon else 0.5)
+    while True:
         prev_sys, prev_proc = collect_and_output(
-            prev_sys, prev_proc, sort_by, no_processes=no_processes
+            prev_sys, prev_proc, sort_by, no_processes=no_processes, dashboard=dashboard
         )
-        while True:
-            time.sleep(interval)
-            prev_sys, prev_proc = collect_and_output(
-                prev_sys, prev_proc, sort_by, no_processes=no_processes
-            )
-    else:
-        prev_sys = get_system_cpu_ticks()
-        prev_proc = {} if no_processes else get_all_processes_ticks()
-        time.sleep(0.5)
-        collect_and_output(prev_sys, prev_proc, sort_by, no_processes=no_processes)
+        if not is_daemon:
+            break
+        time.sleep(interval)

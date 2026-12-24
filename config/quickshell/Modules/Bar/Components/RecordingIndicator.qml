@@ -119,7 +119,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
 
                         SequentialAnimation on opacity {
-                            running: RecorderService.counting && Constants.durationFactor > 0
+                            running: root.visible && RecorderService.counting && Constants.durationFactor > 0
                             loops: Animation.Infinite
 
                             NumberAnimation {

@@ -124,7 +124,7 @@ Item {
     Process {
         id: batteryProc
 
-        command: ["sh", "-c", 'cap=0; stat="Unknown"; ac=0; for p in /sys/class/power_supply/*; do [ ! -d "$p" ] && continue; t=$(cat "$p/type" 2>/dev/null); if [ "$t" = "Mains" ] || [ "$t" = "USB" ] || [ "$t" = "AC" ]; then [ "$(cat "$p/online" 2>/dev/null)" = "1" ] && ac=1; elif [ "$t" = "Battery" ] || [ -f "$p/capacity" ]; then [ -f "$p/present" ] && [ "$(cat "$p/present" 2>/dev/null)" = "0" ] && continue; c=$(cat "$p/capacity" 2>/dev/null); s=$(cat "$p/status" 2>/dev/null); [ -n "$c" ] && cap=$c; [ -n "$s" ] && stat=$s; fi; done; [ "$cap" = "0" ] && [ "$stat" = "Unknown" ] && stat="No battery"; echo "$cap|$stat|$ac"']
+        command: ["sh", Quickshell.shellDir + "/Scripts/system/battery_status.sh"]
 
         stdout: SplitParser {
             onRead: (data) => {
@@ -189,7 +189,9 @@ Item {
 
         stdout: SplitParser {
             onRead: (data) => {
-                powerDebounceTimer.restart();
+                if (data.startsWith("UDEV"))
+                    powerDebounceTimer.restart();
+
             }
         }
 

@@ -13,13 +13,14 @@ Item {
     id: root
 
     property var notificationService
-    property var currentTime: SystemInfoService.currentTime
+    readonly property var currentTime: visible ? SystemInfoService.currentTime : null
     property bool controlCenterOpen: false
     property bool isClearingAll: false
     property var expandedGroups: ({
     })
     readonly property int historyCount: notificationService && notificationService.historyList ? notificationService.historyList.count : 0
-    readonly property var groupedModel: buildGroups()
+    // Keep the panel through the closing animation, then detach history updates.
+    readonly property var groupedModel: visible ? buildGroups() : []
 
     function buildGroups() {
         if (!notificationService || !notificationService.historyList)

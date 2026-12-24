@@ -38,7 +38,7 @@ Item {
     property string selectedGpuPci: ""
 
     function updateDaemon() {
-        statsProc.command = ["python3", Quickshell.shellDir + "/Scripts/system/get_processes.py", String(SystemInfoService.performanceInterval), "cpu", "--daemon", "--no-processes"];
+        statsProc.command = ["python3", Quickshell.shellDir + "/Scripts/system/get_processes.py", String(SystemInfoService.performanceInterval), "--daemon", "--dashboard"];
         statsProc.running = false;
         statsProc.running = statsProc.dashboardOpen;
     }

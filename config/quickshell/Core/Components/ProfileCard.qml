@@ -9,7 +9,7 @@ Item {
 
     property bool inlineProfile: false
     readonly property int coverHeight: Constants.size5Xl * 2 + Constants.sizeXs
-    readonly property date now: SystemInfoService.currentTime
+    readonly property date now: visible ? SystemInfoService.currentTime : new Date()
     property bool editing: false
     property bool mediaEnabled: true
     property bool preloadMedia: false

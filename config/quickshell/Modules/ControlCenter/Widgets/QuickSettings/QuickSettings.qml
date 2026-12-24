@@ -170,7 +170,7 @@ Item {
                         to: 360
                         duration: Constants.animExpressive * 2
                         loops: Animation.Infinite
-                        running: wifiControl.isScanning && Constants.durationFactor > 0
+                        running: wifiControl.scanVisible && wifiControl.isScanning && Constants.durationFactor > 0
                     }
 
                 }
@@ -244,7 +244,7 @@ Item {
                         to: 360
                         duration: Constants.animExpressive * 2
                         loops: Animation.Infinite
-                        running: btControl.isScanning && Constants.durationFactor > 0
+                        running: btControl.scanVisible && btControl.isScanning && Constants.durationFactor > 0
                     }
 
                 }

@@ -62,7 +62,7 @@ Rectangle {
                 to: 360
                 duration: Constants.animExpressive * 2
                 loops: Animation.Infinite
-                running: root.expanded && root.isScanning && !root.hasItems && Constants.durationFactor > 0
+                running: root.visible && root.isVisible && root.expanded && root.isScanning && !root.hasItems && Constants.durationFactor > 0
             }
 
         }

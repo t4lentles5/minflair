@@ -4,6 +4,7 @@ import sys
 sys.dont_write_bytecode = True
 
 import json
+import os
 import re
 import subprocess
 
@@ -52,20 +53,30 @@ def get_saved_connections():
     return saved
 
 
-def get_status():
-    radio = False
-    connected_ssid = "Disconnected"
+def wifi_enabled():
     try:
         res = subprocess.run(
-            ["nmcli", "radio", "wifi"], capture_output=True, text=True, timeout=5
+            ["nmcli", "radio", "wifi"],
+            env={**os.environ, "LC_ALL": "C"},
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
-        radio = res.stdout.strip() == "enabled"
-    except Exception:
-        pass
+        return res.stdout.strip() == "enabled"
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def get_status():
+    radio = wifi_enabled()
+    connected_ssid = "Disconnected"
+    if not radio:
+        return {"radio": False, "connected_ssid": connected_ssid}
 
     try:
         res = subprocess.run(
             ["nmcli", "-t", "-f", "TYPE,STATE,CONNECTION", "device"],
+            env={**os.environ, "LC_ALL": "C"},
             capture_output=True,
             text=True,
             timeout=5,
@@ -202,7 +213,17 @@ def _device_is_on_ssid(device, ssid):
     """Use NetworkManager's cached scan to confirm the requested active link."""
     try:
         result = subprocess.run(
-            ["nmcli", "-t", "-f", "SSID,IN-USE,DEVICE", "device", "wifi", "list", "--rescan", "no"],
+            [
+                "nmcli",
+                "-t",
+                "-f",
+                "SSID,IN-USE,DEVICE",
+                "device",
+                "wifi",
+                "list",
+                "--rescan",
+                "no",
+            ],
             capture_output=True,
             text=True,
             timeout=5,
@@ -211,7 +232,12 @@ def _device_is_on_ssid(device, ssid):
             return False
         for line in result.stdout.splitlines():
             fields = split_nmcli_fields(line)
-            if len(fields) >= 3 and fields[0] == ssid and fields[1] == "*" and fields[2] == device:
+            if (
+                len(fields) >= 3
+                and fields[0] == ssid
+                and fields[1] == "*"
+                and fields[2] == device
+            ):
                 return True
     except Exception:
         pass
@@ -237,7 +263,9 @@ def _get_nm_bitrate(device):
             bus.get_object("org.freedesktop.NetworkManager", path),
             "org.freedesktop.DBus.Properties",
         )
-        bitrate = int(props.Get("org.freedesktop.NetworkManager.Device.Wireless", "Bitrate"))
+        bitrate = int(
+            props.Get("org.freedesktop.NetworkManager.Device.Wireless", "Bitrate")
+        )
         return bitrate if bitrate > 0 else None
     except Exception:
         return None
@@ -253,7 +281,9 @@ def _get_iw_bitrate(device):
         )
         if result.returncode != 0:
             return None
-        match = re.search(r"(?:tx|rx) bitrate:\s*([0-9]+(?:\.[0-9]+)?)\s*MBit/s", result.stdout, re.I)
+        match = re.search(
+            r"(?:tx|rx) bitrate:\s*([0-9]+(?:\.[0-9]+)?)\s*MBit/s", result.stdout, re.I
+        )
         return float(match.group(1)) if match else None
     except Exception:
         return None
@@ -301,8 +331,7 @@ def main():
     elif action == "details" and len(sys.argv) > 3:
         print(json.dumps(get_connection_details(sys.argv[2], sys.argv[3])))
     elif action == "toggle-radio":
-        st = get_status()
-        new_state = "off" if st["radio"] else "on"
+        new_state = "off" if wifi_enabled() else "on"
         subprocess.run(["nmcli", "radio", "wifi", new_state])
         print(json.dumps({"radio": new_state == "on"}))
     elif action == "connect" and len(sys.argv) > 2:
