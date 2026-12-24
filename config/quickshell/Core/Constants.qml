@@ -28,6 +28,8 @@ QtObject {
     readonly property real lockEdgeOpacity: 0.48
     readonly property real lockCenterOpacity: 0.66
     readonly property int profileAvatarSize: size5Xl + sizeLg
+    readonly property int dashboardColumnWidth: 440
+    readonly property int profileBannerHeight: size5Xl * 2 + sizeXs
     readonly property int profileCardWidth: 378
     readonly property int cropEditorWidth: size5Xl * 12
     readonly property int cropStageHeight: size5Xl * 6

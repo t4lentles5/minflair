@@ -71,33 +71,29 @@ Item {
         kind: "avatar"
         fallback: SettingsService.dashboardAvatar === "github" ? "" : ProfileService.systemAvatar
         crop: SettingsService.avatarCrop
-        visible: false
-    }
+        visible: status === Image.Ready
+        layer.enabled: true
 
-    Rectangle {
-        id: avatarMask
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
 
-        width: avatar.width
-        height: avatar.height
-        radius: width / 2
-        antialiasing: true
-        color: Theme.white
-        visible: false
-    }
+            maskSource: ShaderEffectSource {
+                visible: false
+                hideSource: true
+                smooth: true
 
-    MultiEffect {
-        anchors.fill: avatar
-        source: avatar
-        visible: avatar.status === Image.Ready
-        maskEnabled: true
-        maskThresholdMin: 0.5
-        maskSpreadAtMin: 1
+                sourceItem: Rectangle {
+                    width: avatar.width
+                    height: avatar.height
+                    radius: width / 2
+                    antialiasing: true
+                    color: Theme.white
+                }
 
-        maskSource: ShaderEffectSource {
-            sourceItem: avatarMask
-            visible: false
-            hideSource: true
-            smooth: true
+            }
+
         }
 
     }
@@ -115,6 +111,7 @@ Item {
     }
 
     TapHandler {
+        gesturePolicy: TapHandler.WithinBounds
         onTapped: avatarWrapper.clicked()
     }
 

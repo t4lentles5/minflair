@@ -7,6 +7,7 @@ import qs.Core.Components
 Popup {
     id: root
 
+    property Component frameOverlay
     property string title
     property url imageSource
     property real aspectRatio: 1
@@ -91,6 +92,15 @@ Popup {
                 inset: Constants.sizeLg
                 aspectRatio: root.aspectRatio
                 circular: root.circular
+            }
+
+            Loader {
+                x: mask.frame.x
+                y: mask.frame.y
+                width: mask.frame.width
+                height: mask.frame.height
+                enabled: false
+                sourceComponent: root.frameOverlay
             }
 
             MouseArea {

@@ -62,7 +62,7 @@ Item {
             convexShadow: true
             positionAtLeft: true
             backgroundColor: Theme.bg
-            preferredWidth: sideContent.implicitWidth + (Constants.sizeLg * 2) + 8
+            preferredWidth: sideContent.implicitWidth + (Constants.sizeLg * 2) + Constants.sizeXs
             contentHeight: sideContent.implicitHeight
 
             Flickable {
@@ -84,6 +84,7 @@ Item {
                     width: sideFlickable.width
                     widget: sidebarWindow
                     isVertical: true
+                    preloadMedia: true
                 }
 
                 ScrollIndicator.vertical: ScrollIndicator {

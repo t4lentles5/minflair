@@ -3,20 +3,39 @@ import QtQuick.Layouts
 import qs.Core
 import qs.Core.Components
 import qs.Core.Services
+import qs.Modules.Dashboard as DashboardModule
 
 AppContainer {
     enabled: SettingsService.settingsLoaded
 
-    ProfileCard {
+    Item {
         id: preview
 
-        Layout.fillWidth: true
-        editing: true
-        onImageClicked: (kind) => {
-            if (!ProfileService.busy)
-                ProfileService.choose(kind);
+        readonly property bool gaming: DisplayProfileService.gameModeActive
+        readonly property size frame: gaming ? ProfileService.gamingFrame : ProfileService.verticalFrame
+        readonly property bool measured: frame.width > 0 && (gaming || ProfileService.verticalStyle === SettingsService.barStyle)
+        readonly property int defaultWidth: gaming ? Constants.profileCardWidth : Constants.dashboardColumnWidth + (SettingsService.barConvexMode ? Constants.sizeXs : 0)
+        readonly property real factor: Math.min(1, width / card.width)
 
+        Layout.fillWidth: true
+        implicitHeight: Math.ceil(card.implicitHeight * factor)
+
+        DashboardModule.DashboardHeader {
+            id: card
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            transformOrigin: Item.Top
+            scale: preview.factor
+            width: preview.measured ? preview.frame.width : preview.defaultWidth
+            coverHeight: preview.measured ? preview.frame.height : Constants.profileBannerHeight
+            editing: true
+            onImageClicked: (kind) => {
+                if (!ProfileService.busy)
+                    ProfileService.choose(kind);
+
+            }
         }
+
     }
 
     Connections {
@@ -49,13 +68,29 @@ AppContainer {
 
         title: circular ? "Adjust photo" : "Adjust banner"
         circular: kind === "avatar"
-        aspectRatio: circular ? 1 : Math.max(1, preview.width / preview.coverHeight)
+        aspectRatio: circular ? 1 : card.width / card.bannerHeight
+        frameOverlay: circular ? null : avatarOverlay
         onApplied: (crop) => {
             if (pendingUri)
                 ProfileService.saveImage(kind, pendingUri, crop);
             else
                 ProfileService.select(kind, circular ? SettingsService.dashboardAvatar : SettingsService.dashboardBanner, crop);
         }
+
+        Component {
+            id: avatarOverlay
+
+            Item {
+                ProfileAvatar {
+                    x: Constants.sizeLg * parent.width / card.width
+                    width: Constants.profileAvatarSize * parent.width / card.width
+                    y: parent.height - height / 2
+                }
+
+            }
+
+        }
+
     }
 
     ThemedText {

@@ -7,8 +7,8 @@ import qs.Core.Services
 Item {
     id: root
 
-    property bool inlineProfile: false
-    readonly property int coverHeight: Constants.size5Xl * 2 + Constants.sizeXs
+    property int coverHeight: Constants.profileBannerHeight
+    readonly property real bannerHeight: cover.height
     property bool editing: false
     property bool mediaEnabled: true
     property bool preloadMedia: false
@@ -17,7 +17,7 @@ Item {
     signal imageClicked(string kind)
 
     implicitWidth: Constants.profileCardWidth
-    implicitHeight: inlineProfile ? coverHeight + Constants.sizeXs + details.height : details.y + details.height
+    implicitHeight: details.y + details.height
 
     HoverHandler {
         id: profileHover
@@ -27,7 +27,7 @@ Item {
         id: cover
 
         width: parent.width
-        height: root.coverHeight + (root.inlineProfile ? Math.max(0, root.height - root.implicitHeight) : 0)
+        height: root.coverHeight
         editing: root.editing
         mediaEnabled: root.mediaEnabled
         preloadMedia: root.preloadMedia
@@ -38,11 +38,11 @@ Item {
     RowLayout {
         id: details
 
-        y: root.inlineProfile ? cover.height + Constants.sizeXs : avatarWrapper.y + avatarWrapper.height + Constants.sizeXs
-        height: root.inlineProfile ? Math.max(implicitHeight, avatarWrapper.height) : implicitHeight
+        y: avatarWrapper.y + avatarWrapper.height + Constants.sizeXs
+        height: implicitHeight
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: root.inlineProfile ? avatarWrapper.x + avatarWrapper.width + Constants.sizeSm : Constants.sizeLg
+        anchors.leftMargin: Constants.sizeLg
         anchors.rightMargin: Constants.sizeLg
         spacing: Constants.sizeMd
 
@@ -82,7 +82,7 @@ Item {
         id: avatarWrapper
 
         x: Constants.sizeLg
-        y: root.inlineProfile ? details.y + (details.height - height) / 2 : cover.height - height / 2
+        y: cover.height - height / 2
         editing: root.editing
         mediaEnabled: root.mediaEnabled
         preloadMedia: root.preloadMedia

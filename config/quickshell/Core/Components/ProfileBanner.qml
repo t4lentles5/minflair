@@ -20,7 +20,7 @@ Rectangle {
 
     Item {
         anchors.fill: parent
-        scale: coverHover.hovered ? Constants.profileBannerHoverScale : 1
+        scale: !cover.editing && coverHover.hovered ? Constants.profileBannerHoverScale : 1
 
         ProfileMedia {
             id: wallpaper
@@ -92,7 +92,7 @@ Rectangle {
         anchors.top: parent.top
         anchors.margins: Constants.sizeXs
         icon: cover.editing ? "picture" : "pencil"
-        opacity: cover.editing || cover.showBadge ? 1 : 0
+        opacity: cover.showBadge ? 1 : 0
     }
 
     TapHandler {

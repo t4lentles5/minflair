@@ -10,6 +10,9 @@ ProfileCard {
     id: root
 
     onImageClicked: {
+        if (editing)
+            return ;
+
         AppState.pendingSettingsTab = AppState.profileSettingsTab;
         AppState.closeWidget("dashboard");
         AppState.openWidget("minflair_settings");

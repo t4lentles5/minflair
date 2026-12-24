@@ -7,6 +7,11 @@ pragma Singleton
 Item {
     id: root
 
+    // Keep the last measured frame even when the dashboard loader closes.
+    property size verticalFrame
+    property size gamingFrame
+    property string verticalStyle
+
     readonly property string systemName: Quickshell.env("USER") || ""
     readonly property string displayName: {
         switch (SettingsService.profileNameSource) {
