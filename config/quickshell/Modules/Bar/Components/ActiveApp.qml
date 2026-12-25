@@ -10,6 +10,7 @@ RowLayout {
     id: root
 
     readonly property string appId: ToplevelManager.activeToplevel?.appId ?? ""
+    readonly property string shellTitle: appId === "org.quickshell" ? (ToplevelManager.activeToplevel?.title ?? "") : ""
     readonly property var entry: appId ? DesktopEntries.heuristicLookup(appId) : null
     visible: SettingsService.barShowApp
     spacing: Constants.size2Xs
@@ -30,9 +31,9 @@ RowLayout {
     }
 
     ThemedText {
-        text: root.entry?.name || root.appId.split(".").pop() || "Desktop"
+        text: root.shellTitle || root.entry?.name || root.appId.split(".").pop() || "Desktop"
         font.weight: Font.DemiBold
-        Layout.maximumWidth: Constants.barAppMaxWidth
+        Layout.maximumWidth: root.shellTitle ? 2 * Constants.barAppMaxWidth : Constants.barAppMaxWidth
         elide: Text.ElideRight
     }
 }
