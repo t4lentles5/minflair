@@ -6,6 +6,9 @@ import qs.Core.Services
 import qs.Modules.Dashboard as DashboardModule
 
 AppContainer {
+    property alias preloadMedia: card.preloadMedia
+    property alias mediaEnabled: card.mediaEnabled
+
     enabled: SettingsService.settingsLoaded
 
     Item {

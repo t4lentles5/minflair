@@ -22,7 +22,7 @@ import qs.Modules.Settings.WindowSettings
 AppWindow {
     id: root
 
-    property var pageComponents: [personalizationComp, barSettingsComp, effectsComp, windowComp, integrationsComp, mouseComp, inputAndClipboardComp, systemInfoComp, wallpaperComp, audioComp, profileComp]
+    property var pageComponents: [personalizationComp, barSettingsComp, effectsComp, windowComp, integrationsComp, mouseComp, inputAndClipboardComp, systemInfoComp, wallpaperComp, audioComp, null]
     property int activeTab: navOrder[0]
     readonly property var navOrder: [AppState.profileSettingsTab, 0, 8, 1, 2, 3, 5, 9, 6, 4, 7]
     readonly property var tabMetadata: ({
@@ -155,25 +155,39 @@ AppWindow {
                 Layout.fillHeight: true
                 clip: true
 
-                Loader {
-                    id: pageLoader
+                Item {
+                    id: pageContent
 
                     anchors.fill: parent
-                    sourceComponent: root.pageComponents[root.activeTab]
-                    onLoaded: {
-                        pageEntry.stop();
-                        opacity = 1;
-                        pageOffset.y = 0;
-                        if (root.isOpen && Constants.animFast > 0)
-                            pageEntry.start();
 
+                    Loader {
+                        anchors.fill: parent
+                        sourceComponent: root.pageComponents[root.activeTab]
+                    }
+
+                    // Keep the profile decoders alive across tab changes.
+                    ProfileSettings {
+                        anchors.fill: parent
+                        visible: root.activeTab === AppState.profileSettingsTab
+                        preloadMedia: root.isOpen
+                        mediaEnabled: root.isOpen && visible && !pageEntry.running
+                    }
+
+                    Connections {
+                        function onActiveTabChanged() {
+                            if (root.isOpen && Constants.animFast > 0)
+                                pageEntry.restart();
+
+                        }
+
+                        target: root
                     }
 
                     ParallelAnimation {
                         id: pageEntry
 
                         NumberAnimation {
-                            target: pageLoader
+                            target: pageContent
                             property: "opacity"
                             from: 0
                             to: 1
@@ -228,15 +242,6 @@ AppWindow {
             let prevIdx = (currentIdx - 1 + root.navOrder.length) % root.navOrder.length;
             root.activeTab = root.navOrder[prevIdx];
         }
-    }
-
-    Component {
-        id: profileComp
-
-        ProfileSettings {
-            anchors.fill: parent
-        }
-
     }
 
     Component {

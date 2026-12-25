@@ -12,8 +12,8 @@ AppContainer {
     id: appearanceRoot
 
     property bool showingDark: true
-    property var availableFonts: ["Geist"]
-    property var availableMonoFonts: []
+    property var availableFonts: fontList("", currentFontName, ["Geist"])
+    property var availableMonoFonts: fontList("", SettingsService.kittyFontFamily, [])
     property string currentFontName: SettingsService.fontFamily || "Geist"
     property int currentFontSize: Math.round(10 * SettingsService.fontScale) || 10
 
@@ -43,14 +43,22 @@ AppContainer {
         }
     }
 
-    Component.onCompleted: {
-        showingDark = ColorUtils.isDark(Theme.bg);
-        if (appearanceRoot.availableFonts.indexOf(appearanceRoot.currentFontName) === -1) {
-            let arr = appearanceRoot.availableFonts.slice();
-            arr.unshift(appearanceRoot.currentFontName);
-            appearanceRoot.availableFonts = arr;
+    function fontList(output, current, defaults) {
+        const fonts = new Set(defaults);
+        for (const line of output.split("\n")) {
+            const family = line.trim();
+            if (family)
+                fonts.add(family);
+
         }
+        const result = Array.from(fonts);
+        if (current && !fonts.has(current))
+            result.unshift(current);
+
+        return result;
     }
+
+    Component.onCompleted: showingDark = ColorUtils.isDark(Theme.bg)
 
     Connections {
         function onBgChanged() {
@@ -80,31 +88,8 @@ AppContainer {
         command: ["sh", "-c", "fc-list : family | cut -d, -f1 | sort -u"]
         Component.onCompleted: running = true
 
-        stdout: SplitParser {
-            onRead: (data) => {
-                if (data) {
-                    let lines = data.split('\n').map((x) => {
-                        return x.trim();
-                    }).filter((x) => {
-                        return x !== "";
-                    });
-                    let arr = appearanceRoot.availableFonts.slice();
-                    let changed = false;
-                    lines.forEach((l) => {
-                        if (arr.indexOf(l) === -1) {
-                            arr.push(l);
-                            changed = true;
-                        }
-                    });
-                    if (arr.indexOf(appearanceRoot.currentFontName) === -1) {
-                        arr.unshift(appearanceRoot.currentFontName);
-                        changed = true;
-                    }
-                    if (changed)
-                        appearanceRoot.availableFonts = arr;
-
-                }
-            }
+        stdout: StdioCollector {
+            onStreamFinished: appearanceRoot.availableFonts = appearanceRoot.fontList(text, appearanceRoot.currentFontName, ["Geist"])
         }
 
     }
@@ -116,35 +101,8 @@ AppContainer {
         command: ["sh", "-c", "fc-list :spacing=100 family | cut -d, -f1 | sort -u"]
         Component.onCompleted: running = true
 
-        stdout: SplitParser {
-            onRead: (data) => {
-                if (!data)
-                    return ;
-
-                let lines = data.split('\n').map((x) => {
-                    return x.trim();
-                }).filter((x) => {
-                    return x !== "";
-                });
-                let arr = appearanceRoot.availableMonoFonts.slice();
-                let changed = false;
-                lines.forEach((l) => {
-                    if (arr.indexOf(l) === -1) {
-                        arr.push(l);
-                        changed = true;
-                    }
-                });
-                // The font in use is always offered, even when fontconfig
-                // does not know it.
-                let current = SettingsService.kittyFontFamily;
-                if (current && arr.indexOf(current) === -1) {
-                    arr.unshift(current);
-                    changed = true;
-                }
-                if (changed)
-                    appearanceRoot.availableMonoFonts = arr;
-
-            }
+        stdout: StdioCollector {
+            onStreamFinished: appearanceRoot.availableMonoFonts = appearanceRoot.fontList(text, SettingsService.kittyFontFamily, [])
         }
 
     }
