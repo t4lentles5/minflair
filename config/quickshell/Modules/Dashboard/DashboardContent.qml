@@ -9,8 +9,16 @@ GridLayout {
     property var widget
     property bool isVertical: false
     property bool preloadMedia: false
-    property bool mediaEnabled: !isVertical || !widget?.isOpen || widget.bounceProgress >= 1
+    property bool mediaEnabled: !isVertical || (widget?.isOpen && widget.bounceProgress >= 1)
     readonly property real leftHeight: profileColumn.implicitHeight + rowSpacing + quote.implicitHeight
+
+    // Keep the first frame ready across openings without decoding during a slide.
+    Timer {
+        interval: Constants.animFast
+        running: root.isVertical && !root.preloadMedia && !root.widget?.isOpen
+            && root.widget?.bounceProgress === 0 && AppState.barSlideProgress === 1
+        onTriggered: root.preloadMedia = true
+    }
 
     columns: isVertical ? 1 : 2
     rowSpacing: Constants.panelCardSpacing

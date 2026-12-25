@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import qs.Core
+import qs.Core.Services
 import qs.Core.Windows
 
 Item {
@@ -27,7 +28,13 @@ Item {
 
         anchors.fill: parent
         // Prepare the layout before the first slide, then reuse it in Convex.
-        active: root.enabled
+        // Release paused decoders only after the incoming bar has settled.
+        active: false
+        Binding on active {
+            when: root.enabled || AppState.barSlideProgress === 1
+            value: root.enabled
+            restoreMode: Binding.RestoreNone
+        }
         asynchronous: !root.isOpen
         sourceComponent: sidebarComponent
         onLoaded: item.isOpen = root.isOpen

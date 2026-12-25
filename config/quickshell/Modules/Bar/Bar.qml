@@ -53,10 +53,18 @@ Item {
         id: islandLoader
 
         anchors.fill: parent
-        active: mainBar.isCurrentIsland && mainBar.styleEnabled
-        visible: active
+        // Keep paused players alive until the next bar has finished sliding in.
+        active: false
+        visible: mainBar.isCurrentIsland && mainBar.styleEnabled
         sourceComponent: islandComp
         enabled: visible
+
+        Binding on active {
+            when: islandLoader.visible || AppState.barSlideProgress === 1
+            value: islandLoader.visible
+            restoreMode: Binding.RestoreNone
+        }
+
     }
 
     Loader {
