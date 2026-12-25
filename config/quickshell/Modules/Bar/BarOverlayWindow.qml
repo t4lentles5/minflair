@@ -48,9 +48,7 @@ PanelWindow {
             }
             return ;
         }
-        let wasConvex = oldStyle === "convex";
-        let isConvex = newStyle === "convex";
-        if (isConvex) {
+        if (newStyle !== "island") {
             barStyleSwitchAnim.stop();
             barEntranceAnim.stop();
             barExitOnlyAnim.stop();
@@ -58,7 +56,7 @@ PanelWindow {
             barTranslate.y = 0;
             barStrip.scale = 1;
             root.activeBarStyle = newStyle;
-        } else if (wasConvex) {
+        } else if (oldStyle !== "island") {
             barExitOnlyAnim.stop();
             barStyleSwitchAnim.stop();
             barEntranceAnim.stop();

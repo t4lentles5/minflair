@@ -66,6 +66,20 @@ QtObject {
     readonly property int appNavIconSize: 18
     readonly property int appNavRowHeight: Math.max(size4Xl, Math.ceil(appNavIconSize * SettingsService.fontScale) + sizeLg)
     // Control Center
+    readonly property int barCenterReserve: size5Xl * 3
+    readonly property int barMetersMinWidth: 1152
+    readonly property int barAppMinWidth: 960
+    readonly property int barAppMaxWidth: size5Xl * 2
+    // Extra room for glyphs with wider margins in their SVG viewBox.
+    readonly property int barPaddedIconSize: sizeLg + size3Xs
+    readonly property int barIndicatorHeight: size2Xl + size2Xs
+    readonly property int barTrayWidth: size5Xl * 3
+    readonly property int barMediaWidth: sizeXl + sizeXs + sizeMd
+    readonly property real edgeBarWidthRatio: 0.85
+    readonly property int edgeBarRadius: size4Xl / 2
+    readonly property int edgeTrayMaxWidth: 340
+    readonly property int edgeTrayMinHeight: 120
+    readonly property int edgeTrayMaxHeight: 380
     readonly property int controlCenterWidth: 500
     readonly property int quickTileWidth: 200
     readonly property int powerProfileWidth: 140

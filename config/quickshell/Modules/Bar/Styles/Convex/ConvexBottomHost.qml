@@ -8,6 +8,7 @@ import qs.Core.Services
 import qs.Modules.Bar.Styles.Convex
 import qs.Modules.Clipboard
 import qs.Modules.Launcher
+import qs.Modules.Music
 import qs.Modules.PowerMenu
 import qs.Modules.WallpaperSelector
 
@@ -20,6 +21,9 @@ Item {
     readonly property string activeWidgetId: {
         if (!root.enabled)
             return "";
+
+        if (SettingsService.barEdgeMode && AppState.isWidgetOpen("music"))
+            return "music";
 
         if (AppState.isWidgetOpen("launcher"))
             return "launcher";
@@ -55,6 +59,8 @@ Item {
     property real smoothHeight: targetHeight
     readonly property Component activeSourceComponent: {
         switch (displayedWidgetId) {
+        case "music":
+            return musicComp;
         case "launcher":
             return launcherComp;
         case "clipboard":
@@ -73,7 +79,7 @@ Item {
     function close() {
         if (root.activeWidgetId !== "")
             AppState.closeWidget(root.activeWidgetId);
-        else
+        else if (!SettingsService.barEdgeMode)
             AppState.closeAllWidgets();
     }
 
@@ -226,6 +232,12 @@ Item {
             height: Math.max(0, parent.height - y)
         }
 
+        MouseArea {
+            anchors.fill: blurInterior
+            enabled: SettingsService.barEdgeMode
+            acceptedButtons: Qt.AllButtons
+        }
+
         Loader {
             id: loader
 
@@ -269,6 +281,15 @@ Item {
         target: widgetProxy
         property: "isOpen"
         value: root.isOpen
+    }
+
+    Component {
+        id: musicComp
+
+        MiniMusicWidget {
+            widget: widgetProxy
+        }
+
     }
 
     Component {

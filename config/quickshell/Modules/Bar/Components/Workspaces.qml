@@ -9,13 +9,15 @@ import qs.Core.Utils
 Item {
     id: root
 
-    property color bgColor: Theme.bgSecondary
+    property color bgColor: Qt.alpha(Theme.bg, 0)
     property bool compact: false
-    property int customHeight: compact ? 20 : SettingsService.barWidgetHeight
+    property int customHeight: compact ? Constants.barIndicatorHeight : SettingsService.barWidgetHeight
     property real containerPadding: compact ? 8 : 10
-    property int dotSpacing: compact ? 5 : 6
-    readonly property int dotHeight: compact ? 6 : 8
-    readonly property int activePillWidth: compact ? 18 : 24
+    property int dotSpacing: Constants.size2Xs
+    readonly property bool circles: !DisplayProfileService.gameModeActive && SettingsService.workspaceStyle !== "dots"
+    readonly property bool useKanji: circles && SettingsService.workspaceStyle === "kanji" && !!SettingsService.workspaceKanjiFont
+    readonly property int dotHeight: circles ? Constants.barIndicatorHeight : Constants.sizeXs - Constants.size3Xs
+    readonly property int activePillWidth: compact ? Constants.sizeLg + Constants.size3Xs : Constants.size2Xl
     readonly property bool usesNumberedWorkspaces: CompositorService.isHyprland
     readonly property string outputName: QsWindow.window?.screen?.name ?? ""
     readonly property var workspaces: CompositorService.workspacesForOutput(outputName)
@@ -23,7 +25,22 @@ Item {
     readonly property int maxOccupiedWsId: workspaces.reduce((maxId, workspace) => {
         return workspace.hasWindows ? Math.max(maxId, workspace.position) : maxId;
     }, 1)
+    property real availableWidth: Infinity
+    readonly property int capacity: Math.max(1, Math.floor((availableWidth + dotSpacing - (circles ? 0 : activePillWidth - dotHeight)) / (dotHeight + dotSpacing)))
+    readonly property int currentIndex: usesNumberedWorkspaces ? activeWsId - 1 : workspaces.findIndex(ws => ws.id === activeWsId)
+    readonly property int firstIndex: Math.max(0, Math.min(slotCount - capacity, currentIndex - Math.floor(capacity / 2)))
+    readonly property int slotCount: usesNumberedWorkspaces ? visibleWorkspaceCount : workspaces.length
     readonly property int visibleWorkspaceCount: Math.min(SettingsService.numberOfWorkspaces, Math.max(Math.max(activeWsId, maxOccupiedWsId) + 1, 5))
+
+    function workspaceLabel(position) {
+        if (!useKanji || position > 99)
+            return String(position);
+
+        const digits = "〇一二三四五六七八九";
+        const tens = Math.floor(position / 10);
+        const units = position % 10;
+        return (tens > 1 ? digits[tens] : "") + (tens ? "十" : "") + (units ? digits[units] : "");
+    }
 
     function handleWheel(wheel) {
         if (activeWsId === null || wheel.angleDelta.y === 0)
@@ -32,7 +49,7 @@ Item {
         const direction = wheel.angleDelta.y > 0 ? -1 : 1;
         if (usesNumberedWorkspaces) {
             const targetId = activeWsId + direction;
-            if (targetId >= 1 && targetId <= 10)
+            if (targetId >= 1 && targetId <= SettingsService.numberOfWorkspaces)
                 CompositorService.focusWorkspace(targetId);
         } else {
             const activeIndex = workspaces.findIndex(workspace => workspace.id === activeWsId);
@@ -47,7 +64,7 @@ Item {
     Layout.preferredHeight: customHeight
     Layout.preferredWidth: implicitWidth
     Layout.alignment: Qt.AlignVCenter
-    implicitWidth: Math.round(hLayout.implicitWidth + (root.bgColor === "transparent" ? 0 : (containerPadding * 2)))
+    implicitWidth: Math.round(hLayout.implicitWidth + (root.bgColor.a > 0 ? containerPadding * 2 : 0))
     width: implicitWidth
 
     Rectangle {
@@ -56,7 +73,7 @@ Item {
         anchors.fill: parent
         color: root.bgColor
         radius: DisplayProfileService.gameModeActive ? 0 : height / 2
-        visible: root.bgColor !== "transparent"
+        visible: root.bgColor.a > 0
 
         Behavior on color {
             ColorAnimation {
@@ -89,19 +106,21 @@ Item {
             Item {
                 id: wsSlot
 
+                readonly property int position: index + 1
                 readonly property var workspace: root.usesNumberedWorkspaces
                     ? root.workspaces.find(entry => entry.position === index + 1)
                     : root.workspaces[index]
                 readonly property var wsId: root.usesNumberedWorkspaces ? index + 1 : workspace?.id
-                readonly property bool isVisibleSlot: !root.usesNumberedWorkspaces || wsId <= root.visibleWorkspaceCount
+                readonly property bool isVisibleSlot: index >= root.firstIndex && index < Math.min(root.slotCount, root.firstIndex + root.capacity)
                 readonly property bool isActive: root.activeWsId === wsId
                 readonly property bool hasWindows: workspace?.hasWindows ?? false
+                readonly property color ink: isActive ? Theme.accent : hasWindows || isHovered ? Theme.fg : Theme.muted
                 readonly property bool isHovered: mouseAreaH.containsMouse
 
-                visible: opacity > 0.001
+                visible: isVisibleSlot
                 opacity: isVisibleSlot ? 1 : 0
                 height: root.dotHeight
-                width: isActive ? root.activePillWidth : root.dotHeight
+                width: isActive && !root.circles ? root.activePillWidth : root.dotHeight
 
                 Rectangle {
                     id: dotItem
@@ -111,31 +130,25 @@ Item {
                     width: parent.width
                     radius: DisplayProfileService.gameModeActive ? 0 : height / 2
                     color: {
-                        if (wsSlot.isActive)
-                            return Theme.accent;
-
-                        if (wsSlot.hasWindows)
-                            return wsSlot.isHovered ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.95) : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.65);
-
-                        return wsSlot.isHovered ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.45) : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.22);
+                        if (!root.circles)
+                            return wsSlot.isActive ? Theme.accent : wsSlot.hasWindows ? Theme.fg : Theme.muted;
+                        return wsSlot.isHovered ? Theme.bgHover : wsSlot.isActive ? Theme.bgAccent : Theme.bgSecondary;
                     }
-                    scale: mouseAreaH.pressed ? 0.85 : (wsSlot.isHovered && !wsSlot.isActive ? 1.2 : 1)
+                    scale: mouseAreaH.pressed ? Constants.controlPressedScale : 1
 
-                    property real accentMix: wsSlot.isActive ? 1 : 0
-                    Behavior on accentMix {
-                        NumberAnimation {
-                            duration: Constants.animNormal
-                            easing.type: Easing.InOutSine
-                        }
-                    }
-
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: dotItem.color }
-                        GradientStop {
-                            position: 1
-                            color: Qt.tint(dotItem.color, Qt.alpha(Theme.accentComplementary, dotItem.accentMix))
-                        }
+                    ThemedText {
+                        visible: root.circles
+                        anchors.centerIn: parent
+                        width: parent.width - Constants.size2Xs
+                        height: parent.height
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        text: root.workspaceLabel(wsSlot.position)
+                        color: wsSlot.ink
+                        font.family: root.useKanji ? SettingsService.workspaceKanjiFont : Constants.fontFamily
+                        font.weight: Font.DemiBold
+                        fontSizeMode: Text.Fit
+                        minimumPixelSize: Constants.sizeXs
                     }
 
                     Behavior on color {
@@ -160,8 +173,8 @@ Item {
                     id: mouseAreaH
 
                     anchors.centerIn: parent
-                    width: Math.max(parent.width, 14)
-                    height: Math.max(parent.height, 18)
+                    width: root.circles ? parent.width : parent.width + root.dotSpacing
+                    height: root.customHeight
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: CompositorService.focusWorkspace(wsSlot.wsId)

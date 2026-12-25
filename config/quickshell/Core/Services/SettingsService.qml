@@ -54,14 +54,20 @@ Item {
     property int niriShellShadowRange: 8
     property int niriShellShadowSpread: 3
     property int cursorSize: Constants.size2Xl
+    property bool barShowApp: true
+    property bool barShowMeters: true
     property string barStyle: "convex"
     property bool barIslandMode: barStyle === "island"
+    readonly property bool barEdgeMode: barStyle === "edge"
+    readonly property bool usesBottomDrawer: barConvexMode || barEdgeMode
     property bool barConvexMode: barStyle === "convex"
     property string islandRightMode: "auto"
     property bool islandShowWorkspaces: false
     property bool islandShowTray: false
     property bool islandSinglePill: false
     readonly property int barWidgetHeight: 28
+    property string workspaceStyle: "kanji"
+    property string workspaceKanjiFont: ""
     property int numberOfWorkspaces: 10
     property string lastLoginAvatar: ""
 
@@ -255,6 +261,16 @@ Item {
             applyCursor(cursorTheme, cursorSize);
         }
     }
+    onBarShowAppChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onBarShowMetersChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
     onBarStyleChanged: {
         if (settingsLoaded)
             saveSettings();
@@ -280,6 +296,14 @@ Item {
             saveSettings();
 
     }
+    onWorkspaceStyleChanged: {
+        if (settingsLoaded) {
+            saveSettings();
+            if (workspaceStyle === "kanji" && !workspaceKanjiFont)
+                kanjiFontCheck.running = true;
+
+        }
+    }
     onNumberOfWorkspacesChanged: {
         if (settingsLoaded)
             saveSettings();
@@ -288,6 +312,26 @@ Item {
     onSettingsLoadedChanged: {
         if (settingsLoaded)
             syncLoginAvatar();
+
+    }
+
+    // Check the complete numeral set once, including fonts outside the default UI family.
+    Process {
+        id: kanjiFontCheck
+
+        command: ["fc-list", ":charset=4e00 4e8c 4e09 56db 4e94 516d 4e03 516b 4e5d 5341", "-f", "%{family[0]}\n"]
+        running: true
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const families = text.split("\n").filter(Boolean);
+                settingsService.workspaceKanjiFont = families.find((name) => {
+                    return name === "Noto Sans CJK JP";
+                }) || families.find((name) => {
+                    return name.endsWith(" JP");
+                }) || families[0] || "";
+            }
+        }
 
     }
 
@@ -353,11 +397,14 @@ Item {
                 "clockShowDate": settingsService.clockShowDate,
                 "cursorTheme": settingsService.cursorTheme,
                 "cursorSize": settingsService.cursorSize,
+                "barShowApp": barShowApp,
+                "barShowMeters": barShowMeters,
                 "barStyle": settingsService.barStyle,
                 "islandRightMode": settingsService.islandRightMode,
                 "islandShowWorkspaces": settingsService.islandShowWorkspaces,
                 "islandShowTray": settingsService.islandShowTray,
                 "islandSinglePill": settingsService.islandSinglePill,
+                "workspaceStyle": settingsService.workspaceStyle,
                 "numberOfWorkspaces": settingsService.numberOfWorkspaces
             };
             // Only public display preferences belong in the shared greeter cache.
@@ -560,9 +607,15 @@ fi"];
                         applyCursor(settingsService.cursorTheme, settingsService.cursorSize);
                         applyFont(settingsService.fontFamily, Math.round(10 * settingsService.fontScale));
                         applyKittyFont(settingsService.kittyFontFamily);
+                        if (prefs.barShowApp !== undefined)
+                            barShowApp = prefs.barShowApp;
+
+                        if (prefs.barShowMeters !== undefined)
+                            barShowMeters = prefs.barShowMeters;
+
                         if (prefs.barStyle !== undefined) {
-                            if (prefs.barStyle === "island")
-                                settingsService.barStyle = "island";
+                            if (["island", "edge"].includes(prefs.barStyle))
+                                settingsService.barStyle = prefs.barStyle;
                             else
                                 settingsService.barStyle = "convex";
                         }
@@ -577,6 +630,9 @@ fi"];
 
                         if (prefs.islandSinglePill !== undefined)
                             settingsService.islandSinglePill = prefs.islandSinglePill;
+
+                        if (["kanji", "numbers", "dots"].includes(prefs.workspaceStyle))
+                            settingsService.workspaceStyle = prefs.workspaceStyle;
 
                         if (prefs.numberOfWorkspaces !== undefined)
                             settingsService.numberOfWorkspaces = prefs.numberOfWorkspaces;

@@ -63,7 +63,7 @@ Item {
         const current = clipboardView.currentIndex;
         if (key === Qt.Key_Down || key === Qt.Key_Up) {
             const down = key === Qt.Key_Down;
-            const atSearchEdge = SettingsService.barConvexMode ? down && current === model.count - 1 : !down && current === 0;
+            const atSearchEdge = SettingsService.usesBottomDrawer ? down && current === model.count - 1 : !down && current === 0;
             if (!fromSearch && atSearchEdge) {
                 searchField.forceActiveFocus();
                 clipboardView.currentIndex = -1;
@@ -136,7 +136,7 @@ Item {
 
             Layout.fillWidth: true
             Layout.preferredHeight: Constants.size4Xl
-            visible: !SettingsService.barConvexMode
+            visible: !SettingsService.usesBottomDrawer
         }
 
         Item {
@@ -303,7 +303,7 @@ Item {
 
             Layout.fillWidth: true
             Layout.preferredHeight: Constants.size4Xl
-            visible: SettingsService.barConvexMode
+            visible: SettingsService.usesBottomDrawer
         }
 
     }
@@ -311,7 +311,7 @@ Item {
     RowLayout {
         id: searchRow
 
-        parent: SettingsService.barConvexMode ? bottomSearchContainer : topSearchContainer
+        parent: SettingsService.usesBottomDrawer ? bottomSearchContainer : topSearchContainer
         anchors.fill: parent
         spacing: Constants.sizeXs
 

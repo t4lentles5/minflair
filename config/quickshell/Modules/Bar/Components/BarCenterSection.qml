@@ -2,7 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Core
 import qs.Core.Components
+import qs.Core.Services
 import qs.Modules.Bar.Components
+import qs.Modules.Bar.Styles.Island
 
 AnimatedBarItem {
     id: root
@@ -46,13 +48,16 @@ AnimatedBarItem {
             Layout.alignment: Qt.AlignVCenter
         }
 
-        BarWidgetLoader {
+        IslandMediaArt {
             id: slot2
 
-            widgetType: "media"
-            mainBar: root.mainBar
-            isCenterSlot: true
-            animateTransitions: false
+            readonly property bool shouldShow: MprisService.hasTrack
+            readonly property real targetWidth: MprisService.isPlaying ? Constants.barMediaWidth : Constants.sizeXl
+
+            visible: shouldShow
+            showMedia: true
+            implicitWidth: targetWidth
+            implicitHeight: Constants.sizeXl
         }
 
     }

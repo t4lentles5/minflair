@@ -141,7 +141,7 @@ Item {
         positionAtLeft: false
         backgroundColor: Theme.bg
         alignTop: root.displayedWidgetId.startsWith("systemTray_")
-        topOffset: SettingsService.barConvexMode ? 80 : Constants.size4Xl
+        topOffset: SettingsService.barEdgeMode ? Constants.size4Xl + Constants.sizeXs : 80
         preferredWidth: 0
         preferredHeight: 0
         // Exact original dimensions per widget
@@ -153,7 +153,9 @@ Item {
                 return notifications.item?.implicitWidth || 400;
 
             if (root.displayedWidgetId.startsWith("systemTray_"))
-                return 300;
+                return SettingsService.barEdgeMode
+                    ? Math.max(Constants.appSidebarWidth, Math.min(Constants.edgeTrayMaxWidth, tray.item?.implicitWidth ?? 0))
+                    : 300;
 
             return 500;
         }
@@ -165,7 +167,9 @@ Item {
                 return Constants.notificationCenterHeight;
 
             if (root.displayedWidgetId.startsWith("systemTray_"))
-                return 340;
+                return SettingsService.barEdgeMode
+                    ? Math.max(Constants.edgeTrayMinHeight, Math.min(Constants.edgeTrayMaxHeight, tray.item?.implicitHeight ?? 0))
+                    : 340;
 
             return 600;
         }
@@ -206,6 +210,7 @@ Item {
             }
 
             Loader {
+                id: tray
                 active: root.displayedWidgetId.startsWith("systemTray_")
                 focus: visible
                 sourceComponent: TrayMenu {

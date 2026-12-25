@@ -222,7 +222,8 @@ Item {
     }
 
     function closeLauncher() {
-        AppState.closeAllWidgets();
+        if (!SettingsService.barEdgeMode)
+            AppState.closeAllWidgets();
         if (root.widget && typeof root.widget.close === "function")
             root.widget.close();
         else if (root.widget && root.widget.isOpen !== undefined)
@@ -373,7 +374,7 @@ Item {
     width: parent && parent.width > 0 ? parent.width : implicitWidth
     height: parent && parent.height > 0 ? parent.height : implicitHeight
     Behavior on implicitHeight {
-        enabled: root.visible && !SettingsService.barConvexMode
+        enabled: root.visible && !SettingsService.usesBottomDrawer
         NumberAnimation { duration: Constants.animFast; easing.type: Easing.OutCubic }
     }
 
@@ -411,8 +412,8 @@ Item {
             id: topSearchContainer
 
             Layout.fillWidth: true
-            Layout.preferredHeight: SettingsService.barConvexMode ? 0 : Constants.size4Xl
-            visible: !SettingsService.barConvexMode
+            Layout.preferredHeight: SettingsService.usesBottomDrawer ? 0 : Constants.size4Xl
+            visible: !SettingsService.usesBottomDrawer
         }
 
         Item {
@@ -544,8 +545,8 @@ Item {
             id: bottomSearchContainer
 
             Layout.fillWidth: true
-            Layout.preferredHeight: SettingsService.barConvexMode ? root.searchBarHeight : 0
-            visible: SettingsService.barConvexMode
+            Layout.preferredHeight: SettingsService.usesBottomDrawer ? root.searchBarHeight : 0
+            visible: SettingsService.usesBottomDrawer
         }
 
     }
@@ -553,7 +554,7 @@ Item {
     ThemedSearchBar {
         id: searchField
 
-        parent: SettingsService.barConvexMode ? bottomSearchContainer : topSearchContainer
+        parent: SettingsService.usesBottomDrawer ? bottomSearchContainer : topSearchContainer
         anchors.fill: parent
         preferredHeight: Constants.size4Xl
         searchIcon: root.modeIcon

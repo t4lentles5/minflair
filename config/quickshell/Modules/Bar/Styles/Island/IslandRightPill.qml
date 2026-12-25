@@ -18,19 +18,11 @@ IslandBackground {
     readonly property bool isTranslated: isHovered || isTarget || openProgress > 0
     readonly property bool showMedia: islandBar.showMediaOnRight
     readonly property bool isMusicActive: showMedia && MprisService.isPlaying
-    property real trayWidth: 0
-    property bool trayAvailable: false
-    readonly property bool showTray: SettingsService.islandShowTray && trayAvailable
-    // Media block: artwork 20 + gap 8 + visualizer 14 (4 bars + 3 gaps).
+    readonly property bool showTray: SettingsService.islandShowTray && trayGroup.available
     readonly property real artSize: Constants.sizeXl
-    readonly property real artGap: Constants.sizeXs
-    readonly property real cavaWidth: Constants.sizeSm + Constants.size3Xs
-    readonly property real playingMediaW: artSize + artGap + cavaWidth
-    readonly property real pausedMediaW: artSize
-    readonly property real tuneMediaW: artSize
-    readonly property real mediaW: isMusicActive ? playingMediaW : (showMedia ? pausedMediaW : tuneMediaW)
+    readonly property real mediaW: isMusicActive ? Constants.barMediaWidth : artSize
     readonly property real sidePadding: Constants.sizeXs
-    readonly property real targetIdleW: sidePadding * 2 + mediaW + (showTray ? (islandBar.idleSpacing + trayWidth) : 0)
+    readonly property real targetIdleW: sidePadding * 2 + mediaW + (showTray ? islandBar.idleSpacing + trayGroup.implicitWidth : 0) + (meters.active ? islandBar.idleSpacing + meters.implicitWidth : 0)
     property real smoothIdleW: targetIdleW
     readonly property real idleW: smoothIdleW
     readonly property real idleH: islandBar.idleHeight
@@ -74,6 +66,17 @@ IslandBackground {
             anchors.centerIn: parent
             spacing: islandBar.idleSpacing
 
+            Loader {
+                id: meters
+
+                active: SettingsService.barShowMeters && !islandBar.singlePill && islandBar.width >= Constants.barMetersMinWidth
+                visible: active
+
+                sourceComponent: BarMeters {
+                }
+
+            }
+
             IslandMediaArt {
                 id: mediaArt
 
@@ -85,28 +88,11 @@ IslandBackground {
                 clickable: !islandBar.isOpen
             }
 
-            SystemTrayGroup {
+            TrayCapsule {
                 id: trayGroup
 
-                Layout.alignment: Qt.AlignVCenter
-                compact: true
-                hasBackground: false
-                maxWidth: 88
-                itemSize: Constants.sizeSm
-                iconSize: Constants.sizeSm
-                hitPadding: Constants.size3Xs
-                itemSpacing: islandBar.idleSpacing
-                sideMargin: 0
-                visible: SettingsService.islandShowTray
-                onImplicitWidthChanged: {
-                    root.trayWidth = implicitWidth;
-                    root.trayAvailable = shouldShow;
-                }
-                onShouldShowChanged: root.trayAvailable = shouldShow
-                Component.onCompleted: {
-                    root.trayWidth = implicitWidth;
-                    root.trayAvailable = shouldShow;
-                }
+                maximumWidth: Constants.barAppMaxWidth
+                visible: root.showTray
             }
 
         }

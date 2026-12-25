@@ -82,7 +82,8 @@ Item {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
-        enabled: root.isOpen
+        // Edge has one shared dismissal area behind all three panels.
+        enabled: root.isOpen && !(SettingsService.barEdgeMode && root.convexShadow)
         onClicked: root.close()
     }
 

@@ -186,10 +186,19 @@ Item {
     }
 
     function getSlot(widgetId, barStyle) {
+        const s = barStyle || SettingsService.barStyle;
+        if (s === "edge") {
+            if (widgetId === "calendar")
+                return "left";
+
+            // Capture has its own window but occupies the same edge as the drawer.
+            if (widgetId === "music" || isFocusWidget(widgetId))
+                return "bottom";
+
+        }
         if (isFocusWidget(widgetId))
             return "focus";
 
-        let s = barStyle || SettingsService.barStyle;
         if (s === "island")
             return "center";
 
@@ -210,7 +219,7 @@ Item {
         if (!widgetId)
             return ;
 
-        const restorePrevious = SettingsService.barConvexMode && widgetId === "screenshot" && activeWidget === widgetId;
+        const restorePrevious = SettingsService.barEdgeMode || (SettingsService.barConvexMode && widgetId === "screenshot" && activeWidget === widgetId);
         if (widgetId.startsWith("systemTray_") || (activeWidget === widgetId && !restorePrevious)) {
             activeTrayItem = null;
             activeTrayItemPinned = false;
@@ -247,6 +256,10 @@ Item {
 
         }
         let slot = getSlot(widgetId);
+        if (SettingsService.barEdgeMode && slot === "right" && !widgetId.startsWith("systemTray_")) {
+            activeTrayItem = null;
+            activeTrayItemPinned = false;
+        }
         // Rule 1: Focus widgets close each other, but do NOT close bar widgets
         if (slot === "focus") {
             let next = [];

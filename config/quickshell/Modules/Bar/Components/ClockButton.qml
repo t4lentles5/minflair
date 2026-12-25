@@ -7,6 +7,7 @@ import qs.Core.Services
 Rectangle {
     id: root
 
+    property bool clickable: true
     property bool isHovered: mouseArea.containsMouse
     property bool isPressed: mouseArea.pressed
 
@@ -21,6 +22,7 @@ Rectangle {
         id: mouseArea
 
         anchors.fill: parent
+        enabled: root.clickable
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton
@@ -34,120 +36,43 @@ Rectangle {
         spacing: 0
 
         ThemedText {
-            id: baseTimeText
-
             text: SystemInfoService.clockTime
-            font.bold: true
+            customSize: DisplayProfileService.gameModeActive ? Constants.sizeMd : Constants.sizeSm
+            font.weight: Font.DemiBold
+            font.features: ({
+                "tnum": 1
+            })
         }
 
         ThemedText {
-            id: secondsText
-
+            visible: SettingsService.clockSeconds
             text: Qt.formatDateTime(SystemInfoService.currentTime, ":ss")
-            font.bold: true
-            opacity: SettingsService.clockSeconds ? 1 : 0
-            Layout.preferredWidth: SettingsService.clockSeconds ? implicitWidth : 0
-            clip: true
-
-            Behavior on Layout.preferredWidth {
-                NumberAnimation {
-                    duration: Constants.animNormal
-                    easing.type: Easing.OutQuint
-                }
-
-            }
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Constants.animNormal
-                }
-
-            }
-
+            font.features: ({
+                "tnum": 1
+            })
+            color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
         }
 
         ThemedText {
-            id: apText
-
-            text: " " + SystemInfoService.clockPeriod
-            font.bold: true
             visible: !SettingsService.clock24h
+            text: " " + SystemInfoService.clockPeriod
+            font.weight: Font.DemiBold
         }
 
-        Item {
-            Layout.preferredWidth: SettingsService.clockShowDate ? Constants.sizeXs : 0
-
-            Behavior on Layout.preferredWidth {
-                NumberAnimation {
-                    duration: Constants.animNormal
-                    easing.type: Easing.OutQuint
-                }
-
-            }
-
-        }
-
-        ThemedText {
-            text: ""
-            opacity: SettingsService.clockShowDate ? 1 : 0
-            Layout.preferredWidth: SettingsService.clockShowDate ? implicitWidth : 0
-            clip: true
-            customSize: Constants.sizeXs - 2
-
-            Behavior on Layout.preferredWidth {
-                NumberAnimation {
-                    duration: Constants.animNormal
-                    easing.type: Easing.OutQuint
-                }
-
-            }
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Constants.animNormal
-                }
-
-            }
-
-        }
-
-        Item {
-            Layout.preferredWidth: SettingsService.clockShowDate ? Constants.sizeXs : 0
-
-            Behavior on Layout.preferredWidth {
-                NumberAnimation {
-                    duration: Constants.animNormal
-                    easing.type: Easing.OutQuint
-                }
-
-            }
-
+        Rectangle {
+            visible: SettingsService.clockShowDate
+            implicitWidth: Constants.hairline
+            implicitHeight: Constants.sizeSm
+            color: Theme.border
+            Layout.leftMargin: Constants.sizeXs
+            Layout.rightMargin: Constants.sizeXs
         }
 
         ThemedText {
-            id: dateText
-
+            visible: SettingsService.clockShowDate
             text: SystemInfoService.clockDate
-            color: Theme.muted
-            opacity: SettingsService.clockShowDate ? 1 : 0
-            Layout.preferredWidth: SettingsService.clockShowDate ? implicitWidth : 0
-            clip: true
-
-            Behavior on Layout.preferredWidth {
-                NumberAnimation {
-                    duration: Constants.animNormal
-                    easing.type: Easing.OutQuint
-                }
-
-            }
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Constants.animNormal
-                }
-
-            }
-
+            font.weight: Font.Medium
+            color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
         }
 
     }

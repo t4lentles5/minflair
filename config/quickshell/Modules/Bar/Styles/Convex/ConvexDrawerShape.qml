@@ -11,7 +11,7 @@ Item {
     property real cornerRadius: Constants.size2Xl
     property int edge: Qt.BottomEdge // Qt.TopEdge, Qt.BottomEdge, Qt.RightEdge, Qt.LeftEdge
     readonly property real rx: cornerRadius
-    readonly property real ry: Math.max(0.1, Math.min(cornerRadius, height / 2.1))
+    readonly property real ry: Math.max(0.1, Math.min(cornerRadius, height / (edge === Qt.TopEdge ? 2 : 2.1)))
     readonly property real w: width
     readonly property real h: height
 

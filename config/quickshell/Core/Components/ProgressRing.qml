@@ -51,6 +51,8 @@ Item {
             readonly property real cy: root.height / 2
             readonly property real gap: (360 - root.sweep) / 720
 
+            // Overlapping round caps must stay filled when the arc reaches a full turn.
+            fillRule: ShapePath.WindingFill
             strokeWidth: -1
 
             PathAngleArc {

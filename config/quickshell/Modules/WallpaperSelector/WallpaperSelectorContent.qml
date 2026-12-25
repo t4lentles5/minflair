@@ -339,7 +339,7 @@ Item {
             id: topContainer
 
             Layout.fillWidth: true
-            Layout.preferredHeight: SettingsService.barConvexMode ? root.infoHeight : root.searchBarHeight
+            Layout.preferredHeight: SettingsService.usesBottomDrawer ? root.infoHeight : root.searchBarHeight
         }
 
         Item {
@@ -484,13 +484,13 @@ Item {
             id: bottomContainer
 
             Layout.fillWidth: true
-            Layout.preferredHeight: SettingsService.barConvexMode ? root.searchBarHeight : root.infoHeight
+            Layout.preferredHeight: SettingsService.usesBottomDrawer ? root.searchBarHeight : root.infoHeight
         }
 
     }
 
     RowLayout {
-        parent: SettingsService.barConvexMode ? topContainer : bottomContainer
+        parent: SettingsService.usesBottomDrawer ? topContainer : bottomContainer
         anchors.fill: parent
         visible: wallView.currentIndex >= 0 && filteredModel.count > 0
 
@@ -552,7 +552,7 @@ Item {
     ThemedSearchBar {
         id: searchField
 
-        parent: SettingsService.barConvexMode ? bottomContainer : topContainer
+        parent: SettingsService.usesBottomDrawer ? bottomContainer : topContainer
         anchors.fill: parent
         preferredHeight: root.searchBarHeight
         placeholderText: "Search wallpapers..."

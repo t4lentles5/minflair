@@ -20,8 +20,7 @@ IslandBackground {
     readonly property bool showWorkspaces: SettingsService.islandShowWorkspaces
     readonly property real logoGlyphW: islandBar.idleGlyph
     readonly property real sidePadding: Constants.sizeXs
-    property real workspacesWidth: 0
-    readonly property real targetIdleW: showWorkspaces ? (sidePadding * 2 + logoGlyphW + islandBar.idleSpacing + workspacesWidth) : islandBar.idleHeight
+    readonly property real targetIdleW: sidePadding * 2 + logoGlyphW + (showWorkspaces ? islandBar.idleSpacing + workspacesWidget.implicitWidth : 0) + (appLabel.visible ? islandBar.idleSpacing + appLabel.implicitWidth : 0)
     property real smoothIdleW: targetIdleW
     readonly property real idleW: smoothIdleW
     readonly property real idleH: islandBar.idleHeight
@@ -88,12 +87,16 @@ IslandBackground {
 
                 Layout.alignment: Qt.AlignVCenter
                 compact: true
-                bgColor: "transparent"
+                availableWidth: islandBar.width / 2 - Constants.barCenterReserve - root.logoGlyphW - (appLabel.visible ? appLabel.implicitWidth + islandBar.idleSpacing : 0)
                 containerPadding: 0
                 dotSpacing: islandBar.idleSpacing
                 visible: root.showWorkspaces
-                onImplicitWidthChanged: root.workspacesWidth = implicitWidth
-                Component.onCompleted: root.workspacesWidth = implicitWidth
+            }
+
+            ActiveApp {
+                id: appLabel
+
+                visible: SettingsService.barShowApp && !islandBar.singlePill && islandBar.width > Constants.barAppMinWidth
             }
 
         }

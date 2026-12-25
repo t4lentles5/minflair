@@ -19,6 +19,12 @@ QtObject {
             "usesFloatingPopups": false,
             "isPill": true
         },
+        "edge": {
+            "hasFrame": false,
+            "hasExpandableHost": false,
+            "usesFloatingPopups": true,
+            "isPill": false
+        },
         "gaming": {
             "hasFrame": false,
             "hasExpandableHost": false,
@@ -38,14 +44,14 @@ QtObject {
         if (style === "island")
             return Constants.islandBarHeight;
 
-        return 40; // convex
+        return Constants.size4Xl; // Convex and Edge
     }
 
     function barMarginTop(style) {
         if (style === "gaming")
             return 0;
 
-        if (style === "convex")
+        if (style === "convex" || style === "edge")
             return 0;
 
         return 8; // island
