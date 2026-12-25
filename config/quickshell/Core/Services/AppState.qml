@@ -6,6 +6,8 @@ import qs.Core.Services
 pragma Singleton
 
 Item {
+    // Clearing activeWidget also closes all bar widgets.
+
     id: appState
 
     property string activeWidget: ""
@@ -208,7 +210,8 @@ Item {
         if (!widgetId)
             return ;
 
-        if (widgetId.startsWith("systemTray_") || activeWidget === widgetId) {
+        const restorePrevious = SettingsService.barConvexMode && widgetId === "screenshot" && activeWidget === widgetId;
+        if (widgetId.startsWith("systemTray_") || (activeWidget === widgetId && !restorePrevious)) {
             activeTrayItem = null;
             activeTrayItemPinned = false;
         }
@@ -219,7 +222,7 @@ Item {
             activeWidgetsList = next;
         }
         if (activeWidget === widgetId)
-            activeWidget = "";
+            activeWidget = restorePrevious && activeWidgetsList.length ? activeWidgetsList[activeWidgetsList.length - 1] : "";
 
     }
 
