@@ -5,17 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.6.0] - Unreleased
+## [2.6.0] - 2026-12-25
 
 ### Added
 
+- **Edge bar**. A minimalist bar sits at the top center, spanning 85% of the screen width and leaving the bottom clear. Switch between Edge, Convex and Island in Settings → Desktop Bar.
 - **Video wallpapers**. Choose MP4 and WebM files alongside images with Ctrl+Alt+W. Quickshell plays the video and uses a frame to generate wallpaper colors.
+- **Animated profiles**. Crop a photo, GIF, MP4 or WebM for your avatar and banner. The login screen uses a still image.
 - **Aeri integration**. The optional `aeri` component installs the YouTube Music player from the AUR (`ytm-rs-bin`) and syncs its accent and background with the desktop.
-- **Profile settings**. Choose an avatar and banner from Settings using PNG, JPEG or WebP images.
+- **Bar controls**. Choose Kanji, numbers or dots for workspaces. Toggle the active application name and system meters independently.
+- The lock screen indicates when Caps Lock is on.
 - **Desktop deployment notices**. A four-step welcome tour covers app launching, personalization, and shortcuts for the active compositor. Updates show up to three changelog highlights in one card. The first installation and update notices include optional links to sponsor or star Minflair.
 
 ### Changed
 
+- Quickshell caches smaller copies of oversized animated wallpapers and profile media. The original files stay intact.
+- The dashboard refreshes GitHub and weather data automatically. Wi-Fi, Bluetooth and brightness controls respond to system events.
+- Installs and updates include `noto-fonts-cjk` for Kanji workspace labels. The bar falls back to numbers when no suitable font is available.
 - Quickshell now renders wallpapers directly. Installs and updates no longer request `awww`. Existing installations keep the package.
 - Updated the dashboard, lock screen, notifications and calendar. The wallpaper selector supports keyboard navigation and the shortcut viewer has improved search.
 - The music player picker lists installed players and no longer accepts custom commands.
@@ -23,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Release clipboard image data after generating a preview and avoid replaying stale media during bar transitions.
+- Clear the Hyprland GTK blur workaround when switching to Niri, including for apps started through D-Bus.
+- Detect Wi-Fi status consistently when NetworkManager uses a translated locale.
+- Keep the version shown in Quickshell in sync with the CLI and update notices.
 - Install the missing Quickshell dependencies for video playback, profile images and package manager terminal output on both new and existing systems.
 - Deploy the Quickshell configuration as a complete set so a live reload sees all updated QML files.
 - Continue `minflair update --pull` with the rebuilt CLI so the update can use the newly downloaded installer logic.

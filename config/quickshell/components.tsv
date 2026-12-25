@@ -2,7 +2,7 @@
 # Columns: id, label, category, core, paths, packages, theme, font, reload, description
 # Lists are comma-separated. Paths are relative to the repository root.
 id	label	category	core	paths	packages	theme	font	reload	description
-quickshell	Quickshell shell	core	1	config/quickshell	quickshell,qt6-imageformats,qt6-multimedia-ffmpeg,ffmpeg,python-pyte,python-pillow,zenity,polkit-gnome,wl-clipboard,cliphist				Core shell, bar and widgets
+quickshell	Quickshell shell	core	1	config/quickshell	quickshell,fontconfig,noto-fonts-cjk,glib2,dbus,qt6-imageformats,qt6-multimedia-ffmpeg,ffmpeg,python-pyte,python-pillow,zenity,polkit-gnome,wl-clipboard,cliphist				Core shell, bar and widgets
 zsh	Zsh shell	terminal	0	config/zsh,home/.zshrc	zsh,zsh-autosuggestions,zsh-history-substring-search,zsh-syntax-highlighting,fzf-tab-git				Zsh configuration, .zshrc and login shell
 kitty	Kitty terminal	terminal	0	config/kitty	kitty	kitty	kitty	killall -USR1 kitty	Terminal, colors, font and live reload
 nvim	Neovim	terminal	0	config/nvim	neovim	nvim			Neovim configuration and theme

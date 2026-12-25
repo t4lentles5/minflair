@@ -87,6 +87,9 @@ curl
 unrar
 socat
 qt6-imageformats
+fontconfig
+glib2
+dbus
 qt6-multimedia-ffmpeg
 python-pyte
 python-pillow

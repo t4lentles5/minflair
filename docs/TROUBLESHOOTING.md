@@ -62,19 +62,16 @@ Some monitors ship with DDC/CI disabled in their OSD menu; enable it there.
 When nothing is detected, Minflair waits 30 seconds before retrying, so give it
 a moment after connecting a display.
 
-## Avatar (`.face`) not showing on SDDM or the Quickshell dashboard
+## Avatar missing from the dashboard or SDDM
 
-Place a square image at `~/.face` (PNG or JPG). The dashboard and SDDM read it
-from `$HOME/.face`.
+In **Settings → Profile → Profile photo**, select **System** to use
+`~/.face`. With **Auto**, an available GitHub avatar takes priority.
+For a custom GIF or video, the login screen shows the first frame.
 
-If the avatar shows in test mode (`sddm-greeter --test-mode`) but not on the
-actual SDDM login screen, the `sddm` system user is blocked by restricted home
-directory permissions (`700`). Fix it by running:
-
-```bash
-setfacl -m u:sddm:x "$HOME"
-setfacl -m u:sddm:r "$HOME/.face"
-```
+If the dashboard is correct but SDDM shows no photo, check that the
+`sddm` component is enabled and reapply the profile photo. Minflair
+exports the cropped thumbnail to `/var/tmp/minflair-avatar-$USER.png`.
+Check that the file exists and that the Minflair SDDM theme is active.
 
 ## No wallpapers appear in the wallpaper selector
 

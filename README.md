@@ -2,7 +2,10 @@
 
 # Minflair
 
-**A modular desktop environment for Arch Linux with Hyprland and Niri support, powered by Quickshell and dynamic system-wide theming.**
+**Minimal by design. Beautiful in every detail.**
+
+Minflair is a modular Arch Linux desktop for Hyprland and Niri, powered by Quickshell.
+Soft curves, subtle transitions and colors drawn from your wallpaper tie the desktop together.
 
 <a href="#gallery">
   <img src="https://img.shields.io/badge/📸_Gallery-Explore_Styles_%26_Widgets-7f65cc?style=for-the-badge&logoColor=white" alt="View Gallery" />
@@ -20,14 +23,14 @@
 
 ## ✨ Features
 
-- **Hyprland and Niri** — Choose either compositor or install both. Minflair adapts the bar, workspaces, settings, shortcuts, and capture tools to the active session. See [what’s coming in 2.6.0](CHANGELOG.md#260---unreleased).
-- **Welcome tour and update highlights** — Find the default shortcuts for your compositor after installation and see up to three release highlights after an update. See the [desktop notice previews](docs/INSTALL.md#desktop-notices-and-previews).
-- **Unique shell styles** — Switch between **Convex** (organic curved frames) and **Island** (a floating pill bar with expandable widgets).
+- **Hyprland and Niri** — Choose either compositor or install both. Minflair adapts the bar, workspaces, settings, shortcuts, and capture tools to the active session.
+- **Welcome tour and update highlights** — Find the default shortcuts for your compositor after installation and see up to three release highlights after an update. See the [desktop notices](docs/INSTALL.md#desktop-notices).
+- **Unique shell styles** — Switch live between **Convex**, **Island** and the new **Edge** top bar in Settings → Desktop Bar. [See what’s new in 2.6.0](CHANGELOG.md#260---2026-12-25).
 - **Adaptive wallpaper theming** — Your bar, terminals, Neovim, GTK, Qt, SDDM, Obsidian and supported apps follow the active wallpaper in real time. On colorful wallpapers you can pick which of the dominant colors drives the accent.
 - **Unified OSD and hardware controls** — Volume, microphone, brightness, keyboard locks, touchpad toggles and power alerts, integrated into the active bar style.
-- **Settings center and wallpaper tools** — Preview images and MP4 or WebM videos with `Ctrl+Alt+W`. Quickshell renders wallpapers directly. Customize your avatar, banner, fonts and bar in Settings.
+- **Settings center and wallpaper tools** — Preview images and MP4 or WebM videos with `Ctrl+Alt+W`. Quickshell renders wallpapers directly. Crop a photo, GIF or video for your avatar and banner in Settings → Profile.
 - **Aeri (YouTube Music)** — The optional `aeri` component installs `ytm-rs-bin` from the AUR and syncs the player’s accent and background. Pass `--exclude aeri` to skip both during installation or update.
-- **Music, notifications and calendar** — Media controls with a live visualizer, grouped notifications and a calendar shared by both shell styles.
+- **Music, notifications and calendar** — Media controls with a live visualizer, grouped notifications and a calendar shared by all three bar styles.
 - **Smart launcher and clipboard** — App search with an inline calculator, web search prefixes, quick commands and clipboard history.
 - **Pomodoro and system monitor** — Focus cycles with notifications, plus live CPU, GPU, RAM and storage metrics.
 - **Gaming mode** — A lightweight bar and gaming power profile, with compositor tuning for VRR and visual effects on Hyprland and Niri.
@@ -307,6 +310,12 @@ A modern, floating pill bar with an expandable dynamic island center. Notificati
 
 <img src="./assets/island.webp" alt="Island Style Preview" />
 
+### Edge Style
+
+Edge keeps the desktop minimal with a single bar centered at the top. It spans
+85% of the screen width, with soft curves where it meets the top edge. The sides
+and bottom stay clear, leaving more room for your wallpaper and windows.
+
 ### 🎮 Gaming Mode
 
 A compact bar for gaming sessions with a gaming power profile. On Hyprland
@@ -363,7 +372,7 @@ A dynamic, theme-synced login screen (`minflair-sddm`) that adapts its backgroun
 
 ### 🎚️ On-Screen Display (OSD)
 
-Centralized, minimal on-screen displays integrated natively into Quickshell IPC across both Convex and Island styles. Delivers instant visual feedback for volume, microphone mute, display brightness, Caps/Num Lock keys, touchpad toggles, power notifications, and screen capture actions.
+Centralized, minimal on-screen displays integrated natively into Quickshell IPC across Convex, Island and Edge. Delivers instant visual feedback for volume, microphone mute, display brightness, Caps/Num Lock keys, touchpad toggles, power notifications, and screen capture actions.
 
 <img src="./assets/osd.webp" alt="OSD Preview" />
 
@@ -374,7 +383,7 @@ All desktop styles share a cohesive, shared set of utilities:
 - **Notification Center**: Dedicated panel for alert history with per-app grouping, expandable stacks, and an unread badge on the bar.
 - **Music & Visualizer**: Sleek media player with album artwork, live audio bars, and seek control.
 - **Smart Launcher & Clipboard**: Keyboard-driven app search with calculator, web search prefixes, quick commands, and clipboard history management.
-- **Calendar**: Unified calendar popup shared across Convex and Island styles.
+- **Calendar**: Unified calendar popup shared across Convex, Island and Edge.
 - **System Usage**: CPU, GPU, memory, and storage monitoring with live metrics and per-disk details.
 - **Screen Capture**: All-in-one screenshot tool (region/window/delay/OCR) and screen recorder.
 

@@ -513,6 +513,10 @@ fn desktop_packages_follow_component_selection_on_install_and_update() {
             for package in [
                 "ffmpeg",
                 "qt6-multimedia-ffmpeg",
+                "noto-fonts-cjk",
+                "fontconfig",
+                "glib2",
+                "dbus",
                 "python-pillow",
                 "python-pyte",
                 "zenity",

@@ -10,25 +10,20 @@ Reboot so all services, themes and shell environments take effect:
 sudo reboot
 ```
 
-## 2. Set your profile picture (`.face`)
+## 2. Customize your profile and desktop bar
 
-Use the profile settings in Quickshell to choose a PNG, JPEG or WebP avatar and banner.
+Open **Settings → Profile** to edit your local display name and bio. Choose
+**Custom** for the profile photo or banner to pick a PNG, JPEG, WebP, GIF,
+MP4 or WebM file. Adjust the crop in the preview. For animated avatars,
+Minflair saves a static PNG of the first frame for SDDM.
 
-To display your personal avatar on the dashboard, lock screen and SDDM login
-screen, place a square image (`PNG` or `JPG`) at `~/.face`:
+To use an existing `~/.face` image, select **System** under **Profile photo**.
+**Auto** prefers your GitHub avatar when available.
 
-```bash
-cp /path/to/your/avatar.png ~/.face
-```
-
-SDDM runs under its own system user (`sddm`). Because user home directories
-default to `700` (`drwx------`) permissions on Linux, grant SDDM traversal and
-read access via ACL so the avatar appears on the login screen:
-
-```bash
-setfacl -m u:sddm:x "$HOME"
-setfacl -m u:sddm:r "$HOME/.face"
-```
+In **Settings → Desktop Bar → Bar Style**, switch between Convex, Island
+and Edge. Under **Workspaces**, choose Kanji, Numbers or Dots. If you used
+`--no-packages`, install `fontconfig` and `noto-fonts-cjk` for Kanji labels,
+then restart Quickshell so it detects the font.
 
 ## 3. Add your wallpapers
 
