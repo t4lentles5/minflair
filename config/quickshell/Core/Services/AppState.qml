@@ -18,6 +18,9 @@ Item {
     property int pendingSettingsTab: -1
     property var launcherApps: []
     property bool socketsCleaned: true
+    property string pendingBarStyle: ""
+    readonly property string selectedBarStyle: pendingBarStyle || SettingsService.barStyle
+    property real barSlideProgress: 1
     property real islandWidth: 180
     property real islandHeight: Constants.islandBarHeight
     property alias barIslandWidth: appState.islandWidth
@@ -50,6 +53,26 @@ Item {
 
     signal toggleWidget(string widgetId)
     signal openWidget(string widgetId)
+
+    function switchBarStyle(style) {
+        if (style === selectedBarStyle)
+            return ;
+
+        pendingBarStyle = style;
+        // During the exit the last selection wins. During entry queue it.
+        if (!barTransition.running)
+            startBarTransition();
+
+    }
+
+    function startBarTransition() {
+        if (pendingBarStyle === SettingsService.barStyle || Constants.animFast === 0) {
+            SettingsService.barStyle = pendingBarStyle;
+            pendingBarStyle = "";
+            return ;
+        }
+        barTransition.start();
+    }
 
     function trayIndexFor(widgetId) {
         if (!widgetId || !widgetId.startsWith("systemTray_"))
@@ -333,6 +356,40 @@ Item {
     }
     onOpenWidget: (widgetId) => {
         openWidgetInternal(widgetId);
+    }
+
+    SequentialAnimation {
+        id: barTransition
+
+        onFinished: {
+            if (appState.pendingBarStyle)
+                appState.startBarTransition();
+
+        }
+
+        NumberAnimation {
+            target: appState
+            property: "barSlideProgress"
+            to: 0
+            duration: Constants.animFast
+            easing.type: Easing.InQuad
+        }
+
+        ScriptAction {
+            script: {
+                SettingsService.barStyle = appState.pendingBarStyle;
+                appState.pendingBarStyle = "";
+            }
+        }
+
+        NumberAnimation {
+            target: appState
+            property: "barSlideProgress"
+            to: 1
+            duration: Constants.animNormal
+            easing.type: Easing.OutCubic
+        }
+
     }
 
     Connections {

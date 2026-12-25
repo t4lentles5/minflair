@@ -84,7 +84,6 @@ Item {
                     width: sideFlickable.width
                     widget: sidebarWindow
                     isVertical: true
-                    preloadMedia: true
                 }
 
                 ScrollIndicator.vertical: ScrollIndicator {

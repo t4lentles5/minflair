@@ -13,8 +13,8 @@ PanelWindow {
 
     required property var notificationService
     required property PanelWindow barSurface
-    property bool isShellReady: false
-    property string activeBarStyle: SettingsService.barStyle
+    required property real slideProgress
+    readonly property string activeBarStyle: SettingsService.barStyle
     readonly property real currentBarMarginTop: barSurface.barMarginTop
     readonly property real currentBarMarginSide: barSurface.barMarginSide
     readonly property real currentBarHeight: barSurface.barHeight
@@ -29,48 +29,6 @@ PanelWindow {
     readonly property QtObject activeHost: (SettingsService.barIslandMode && !root.isGameMode) ? barStrip : null
     readonly property bool needsFocus: (activeHost && activeHost.isOpen && activeHost.needsFocus)
 
-    function triggerStyleSwitch() {
-        if (!root.isShellReady || !SettingsService.settingsLoaded) {
-            root.activeBarStyle = SettingsService.barStyle;
-            return ;
-        }
-        let newStyle = SettingsService.barStyle;
-        let oldStyle = root.activeBarStyle;
-        if (oldStyle === newStyle) {
-            let isConvexMode = newStyle === "convex";
-            if (!isConvexMode && barStrip.opacity < 0.05) {
-                barExitOnlyAnim.stop();
-                barStyleSwitchAnim.stop();
-                barEntranceAnim.stop();
-                barStrip.opacity = 1;
-                barTranslate.y = 0;
-                barStrip.scale = 1;
-            }
-            return ;
-        }
-        if (newStyle !== "island") {
-            barStyleSwitchAnim.stop();
-            barEntranceAnim.stop();
-            barExitOnlyAnim.stop();
-            barStrip.opacity = 1;
-            barTranslate.y = 0;
-            barStrip.scale = 1;
-            root.activeBarStyle = newStyle;
-        } else if (oldStyle !== "island") {
-            barExitOnlyAnim.stop();
-            barStyleSwitchAnim.stop();
-            barEntranceAnim.stop();
-            root.activeBarStyle = newStyle;
-            barStrip.opacity = 1;
-            barTranslate.y = 0;
-            barStrip.scale = 1;
-        } else {
-            barExitOnlyAnim.stop();
-            barEntranceAnim.stop();
-            barStyleSwitchAnim.restart();
-        }
-    }
-
     WlrLayershell.layer: CompositorService.isNiri && needsFocus ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: {
@@ -80,24 +38,6 @@ PanelWindow {
         return CompositorService.isHyprland ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive;
     }
     color: "transparent"
-    Component.onCompleted: {
-        activeBarStyle = SettingsService.barStyle;
-    }
-    onVisibleChanged: {
-        if (visible) {
-            let isConvexMode = SettingsService.barStyle === "convex";
-            if (!isConvexMode) {
-                root.activeBarStyle = SettingsService.barStyle;
-                barExitOnlyAnim.stop();
-                barStyleSwitchAnim.stop();
-                barEntranceAnim.stop();
-                barStrip.opacity = 1;
-                barTranslate.y = 0;
-                barStrip.scale = 1;
-            }
-        }
-    }
-
     anchors {
         top: true
         bottom: true
@@ -124,155 +64,6 @@ PanelWindow {
         onCleared: {
             slurpCheckProcess.running = true;
         }
-    }
-
-    ParallelAnimation {
-        id: barExitOnlyAnim
-
-        onFinished: {
-            root.activeBarStyle = SettingsService.barStyle;
-        }
-
-        NumberAnimation {
-            target: barStrip
-            property: "opacity"
-            to: 0
-            duration: Constants.animFast
-            easing.type: Easing.OutCubic
-        }
-
-        NumberAnimation {
-            target: barTranslate
-            property: "y"
-            to: -18
-            duration: Constants.animFast
-            easing.type: Easing.OutQuad
-        }
-
-        NumberAnimation {
-            target: barStrip
-            property: "scale"
-            to: 0.94
-            duration: Constants.animFast
-            easing.type: Easing.OutQuad
-        }
-
-    }
-
-    ParallelAnimation {
-        id: barEntranceAnim
-
-        NumberAnimation {
-            target: barStrip
-            property: "opacity"
-            from: 0
-            to: 1
-            duration: Constants.animNormal
-            easing.type: Easing.OutCubic
-        }
-
-        NumberAnimation {
-            target: barTranslate
-            property: "y"
-            from: -18
-            to: 0
-            duration: Constants.animSlow
-            easing.type: Easing.OutExpo
-        }
-
-        NumberAnimation {
-            target: barStrip
-            property: "scale"
-            from: 0.94
-            to: 1
-            duration: Constants.animSlow
-            easing.type: Easing.OutExpo
-        }
-
-    }
-
-    SequentialAnimation {
-        id: barStyleSwitchAnim
-
-        ParallelAnimation {
-            NumberAnimation {
-                target: barStrip
-                property: "opacity"
-                to: 0
-                duration: Constants.animFast
-                easing.type: Easing.OutCubic
-            }
-
-            NumberAnimation {
-                target: barTranslate
-                property: "y"
-                to: -18
-                duration: Constants.animFast
-                easing.type: Easing.OutQuad
-            }
-
-            NumberAnimation {
-                target: barStrip
-                property: "scale"
-                to: 0.94
-                duration: Constants.animFast
-                easing.type: Easing.OutQuad
-            }
-
-        }
-
-        ScriptAction {
-            script: {
-                root.activeBarStyle = SettingsService.barStyle;
-                barTranslate.y = -18;
-                barStrip.scale = 0.94;
-                barStrip.opacity = 0;
-            }
-        }
-
-        ParallelAnimation {
-            NumberAnimation {
-                target: barStrip
-                property: "opacity"
-                from: 0
-                to: 1
-                duration: Constants.animNormal
-                easing.type: Easing.OutCubic
-            }
-
-            NumberAnimation {
-                target: barTranslate
-                property: "y"
-                from: -18
-                to: 0
-                duration: Constants.animSlow
-                easing.type: Easing.OutExpo
-            }
-
-            NumberAnimation {
-                target: barStrip
-                property: "scale"
-                from: 0.94
-                to: 1
-                duration: Constants.animSlow
-                easing.type: Easing.OutExpo
-            }
-
-        }
-
-    }
-
-    Connections {
-        function onSettingsLoadedChanged() {
-            if (SettingsService.settingsLoaded)
-                root.activeBarStyle = SettingsService.barStyle;
-        }
-
-        function onBarStyleChanged() {
-            root.triggerStyleSwitch();
-        }
-
-        target: SettingsService
     }
 
     Item {
@@ -302,20 +93,10 @@ PanelWindow {
             notificationService: root.notificationService
             mainPanelWidget: null
             x: root.isPill ? 0 : root.currentBarMarginSide
-            y: root.currentBarMarginTop
+            y: root.currentBarMarginTop - (1 - root.slideProgress) * (root.currentBarMarginTop + height + Constants.sizeXs)
             width: root.isPill ? root.width : (root.width - root.currentBarMarginSide * 2)
             height: (SettingsService.barIslandMode && barStrip.currentHeight > 0) ? barStrip.currentHeight : root.currentBarHeight
             transformOrigin: Item.Top
-            Component.onCompleted: {
-                root.isShellReady = true;
-            }
-            transform: [
-                Translate {
-                    id: barTranslate
-
-                    y: 0
-                }
-            ]
         }
 
     }
@@ -347,7 +128,7 @@ PanelWindow {
         // Center (Island)
         Region {
             x: root.isPill ? (barStrip.x + barStrip.centerX - 16) : 0
-            y: Math.max(0, barStrip.y - 24)
+            y: Math.min(0, barStrip.y)
             width: root.isPill ? (barStrip.centerWidth + 32) : 0
             height: root.isPill ? (barStrip.height + 40) : 0
         }

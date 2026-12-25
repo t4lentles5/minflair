@@ -144,12 +144,14 @@ ShellRoot {
     BarOverlayWindow {
         notificationService: globalNotificationService
         barSurface: barSurface
+        slideProgress: AppState.barSlideProgress
         visible: SettingsService.settingsLoaded
     }
 
     ConvexDesktop {
         id: convexDesktopSurface
 
+        slideProgress: AppState.barSlideProgress
         notificationService: globalNotificationService
         visible: SettingsService.settingsLoaded
     }

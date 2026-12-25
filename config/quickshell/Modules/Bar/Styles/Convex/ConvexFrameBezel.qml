@@ -14,7 +14,6 @@ Item {
     property int bezelSize: DisplayProfileService.gameModeActive ? 0 : Constants.sizeXs
     property int innerRadius: Constants.size4Xl
     property real fsTransitionProg: 1
-    property bool enableTransitionAnim: false
     property real expandOffset: (hasFrame && isShellReady && fsTransitionProg > 0.01) ? 0 : 28
     property real topBezelProg: 0
     // Only the side rails and bottom edge cast a shadow. Include the rounded
@@ -25,7 +24,7 @@ Item {
 
     anchors.fill: parent
     anchors.topMargin: barHeight
-    opacity: (hasFrame && isShellReady) ? fsTransitionProg : 0
+    opacity: (hasFrame && isShellReady) ? fsTransitionProg * AppState.barSlideProgress : 0
     visible: opacity > 0.001
 
     Shape {
@@ -104,6 +103,8 @@ Item {
     }
 
     Behavior on expandOffset {
+        enabled: AppState.barSlideProgress === 1
+
         NumberAnimation {
             duration: Constants.animNormal
             easing.type: Easing.OutCubic
@@ -112,6 +113,8 @@ Item {
     }
 
     Behavior on opacity {
+        enabled: AppState.barSlideProgress === 1
+
         NumberAnimation {
             duration: Constants.animNormal
             easing.type: (root.hasFrame) ? Easing.OutCubic : Easing.InCubic

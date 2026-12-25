@@ -27,9 +27,9 @@ AppContainer {
                 "text": "Edge",
                 "value": "edge"
             }]
-            currentValue: SettingsService.barStyle
+            currentValue: AppState.selectedBarStyle
             onActivated: (value) => {
-                SettingsService.barStyle = value;
+                AppState.switchBarStyle(value);
             }
         }
 
