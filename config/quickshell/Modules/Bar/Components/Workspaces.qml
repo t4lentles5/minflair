@@ -9,7 +9,8 @@ import qs.Core.Utils
 Item {
     id: root
 
-    property color bgColor: Qt.alpha(Theme.bg, 0)
+    property color bgColor: SettingsService.workspaceStyle === "dots" ? Theme.bgSecondary : Qt.alpha(Theme.bg, 0)
+    readonly property real horizontalPadding: bgColor.a > 0 ? containerPadding : 0
     property bool compact: false
     property int customHeight: compact ? Constants.barIndicatorHeight : SettingsService.barWidgetHeight
     property real containerPadding: compact ? 8 : 10
@@ -26,7 +27,7 @@ Item {
         return workspace.hasWindows ? Math.max(maxId, workspace.position) : maxId;
     }, 1)
     property real availableWidth: Infinity
-    readonly property int capacity: Math.max(1, Math.floor((availableWidth + dotSpacing - (circles ? 0 : activePillWidth - dotHeight)) / (dotHeight + dotSpacing)))
+    readonly property int capacity: Math.max(1, Math.floor((availableWidth - 2 * horizontalPadding + dotSpacing - (circles ? 0 : activePillWidth - dotHeight)) / (dotHeight + dotSpacing)))
     readonly property int currentIndex: usesNumberedWorkspaces ? activeWsId - 1 : workspaces.findIndex(ws => ws.id === activeWsId)
     readonly property int firstIndex: Math.max(0, Math.min(slotCount - capacity, currentIndex - Math.floor(capacity / 2)))
     readonly property int slotCount: usesNumberedWorkspaces ? visibleWorkspaceCount : workspaces.length
@@ -64,7 +65,7 @@ Item {
     Layout.preferredHeight: customHeight
     Layout.preferredWidth: implicitWidth
     Layout.alignment: Qt.AlignVCenter
-    implicitWidth: Math.round(hLayout.implicitWidth + (root.bgColor.a > 0 ? containerPadding * 2 : 0))
+    implicitWidth: Math.round(hLayout.implicitWidth + 2 * horizontalPadding)
     width: implicitWidth
 
     Rectangle {
