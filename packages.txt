@@ -117,6 +117,7 @@ tesseract-data-eng
 tesseract-data-spa
 tree-sitter-cli
 noto-fonts
+noto-fonts-cjk
 ttf-liberation
 ttf-roboto
 zoxide
