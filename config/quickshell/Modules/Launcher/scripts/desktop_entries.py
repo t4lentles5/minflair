@@ -25,7 +25,7 @@ def iter_desktop_entries(*, sort_files=False):
             files = sorted(files)
 
         for path in files:
-            config = configparser.ConfigParser(interpolation=None)
+            config = configparser.ConfigParser(interpolation=None, strict=False)
             try:
                 config.read(path, encoding="utf-8")
             except (configparser.Error, UnicodeError, OSError):
