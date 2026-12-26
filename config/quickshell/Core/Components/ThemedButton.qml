@@ -6,7 +6,9 @@ Rectangle {
     id: root
 
     property string text: ""
-    property color textColor: Theme.accent
+    property string icon: ""
+    property color textColor: primary ? Theme.opaqueBg : Theme.fg
+    property bool primary: false
     property bool disabled: false
     property alias mouseArea: buttonMouse
 
@@ -14,17 +16,60 @@ Rectangle {
 
     implicitWidth: buttonLayout.implicitWidth + Constants.sizeLg * 2
     implicitHeight: buttonLayout.implicitHeight + Constants.sizeLg
-    radius: Constants.sizeLg
-    color: root.disabled ? Theme.bgSecondary : (buttonMouse.containsMouse ? Theme.bgTertiary : Theme.bgSecondary)
-    scale: (buttonMouse.pressed && !root.disabled) ? 0.95 : 1
-    border.width: root.disabled ? 0 : 1
-    border.color: root.disabled ? Theme.muted : Theme.accent
+    radius: Constants.sizeSm
+    color: disabled ? Theme.bgSecondary : buttonMouse.pressed ? Theme.bgPressed : buttonMouse.containsMouse ? Theme.bgHover : Theme.bgSelected
+    scale: (buttonMouse.pressed && !root.disabled) ? Constants.controlPressedScale : 1
+    border.width: primary || disabled ? 0 : Constants.hairline
+    border.color: !disabled && (buttonMouse.containsMouse || buttonMouse.pressed) ? Theme.muted : Theme.border
+    gradient: primary && !disabled ? primaryFill : null
+
+    Gradient {
+        id: primaryFill
+
+        orientation: Gradient.Horizontal
+
+        GradientStop {
+            position: 0
+            color: Theme.accent
+        }
+
+        GradientStop {
+            position: 1
+            color: Theme.accentComplementary
+        }
+
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        radius: root.radius
+        color: Theme.white
+        opacity: root.primary && buttonMouse.containsMouse && !root.disabled ? Theme.bgAccent.a : 0
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Constants.animUltraFast
+            }
+
+        }
+
+    }
 
     Row {
         id: buttonLayout
 
         anchors.centerIn: parent
         spacing: Constants.sizeXs
+        scale: root.enabled && !root.disabled && buttonMouse.containsMouse && !buttonMouse.pressed ? Constants.buttonContentHoverScale : 1
+
+        SvgIcon {
+            visible: root.icon !== ""
+            icon: root.icon
+            iconSize: Constants.sizeLg
+            iconColor: root.disabled ? Theme.muted : root.textColor
+            flat: true
+            anchors.verticalCenter: parent.verticalCenter
+        }
 
         ThemedText {
             text: root.text
@@ -32,6 +77,14 @@ Rectangle {
             color: root.disabled ? Theme.muted : root.textColor
             visible: root.text !== ""
             anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: Constants.animUltraFast
+                easing.type: Easing.OutCubic
+            }
+
         }
 
     }
@@ -51,7 +104,8 @@ Rectangle {
 
     Behavior on scale {
         NumberAnimation {
-            duration: Constants.animUltraFast
+            duration: buttonMouse.pressed ? Constants.animUltraFast : Constants.animFast
+            easing.type: Easing.OutCubic
         }
 
     }
@@ -63,8 +117,8 @@ Rectangle {
 
     }
 
-    Behavior on border.width {
-        NumberAnimation {
+    Behavior on border.color {
+        ColorAnimation {
             duration: Constants.animFast
         }
 

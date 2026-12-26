@@ -1,118 +1,154 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import Quickshell
 import qs.Core
 import qs.Core.Components
 import qs.Core.Services
 
 AppSidebar {
-    id: sidebarRoot
+    id: sidebar
 
-    property int activeTab: 0
+    required property int activeTab
+    required property var tabs
+    required property var order
+    readonly property int aboutTab: 7
+    readonly property string query: searchBox.text.trim().toLowerCase()
+    readonly property var results: order.filter(tabId => {
+        if (!query)
+            return tabId !== aboutTab;
+
+        const tab = tabs[tabId];
+        const keywords = [tab.title, tab.category, tab.subtitle].join(" ").toLowerCase();
+        return query.split(/\s+/).every(word => keywords.includes(word));
+    })
+    readonly property alias searchField: searchBox
 
     signal tabClicked(int index)
 
-    title: "SETTINGS"
-    subtitle: "PREFERENCES & CUSTOMIZATION"
-
-    // Section 1: DESKTOP
-    SidebarSectionLabel {
-        text: "DESKTOP"
+    function selectTab(tabId) {
+        searchBox.text = "";
+        sidebar.forceActiveFocus();
+        sidebar.tabClicked(tabId);
     }
 
-    // Appearance (Tab 0)
-    SidebarNavItem {
-        iconName: "color-palette"
-        labelText: "Appearance"
-        isActive: sidebarRoot.activeTab === 0
-        onRowClicked: sidebarRoot.tabClicked(0)
+    Component.onCompleted: moveIndicator(false)
+    onActiveTabChanged: moveIndicator(true)
+    onResultsChanged: Qt.callLater(moveIndicator, false)
+
+    function moveIndicator(animate: bool) {
+        if (!entries || !indicator)
+            return;
+
+        const index = results.indexOf(activeTab);
+        const row = showFooter && activeTab === aboutTab ? aboutRow : entries.itemAt(index)?.navRow ?? null;
+        if (indicator.parent === row)
+            return;
+
+        // Keep the current visual position when switching rows mid-animation.
+        const slide = animate && row && indicator.parent && indicator.visible && Constants.animNormal > 0;
+        const startY = slide ? indicator.mapToItem(row, 0, 0).y : 0;
+        motion.stop();
+        indicator.parent = row;
+        offset.y = 0;
+        if (slide) {
+            motion.from = startY - indicator.y;
+            motion.start();
+        }
     }
 
-    // Wallpaper (Tab 8)
-    SidebarNavItem {
-        iconName: "picture"
-        labelText: "Wallpaper"
-        isActive: sidebarRoot.activeTab === 8
-        onRowClicked: sidebarRoot.tabClicked(8)
+    Rectangle {
+        id: indicator
+
+        parent: null
+        anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+        x: Constants.size2Xs
+        width: Constants.size2Xs
+        height: Constants.sizeXl
+        radius: width / 2
+        color: Theme.accent
+        transform: Translate {
+            id: offset
+
+            NumberAnimation on y {
+                id: motion
+
+                running: false
+                to: 0
+                duration: Constants.animNormal
+                easing.type: Easing.OutCubic
+            }
+        }
     }
 
-    // Desktop Bar (Tab 1)
-    SidebarNavItem {
-        iconName: "bar"
-        labelText: "Desktop Bar"
-        isActive: sidebarRoot.activeTab === 1
-        onRowClicked: sidebarRoot.tabClicked(1)
+    showFooter: sidebar.query.length === 0
+
+    search: AppSearchBar {
+        id: searchBox
+
+        placeholderText: "Search settings (/)"
+        Keys.onEscapePressed: {
+            text = "";
+            sidebar.forceActiveFocus();
+        }
+        onAccepted: {
+            if (sidebar.results.length)
+                sidebar.selectTab(sidebar.results[0]);
+        }
+        onTextChanged: sidebar.scrollToTop()
     }
 
-    // Visual Effects (Tab 2)
-    SidebarNavItem {
-        iconName: "sparkles"
-        labelText: "Visual Effects"
-        isActive: sidebarRoot.activeTab === 2
-        onRowClicked: sidebarRoot.tabClicked(2)
+    GhostEmptyState {
+        visible: sidebar.results.length === 0
+        Layout.fillWidth: true
+        Layout.topMargin: Constants.sizeLg
+        compact: true
+        icon: "search"
+        text: "No sections found"
+        description: "Press Esc to clear the search."
     }
 
-    // Windows & Display (Tab 3)
-    SidebarNavItem {
-        iconName: "monitor"
-        labelText: "Windows & Display"
-        isActive: sidebarRoot.activeTab === 3
-        onRowClicked: sidebarRoot.tabClicked(3)
+    Repeater {
+        id: entries
+
+        model: sidebar.results
+
+        ColumnLayout {
+            id: entry
+
+            required property int index
+            required property int modelData
+            readonly property alias navRow: navItem
+            readonly property var tab: sidebar.tabs[modelData]
+
+            Layout.fillWidth: true
+            spacing: 0
+
+            SidebarSectionLabel {
+                visible: entry.index === 0 || sidebar.tabs[sidebar.results[entry.index - 1]]?.category !== entry.tab.category
+                sectionTopMargin: entry.index === 0 ? 0 : Constants.sizeXl
+                text: entry.tab.category
+            }
+
+            SidebarNavItem {
+                id: navItem
+
+                iconName: entry.tab.icon
+                labelText: entry.tab.title
+                isActive: sidebar.activeTab === entry.modelData
+                onRowClicked: sidebar.selectTab(entry.modelData)
+            }
+        }
     }
 
-    // Section 2: INPUT & HARDWARE
-    SidebarSectionLabel {
-        text: "INPUT & HARDWARE"
-        sectionTopMargin: Constants.sizeSm
-    }
 
-    // Mouse & Touchpad (Tab 5)
-    SidebarNavItem {
-        iconName: "cursor"
-        labelText: "Mouse & Touchpad"
-        isActive: sidebarRoot.activeTab === 5
-        onRowClicked: sidebarRoot.tabClicked(5)
-    }
+    footer: SidebarNavItem {
+        id: aboutRow
 
-    // Keyboard & Clipboard (Tab 6)
-    SidebarNavItem {
-        iconName: "keyboard"
-        labelText: "Keyboard & Clipboard"
-        isActive: sidebarRoot.activeTab === 6
-        onRowClicked: sidebarRoot.tabClicked(6)
+        iconName: sidebar.tabs[sidebar.aboutTab].icon
+        labelText: sidebar.tabs[sidebar.aboutTab].title
+        isActive: sidebar.activeTab === sidebar.aboutTab
+        onRowClicked: sidebar.selectTab(sidebar.aboutTab)
     }
-
-    // Section 3: MANAGEMENT
-    SidebarSectionLabel {
-        text: "MANAGEMENT"
-        sectionTopMargin: Constants.sizeSm
-    }
-
-    // Integrations & Apps (Tab 4)
-    SidebarNavItem {
-        iconName: "apps"
-        labelText: "Integrations & Apps"
-        isActive: sidebarRoot.activeTab === 4
-        onRowClicked: sidebarRoot.tabClicked(4)
-    }
-
-    // Section 4: ABOUT
-    SidebarSectionLabel {
-        text: "ABOUT"
-        sectionTopMargin: Constants.sizeSm
-    }
-
-    // About System (Tab 7 - System Info)
-    SidebarNavItem {
-        iconName: "info"
-        labelText: "About System"
-        isActive: sidebarRoot.activeTab === 7
-        onRowClicked: sidebarRoot.tabClicked(7)
-    }
-
-    Item {
-        Layout.preferredHeight: Constants.sizeMd
-    }
-
 }

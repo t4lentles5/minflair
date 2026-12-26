@@ -2,7 +2,10 @@
 
 # Minflair
 
-**One desktop. Two compositors. Endless possibilities.**
+**Minimal by design. Beautiful in every detail.**
+
+Minflair is a modular Arch Linux desktop for Hyprland and Niri, powered by Quickshell.
+Soft curves, subtle transitions and colors drawn from your wallpaper tie the desktop together.
 
 A modular Arch Linux desktop built with Quickshell for Hyprland and Niri, with two shell styles and a palette that follows your wallpaper.
 
@@ -14,12 +17,20 @@ A modular Arch Linux desktop built with Quickshell for Hyprland and Niri, with t
 
 ## Make it yours
 
-- **Two shell styles.** Convex wraps widgets and tools into curved screen edges. Island uses a floating pill bar that expands for media, notifications and quick controls. Switch styles in Settings.
-- **Hyprland and Niri.** Install either compositor or keep both and select one at login. Minflair adapts workspaces, shortcuts and capture tools to your session. [Niri setup and shortcuts](docs/SETUP.md#niri-keyboard-shortcuts)
-- **A palette from your wallpaper.** Colors update across the shell, terminals, Neovim, GTK, Qt, SDDM and supported apps such as Obsidian. Pick a dominant color for the accent and crop or preview wallpapers in Settings.
-- **Everyday tools.** Search apps, calculate expressions, run quick commands and recall clipboard items. Use grouped notifications, media controls with a live visualizer, a calendar, Pomodoro, hardware controls and system metrics from either shell style. Screen capture includes region and window screenshots, a delay, OCR and recording.
-- **Gaming mode.** Switch to a compact bar and a gaming power profile that disables compositor effects and enables VRR on supported displays.
-- **More desktop tools.** Manage Arch and AUR packages in a graphical app and lock your session with a wallpaper-matched screen. Minflair also offers a Zsh and Starship setup with Kitty, LazyGit and Neovim, plus an optional 80% charge limit on supported laptops.
+- **Hyprland and Niri** — Choose either compositor or install both. Minflair adapts the bar, workspaces, settings, shortcuts, and capture tools to the active session.
+- **Welcome tour and update highlights** — Find the default shortcuts for your compositor after installation and see up to three release highlights after an update. See the [desktop notices](docs/INSTALL.md#desktop-notices).
+- **Unique shell styles** — Switch live between **Convex**, **Island** and the new **Edge** top bar in Settings → Desktop Bar. [See what’s new in 2.6.0](CHANGELOG.md#260---2026-12-25).
+- **Adaptive wallpaper theming** — Your bar, terminals, Neovim, GTK, Qt, SDDM, Obsidian and supported apps follow the active wallpaper in real time. On colorful wallpapers you can pick which of the dominant colors drives the accent.
+- **Unified OSD and hardware controls** — Volume, microphone, brightness, keyboard locks, touchpad toggles and power alerts, integrated into the active bar style.
+- **Settings center and wallpaper tools** — Preview images and MP4 or WebM videos with `Ctrl+Alt+W`. Quickshell renders wallpapers directly. Crop a photo, GIF or video for your avatar and banner in Settings → Profile.
+- **Aeri (YouTube Music)** — The optional `aeri` component installs `ytm-rs-bin` from the AUR and syncs the player’s accent and background. Pass `--exclude aeri` to skip both during installation or update.
+- **Music, notifications and calendar** — Media controls with a live visualizer, grouped notifications and a calendar shared by all three bar styles.
+- **Smart launcher and clipboard** — App search with an inline calculator, web search prefixes, quick commands and clipboard history.
+- **Pomodoro and system monitor** — Focus cycles with notifications, plus live CPU, GPU, RAM and storage metrics.
+- **Gaming mode** — A lightweight bar and gaming power profile, with compositor tuning for VRR and visual effects on Hyprland and Niri.
+- **Package manager and lock screen** — A graphical Arch/AUR package store and a wallpaper-matched lock screen with PAM authentication.
+- **Developer-ready terminal** — Zsh, Starship, fast directory jumping, LazyGit, kitty layouts and a theme-synced Neovim setup.
+- **Battery health protection** — Optional 80% charge limit for supported laptops.
 
 ## Quick Install
 
@@ -246,7 +257,7 @@ Switch between Convex and Island from the Settings app.
 
 Control Center, Notifications, Music and Dashboard open along the top curve. Launcher, Clipboard and Wallpaper Selector open along the bottom.
 
-<img src="./assets/convex.webp" alt="Convex Style Preview" />
+<img src="./assets/convex.png" alt="Convex Style Preview" />
 
 ### Island
 
@@ -254,7 +265,13 @@ Notifications, media playback and quick controls expand from the center of the f
 
 <img src="./assets/island.webp" alt="Island Style Preview" />
 
-### Gaming Mode
+### Edge Style
+
+A minimalist bar with soft curves, centered along the top of the screen.
+
+<img src="./assets/edge.png" alt="Edge Style Preview" />
+
+### 🎮 Gaming Mode
 
 A compact bar for gaming sessions with a gaming power profile. On Hyprland
 and Niri, the profile disables compositor effects and enables VRR on supported
@@ -308,7 +325,7 @@ The `minflair-sddm` login theme uses your active wallpaper and supports a profil
 
 ### On-Screen Display
 
-Both shell styles show feedback for volume, microphone mute, brightness, Caps Lock, Num Lock, touchpad toggles, power alerts and screen capture.
+Centralized, minimal on-screen displays integrated natively into Quickshell IPC across Convex, Island and Edge. Delivers instant visual feedback for volume, microphone mute, display brightness, Caps/Num Lock keys, touchpad toggles, power notifications, and screen capture actions.
 
 <img src="./assets/osd.webp" alt="OSD Preview" />
 
@@ -317,7 +334,7 @@ Both shell styles show feedback for volume, microphone mute, brightness, Caps Lo
 - **Notification Center**: Dedicated panel for alert history with per-app grouping, expandable stacks, and an unread badge on the bar.
 - **Music & Visualizer**: Sleek media player with album artwork, live audio bars, and seek control.
 - **Smart Launcher & Clipboard**: Keyboard-driven app search with calculator, web search prefixes, quick commands, and clipboard history management.
-- **Calendar**: Unified calendar popup shared across Convex and Island styles.
+- **Calendar**: Unified calendar popup shared across Convex, Island and Edge.
 - **System Usage**: CPU, GPU, memory, and storage monitoring with live metrics and per-disk details.
 - **Screen Capture**: All-in-one screenshot tool (region/window/delay/OCR) and screen recorder.
 

@@ -1,11 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
-import qs.Core
 import qs.Core.Services
 import qs.Modules.Bar // For BarStyleConfig
 import qs.Modules.Bar.Components
 
-Item {
+AnimatedBarItem {
     id: root
 
     property string widgetType: "none"
@@ -13,19 +12,17 @@ Item {
     property bool isExpanded: mainBar && mainBar.isExpanded !== undefined ? mainBar.isExpanded : false
     property bool isCenterSlot: false
     property bool islandOnly: false
-    property bool animateTransitions: true
+
     // visibleInSlot logic based on the mainBar contract.
-    readonly property bool shouldShow: {
+    shouldShow: {
         if (widgetType === "none")
             return false;
 
         if (widgetType === "recording")
-            return RecorderService.running;
+            return RecorderService.counting;
 
         if (widgetType === "media") {
-            let p = MprisService.activePlayer;
-            let rawHas = p !== null && (((p.trackTitle || "").trim() !== "") || ((p.trackArtist || "").trim() !== ""));
-            let hasMedia = (loader.item && loader.item.hasMedia !== undefined) ? loader.item.hasMedia : rawHas;
+            const hasMedia = loader.item?.hasMedia ?? MprisService.hasTrack;
             if (!hasMedia && (!loader.item || loader.item.implicitWidth <= 0.5))
                 return false;
 
@@ -48,49 +45,7 @@ Item {
         // Standard convex bar behavior
         return true;
     }
-    readonly property real targetWidth: loader.item ? (loader.item.implicitWidth > 0 ? loader.item.implicitWidth : (loader.item.Layout && loader.item.Layout.preferredWidth !== undefined ? loader.item.Layout.preferredWidth : 0)) : 0
-
-    implicitWidth: shouldShow ? targetWidth : 0
-    implicitHeight: SettingsService.barWidgetHeight
-    width: Layout.preferredWidth >= 0 ? Layout.preferredWidth : implicitWidth
-    height: Layout.preferredHeight >= 0 ? Layout.preferredHeight : implicitHeight
-    visible: (opacity > 0.001) && (Layout.preferredWidth > 0.5)
-    clip: state !== "visible"
-    Layout.alignment: Qt.AlignVCenter
-    Layout.preferredHeight: SettingsService.barWidgetHeight
-    state: (shouldShow && targetWidth > 0.5) ? "visible" : "hidden"
-    states: [
-        State {
-            name: "visible"
-
-            PropertyChanges {
-                target: root
-                Layout.preferredWidth: root.targetWidth
-                opacity: 1
-            }
-
-        },
-        State {
-            name: "hidden"
-
-            PropertyChanges {
-                target: root
-                Layout.preferredWidth: 0
-                opacity: 0
-            }
-
-        }
-    ]
-    transitions: [
-        Transition {
-            NumberAnimation {
-                properties: "Layout.preferredWidth,opacity"
-                duration: root.animateTransitions ? Constants.animNormal : 0
-                easing.type: Easing.OutCubic
-            }
-
-        }
-    ]
+    targetWidth: loader.item ? (loader.item.implicitWidth > 0 ? loader.item.implicitWidth : (loader.item.Layout && loader.item.Layout.preferredWidth !== undefined ? loader.item.Layout.preferredWidth : 0)) : 0
 
     Loader {
         id: loader

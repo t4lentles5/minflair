@@ -87,6 +87,13 @@ curl
 unrar
 socat
 qt6-imageformats
+fontconfig
+glib2
+dbus
+qt6-multimedia-ffmpeg
+python-pyte
+python-pillow
+zenity
 mpv
 fnm
 polkit-gnome
@@ -94,7 +101,6 @@ ntfs-3g
 libnotify
 gnome-keyring
 libsecret
-awww
 playerctl
 ffmpeg
 exfatprogs
@@ -114,6 +120,7 @@ tesseract-data-eng
 tesseract-data-spa
 tree-sitter-cli
 noto-fonts
+noto-fonts-cjk
 ttf-liberation
 ttf-roboto
 zoxide

@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import qs.Core
 import qs.Core.Components
@@ -20,8 +19,14 @@ ColumnLayout {
 
     }
 
-    spacing: Constants.sizeLg
-    implicitWidth: Math.max(500, quickSettings.implicitWidth)
+    function openSettings() {
+        AppState.pendingSettingsTab = AppState.profileSettingsTab;
+        AppState.closeWidget("controlCenter");
+        AppState.openWidget("minflair_settings");
+    }
+
+    spacing: Constants.panelCardSpacing
+    implicitWidth: Math.max(Constants.controlCenterWidth, quickSettings.implicitWidth)
     Layout.fillWidth: true
     Layout.fillHeight: true
 
@@ -34,19 +39,48 @@ ColumnLayout {
         ignoreUnknownSignals: true
     }
 
+    RowLayout {
+        Layout.fillWidth: true
+        visible: quickSettings.activePageIndex === 0
+        spacing: Constants.sizeXs
+
+        ThemedText {
+            Layout.fillWidth: true
+            text: "Control Center"
+            customSize: Constants.sizeLg
+            font.bold: true
+            elide: Text.ElideRight
+        }
+
+        SvgIconButton {
+            id: generalSettings
+
+            bgColor: Theme.bgSecondary
+            hoverColor: Theme.accent
+            icon: "settings"
+            iconSize: Constants.sizeLg
+            padding: Constants.sizeXs
+            onClicked: root.openSettings()
+
+            ThemedTooltip {
+                visible: generalSettings.hovered
+                text: "Settings"
+            }
+
+        }
+
+    }
+
     QuickSettings {
         id: quickSettings
 
         Layout.fillWidth: true
         Layout.fillHeight: true
-        quickSettingsOpen: root.isWidgetOpen
+        quickSettingsOpen: root.visible && root.isWidgetOpen
         notificationService: root.notificationService
-        extraExpandedHeight: performanceWidget.implicitHeight + root.spacing
     }
 
     PerformanceWidget {
-        id: performanceWidget
-
         Layout.fillWidth: true
         visible: quickSettings.activePageIndex === 0
     }

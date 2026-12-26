@@ -8,6 +8,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -137,18 +138,30 @@ def update_kitty_font(home: Path, font_family: str) -> None:
         )
 
 
-def update_sddm(font_name: str) -> None:
+def update_sddm(home: Path, font_name: str) -> None:
     """Update the SDDM runtime font preferences."""
     # Only the keys the login theme consumes are written, so credentials never
     # reach the world readable /var/tmp copy.
     sddm_prefs = Path("/var/tmp/sddm-theme/settings_prefs.json")
+    public = {"fontFamily": font_name}
+    try:
+        prefs = json.loads((home / ".cache/quickshell/settings_prefs.json").read_text())
+        if isinstance(prefs, dict):
+            if isinstance(prefs.get("clock24h"), bool):
+                public["clock24h"] = prefs["clock24h"]
+            if type(prefs.get("fontScale")) in (int, float):
+                public["fontScale"] = prefs["fontScale"]
+    except (OSError, ValueError):
+        pass
+
     try:
         sddm_prefs.parent.mkdir(parents=True, exist_ok=True)
-        tmp_prefs = sddm_prefs.with_suffix(".tmp")
-        with open(tmp_prefs, "w", encoding="utf-8") as handle:
-            json.dump({"fontFamily": font_name}, handle, indent=2)
-        tmp_prefs.replace(sddm_prefs)
-        sddm_prefs.chmod(0o644)
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=sddm_prefs.parent, delete=False
+        ) as handle:
+            json.dump(public, handle, indent=2)
+            os.fchmod(handle.fileno(), 0o644)
+        Path(handle.name).replace(sddm_prefs)
     except Exception as exc:
         print(
             f"Warning: Failed to update {sddm_prefs} font: {exc}",
@@ -200,7 +213,7 @@ def apply_font(font_name, font_size, home=None, is_enabled=None):
         if is_enabled("kitty"):
             update_kitty(home, font_size)
         if is_enabled("sddm"):
-            update_sddm(font_name)
+            update_sddm(home, font_name)
 
     update_quickshell(home, font_name)
 

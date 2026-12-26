@@ -6,14 +6,21 @@ import qs.Core.Services
 pragma Singleton
 
 Item {
+    // Clearing activeWidget also closes all bar widgets.
+
     id: appState
 
     property string activeWidget: ""
+    property string lastCaptureTarget: "full"
     property var activeWidgetsList: []
     readonly property bool isFocusWidgetOpen: isWidgetOpen("launcher") || isWidgetOpen("clipboard") || isWidgetOpen("wallpaper") || isWidgetOpen("powerMenu") || isWidgetOpen("screenshot")
+    readonly property int profileSettingsTab: 10
     property int pendingSettingsTab: -1
     property var launcherApps: []
     property bool socketsCleaned: true
+    property string pendingBarStyle: ""
+    readonly property string selectedBarStyle: pendingBarStyle || SettingsService.barStyle
+    property real barSlideProgress: 1
     property real islandWidth: 180
     property real islandHeight: Constants.islandBarHeight
     property alias barIslandWidth: appState.islandWidth
@@ -31,13 +38,7 @@ Item {
     property real activeNotificationHeight: 0
     readonly property var focusWidgets: ["launcher", "clipboard", "wallpaper", "screenshot", "powerMenu"]
     readonly property var standaloneWindows: ["minflair_settings", "minflair_keybinds", "packagemanager", "pomodoro"]
-    readonly property int activeTrayIndex: {
-        if (!activeWidget || !activeWidget.startsWith("systemTray_"))
-            return -1;
-
-        const idx = parseInt(activeWidget.split("_")[1]);
-        return isNaN(idx) ? -1 : idx;
-    }
+    readonly property int activeTrayIndex: trayIndexFor(activeWidget)
     readonly property var resolvedTrayItem: {
         if (isTrayItemPresent(activeTrayItem))
             return activeTrayItem;
@@ -53,11 +54,39 @@ Item {
     signal toggleWidget(string widgetId)
     signal openWidget(string widgetId)
 
+    function switchBarStyle(style) {
+        if (style === selectedBarStyle)
+            return ;
+
+        pendingBarStyle = style;
+        // During the exit the last selection wins. During entry queue it.
+        if (!barTransition.running)
+            startBarTransition();
+
+    }
+
+    function startBarTransition() {
+        if (pendingBarStyle === SettingsService.barStyle || Constants.animFast === 0) {
+            SettingsService.barStyle = pendingBarStyle;
+            pendingBarStyle = "";
+            return ;
+        }
+        barTransition.start();
+    }
+
+    function trayIndexFor(widgetId) {
+        if (!widgetId || !widgetId.startsWith("systemTray_"))
+            return -1;
+
+        const idx = parseInt(widgetId.split("_")[1]);
+        return isNaN(idx) ? -1 : idx;
+    }
+
     function isBarWidget(id) {
         if (!id)
             return false;
 
-        return id === "dashboard" || id === "controlCenter" || id === "notificationsCenter" || id === "music" || id === "calendar" || id === "systemUsage" || id.startsWith("systemTray_");
+        return id === "dashboard" || id === "controlCenter" || id === "notificationsCenter" || id === "music" || id === "calendar" || id.startsWith("systemTray_");
     }
 
     function isFocusWidget(id) {
@@ -65,7 +94,7 @@ Item {
     }
 
     function isBarOverlayWidget(id) {
-        return isFocusWidget(id) || isBarWidget(id);
+        return id !== "screenshot" && (isFocusWidget(id) || isBarWidget(id));
     }
 
     function isStandaloneWindow(id) {
@@ -143,8 +172,7 @@ Item {
             return ;
         }
         for (let i = 0; i < ids.length; i++) {
-            const idx = parseInt(ids[i].split("_")[1]);
-            if (isNaN(idx) || !trayItemAt(idx))
+            if (!trayItemAt(trayIndexFor(ids[i])))
                 closeWidget(ids[i]);
 
         }
@@ -181,10 +209,19 @@ Item {
     }
 
     function getSlot(widgetId, barStyle) {
+        const s = barStyle || SettingsService.barStyle;
+        if (s === "edge") {
+            if (widgetId === "calendar")
+                return "left";
+
+            // Capture has its own window but occupies the same edge as the drawer.
+            if (widgetId === "music" || isFocusWidget(widgetId))
+                return "bottom";
+
+        }
         if (isFocusWidget(widgetId))
             return "focus";
 
-        let s = barStyle || SettingsService.barStyle;
         if (s === "island")
             return "center";
 
@@ -192,7 +229,7 @@ Item {
         if (widgetId === "dashboard")
             return "left";
 
-        if (widgetId === "music" || widgetId === "calendar" || widgetId === "systemUsage")
+        if (widgetId === "music" || widgetId === "calendar")
             return "center";
 
         if (widgetId === "controlCenter" || widgetId === "notificationsCenter" || widgetId.startsWith("systemTray_"))
@@ -205,7 +242,8 @@ Item {
         if (!widgetId)
             return ;
 
-        if (widgetId.startsWith("systemTray_") || activeWidget === widgetId) {
+        const restorePrevious = SettingsService.barEdgeMode || (SettingsService.barConvexMode && widgetId === "screenshot" && activeWidget === widgetId);
+        if (widgetId.startsWith("systemTray_") || (activeWidget === widgetId && !restorePrevious)) {
             activeTrayItem = null;
             activeTrayItemPinned = false;
         }
@@ -216,7 +254,7 @@ Item {
             activeWidgetsList = next;
         }
         if (activeWidget === widgetId)
-            activeWidget = "";
+            activeWidget = restorePrevious && activeWidgetsList.length ? activeWidgetsList[activeWidgetsList.length - 1] : "";
 
     }
 
@@ -235,13 +273,16 @@ Item {
         // yet. Pin the current item so closing its application also closes
         // the menu instead of showing whichever item takes over the index.
         if (widgetId.startsWith("systemTray_") && !isTrayItemValid(activeTrayItem)) {
-            const index = parseInt(widgetId.split("_")[1]);
-            const item = isNaN(index) ? null : trayItemAt(index);
+            const item = trayItemAt(trayIndexFor(widgetId));
             if (item)
                 activeTrayItem = item;
 
         }
         let slot = getSlot(widgetId);
+        if (SettingsService.barEdgeMode && slot === "right" && !widgetId.startsWith("systemTray_")) {
+            activeTrayItem = null;
+            activeTrayItemPinned = false;
+        }
         // Rule 1: Focus widgets close each other, but do NOT close bar widgets
         if (slot === "focus") {
             let next = [];
@@ -315,6 +356,40 @@ Item {
     }
     onOpenWidget: (widgetId) => {
         openWidgetInternal(widgetId);
+    }
+
+    SequentialAnimation {
+        id: barTransition
+
+        onFinished: {
+            if (appState.pendingBarStyle)
+                appState.startBarTransition();
+
+        }
+
+        NumberAnimation {
+            target: appState
+            property: "barSlideProgress"
+            to: 0
+            duration: Constants.animFast
+            easing.type: Easing.InQuad
+        }
+
+        ScriptAction {
+            script: {
+                SettingsService.barStyle = appState.pendingBarStyle;
+                appState.pendingBarStyle = "";
+            }
+        }
+
+        NumberAnimation {
+            target: appState
+            property: "barSlideProgress"
+            to: 1
+            duration: Constants.animNormal
+            easing.type: Easing.OutCubic
+        }
+
     }
 
     Connections {

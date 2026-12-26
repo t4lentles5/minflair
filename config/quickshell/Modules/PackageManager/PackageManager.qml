@@ -15,24 +15,23 @@ AppWindow {
     id: root
 
     required property PackageInstallSession installSession
-    readonly property bool inForeground: isOpen && !minimized && installConsole.Window.window !== null && installConsole.Window.window.active
     property alias searchText: controller.searchText
     property alias allResults: controller.allResults
     property alias installingPkg: controller.installingPkg
-    readonly property alias canExecuteSelection: controller.canExecuteSelection
-    readonly property alias selectionAction: controller.selectionAction
+    readonly property alias canExecuteSelection: controller.selection.canExecuteSelection
+    readonly property alias selectionAction: controller.selection.selectionAction
     property alias actionMode: controller.actionMode
-    property alias selectedPackages: controller.selectedPackages
-    property alias selectedPackageObjects: controller.selectedPackageObjects
+    property alias selectedPackages: controller.selection.selectedPackages
+    property alias selectedPackageObjects: controller.selection.selectedPackageObjects
     property alias currentDetailPkg: controller.currentDetailPkg
     property alias currentDetailText: controller.currentDetailText
     property alias resultsModel: controller.resultsModel
     property alias selectedCategory: controller.selectedCategory
     property alias currentSearchQuery: controller.currentSearchQuery
     property alias isSearching: controller.isSearching
-    property alias searchFieldRef: pkgHeader.searchField
-    readonly property alias searchField: pkgHeader.searchField
-    readonly property var categoryList: controller.categoryList
+    property alias searchFieldRef: sidebar.searchField
+    readonly property alias searchField: sidebar.searchField
+    readonly property var categoryList: controller.navigation.categoryList
     readonly property alias detailsOverlayRef: detailsOverlay
     readonly property alias pageTransitionRef: pageTransition
     readonly property alias contentCompRef: contentComp
@@ -47,7 +46,7 @@ AppWindow {
     }
 
     function stopSearchTimers() {
-        controller.stopSearchTimers();
+        controller.search.stopSearchTimers();
     }
 
     function showPackageDetails(pkgName, installed) {
@@ -56,11 +55,11 @@ AppWindow {
     }
 
     function restartDebounceTimer() {
-        controller.restartDebounceTimer();
+        controller.search.restartDebounceTimer();
     }
 
     function isDebounceTimerRunning() {
-        return controller.isDebounceTimerRunning();
+        return controller.search.isDebounceTimerRunning();
     }
 
     function startFocusTimer() {
@@ -68,27 +67,27 @@ AppWindow {
     }
 
     function focusSearch() {
-        controller.focusSearch();
+        controller.navigation.focusSearch();
     }
 
     function switchMode(val) {
-        controller.switchMode(val);
+        controller.navigation.switchMode(val);
     }
 
     function switchCategory(cat) {
-        controller.switchCategory(cat);
+        controller.navigation.switchCategory(cat);
     }
 
     function doSearch(query) {
-        controller.doSearch(query);
+        controller.search.doSearch(query);
     }
 
     function updateModel() {
-        controller.updateModel();
+        controller.search.updateModel();
     }
 
     function toggleSelect(pkgName) {
-        controller.toggleSelect(pkgName);
+        controller.selection.toggleSelect(pkgName);
     }
 
     function executeBatch() {
@@ -104,7 +103,7 @@ AppWindow {
     }
 
     function handleKeyPress(event, fromSearch) {
-        controller.handleKeyPress(event, fromSearch);
+        controller.navigation.handleKeyPress(event, fromSearch);
     }
 
     function triggerDelayedFocus() {
@@ -114,30 +113,23 @@ AppWindow {
     widgetId: "packagemanager"
     windowTitle: "Minflair Package Manager"
     contentPadding: 0
+    searchInput: installConsole.visible || detailsOverlay.visible || actionMode === "update" ? null : sidebar.searchField.textField
     onIsOpenChanged: {
         if (isOpen) {
-            controller.stopSearchTimers();
-            controller.isSearching = false;
+            controller.search.stopSearchTimers();
             controller.currentSearchQuery = "";
-            if (pkgHeader.searchField)
-                pkgHeader.searchField.textField.text = "";
-
-            controller.allResults = [];
             controller.installingPkg = "";
             controller.actionMode = SettingsService.packageManagerMode || "install";
-            controller.selectedPackages = [];
-            controller.selectedPackageObjects = ({
-            });
-            controller.doSearch("");
+            controller.selection.clear();
+            controller.search.reset();
         } else {
-            controller.stopSearchTimers();
-            controller.isSearching = false;
+            controller.search.stopSearchTimers();
             SettingsService.packageManagerMode = "install";
         }
     }
     Component.onCompleted: {
         if (isOpen)
-            controller.doSearch("");
+            controller.search.doSearch("");
 
     }
     onWindowReadyForFocus: {
@@ -151,7 +143,7 @@ AppWindow {
         function onFinished() {
             controller.installingPkg = "";
             detailsOverlay.visible = false;
-            controller.doSearch(controller.searchText);
+            controller.search.doSearch(controller.searchText);
         }
 
         target: root.installSession
@@ -179,16 +171,6 @@ AppWindow {
 
     Shortcut {
         enabled: !installConsole.visible
-        sequence: "/"
-        onActivated: {
-            if (!searchField.textField.activeFocus && !detailsOverlay.visible)
-                root.focusSearch();
-
-        }
-    }
-
-    Shortcut {
-        enabled: !installConsole.visible
         sequence: "Ctrl+I"
         onActivated: {
             let listV = contentComp ? contentComp.getListView() : null;
@@ -203,27 +185,13 @@ AppWindow {
     Shortcut {
         enabled: !installConsole.visible
         sequence: "Ctrl+Tab"
-        onActivated: {
-            let modes = ["install", "remove", "update"];
-            let idx = modes.indexOf(root.actionMode);
-            if (idx === -1)
-                idx = 0;
-
-            root.switchMode(modes[(idx + 1) % modes.length]);
-        }
+        onActivated: controller.navigation.cycleMode(false)
     }
 
     Shortcut {
         enabled: !installConsole.visible
         sequence: "Ctrl+Shift+Tab"
-        onActivated: {
-            let modes = ["install", "remove", "update"];
-            let idx = modes.indexOf(root.actionMode);
-            if (idx === -1)
-                idx = 0;
-
-            root.switchMode(modes[(idx - 1 + modes.length) % modes.length]);
-        }
+        onActivated: controller.navigation.cycleMode(true)
     }
 
     RowLayout {
@@ -255,7 +223,6 @@ AppWindow {
                     id: pkgHeader
 
                     managerRoot: root
-                    contentComp: contentComp
                 }
 
                 Item {

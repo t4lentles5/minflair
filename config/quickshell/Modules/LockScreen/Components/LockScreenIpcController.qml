@@ -11,6 +11,7 @@ Item {
     property bool authFailed: false
     property bool unlocking: false
     property bool sessionSecure: false
+    readonly property bool capsLockActive: sessionSecure && keyboardLeds.capsLockActive
 
     signal authSucceeded()
     signal lockRequested()
@@ -40,6 +41,23 @@ Item {
     }
     Component.onDestruction: {
         server.active = false;
+    }
+
+    Process {
+        id: keyboardLeds
+
+        property bool capsLockActive: false
+
+        running: root.sessionSecure
+        command: ["python3", Quickshell.shellDir + "/Scripts/system/watch_keyboard_leds.py", "--caps-only"]
+        onExited: capsLockActive = false
+
+        stdout: SplitParser {
+            onRead: (line) => {
+                keyboardLeds.capsLockActive = JSON.parse(line).active === true;
+            }
+        }
+
     }
 
     Timer {

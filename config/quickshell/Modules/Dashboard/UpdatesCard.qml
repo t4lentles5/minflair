@@ -8,7 +8,6 @@ import qs.Core.Services
 Card {
     id: root
 
-    property var widget: null
     readonly property string pacmanUpdates: UpdateService.pacmanUpdatesCount
     readonly property string aurUpdates: UpdateService.aurUpdatesCount
     property bool hasUpdates: (parseInt(pacmanUpdates) > 0 || parseInt(aurUpdates) > 0)
@@ -20,176 +19,102 @@ Card {
         AppState.openWidget("packagemanager");
     }
 
-    contentPadding: Constants.sizeMd
+    backgroundColor: Theme.bgTertiary
+    cardRadius: Constants.panelCardRadius
+    contentPadding: Constants.panelCardPadding
     implicitHeight: contentCol.implicitHeight + root.contentPadding * 2
 
-    ColumnLayout {
+    RowLayout {
         id: contentCol
 
         anchors.fill: parent
-        spacing: Constants.sizeXs
+        spacing: Constants.sizeMd
 
         RowLayout {
-            Layout.fillWidth: true
             spacing: Constants.sizeSm
+            Layout.fillWidth: true
 
-            ThemedText {
-                text: "System Updates"
-                customSize: Constants.sizeMd
-                font.bold: true
-                color: Theme.fg
+            SvgIcon {
+                id: statusIcon
+
+                icon: {
+                    if (root.isUpdating || root.isChecking)
+                        return "reload";
+
+                    return root.hasUpdates ? "update" : "check";
+                }
+                flat: true
+                iconColor: root.hasUpdates ? Theme.accent : Qt.alpha(Theme.fg, 0.7)
+
+                RotationAnimation on rotation {
+                    from: 0
+                    to: 360
+                    duration: Constants.animExpressive * 2
+                    loops: Animation.Infinite
+                    running: root.visible && (root.isUpdating || root.isChecking) && Constants.durationFactor > 0
+                    onRunningChanged: {
+                        if (!running)
+                            statusIcon.rotation = 0;
+
+                    }
+                }
+
             }
 
-            Item {
+            ColumnLayout {
+                spacing: Constants.size3Xs
                 Layout.fillWidth: true
-            }
-
-            Rectangle {
-                visible: root.hasUpdates && !root.isUpdating && !root.isChecking
-                color: Theme.bgSecondary
-                radius: height / 2
-                implicitWidth: updateCountText.implicitWidth + 12
-                implicitHeight: Constants.sizeLg + 2
 
                 ThemedText {
-                    id: updateCountText
-
-                    anchors.centerIn: parent
                     text: {
-                        let total = (parseInt(root.pacmanUpdates) || 0) + (parseInt(root.aurUpdates) || 0);
-                        return total + " NEW";
-                    }
-                    customSize: Constants.sizeXs + 1
-                    font.bold: true
-                    color: Theme.accent
-                }
-
-            }
-
-        }
-
-        Divider {
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Constants.sizeMd
-
-            RowLayout {
-                spacing: Constants.sizeSm
-                Layout.fillWidth: true
-
-                SvgIcon {
-                    id: statusIcon
-
-                    icon: {
-                        if (root.isUpdating || root.isChecking)
-                            return "reload";
-
-                        return root.hasUpdates ? "update" : "check";
-                    }
-                    flat: true
-                    iconColor: {
                         if (root.isUpdating)
-                            return Theme.accent;
+                            return "Updating system...";
 
                         if (root.isChecking)
-                            return Theme.muted;
+                            return "Checking updates...";
 
-                        return Theme.accent;
+                        if (root.pacmanUpdates === "..." || root.aurUpdates === "...")
+                            return "Checking updates...";
+
+                        let total = (parseInt(root.pacmanUpdates) || 0) + (parseInt(root.aurUpdates) || 0);
+                        return total === 1 ? "1 package pending" : (total > 0 ? total + " packages pending" : "System up to date");
                     }
-
-                    RotationAnimation on rotation {
-                        from: 0
-                        to: 360
-                        duration: Constants.animExpressive * 2
-                        loops: Animation.Infinite
-                        running: (root.isUpdating || root.isChecking) && Constants.durationFactor > 0
-                        onRunningChanged: {
-                            if (!running)
-                                statusIcon.rotation = 0;
-
-                        }
-                    }
-
+                    font.bold: true
+                    color: Theme.fg
                 }
 
-                ColumnLayout {
-                    spacing: Constants.size3Xs
-                    Layout.fillWidth: true
+                ThemedText {
+                    visible: root.hasUpdates || root.isChecking || root.isUpdating
+                    text: {
+                        if (root.isUpdating || root.isChecking || root.pacmanUpdates === "...")
+                            return "Please wait";
 
-                    ThemedText {
-                        text: {
-                            if (root.isUpdating)
-                                return "Updating system...";
+                        let total = (parseInt(root.pacmanUpdates) || 0) + (parseInt(root.aurUpdates) || 0);
+                        if (total > 0)
+                            return "Pacman: " + root.pacmanUpdates + " · AUR: " + root.aurUpdates;
 
-                            if (root.isChecking)
-                                return "Checking updates...";
-
-                            if (root.pacmanUpdates === "..." || root.aurUpdates === "...")
-                                return "Checking updates...";
-
-                            let total = (parseInt(root.pacmanUpdates) || 0) + (parseInt(root.aurUpdates) || 0);
-                            return total > 0 ? total + " packages pending" : "System up to date";
-                        }
-                        font.bold: true
-                        color: Theme.fg
+                        return "All packages are currently up to date";
                     }
-
-                    ThemedText {
-                        text: {
-                            if (root.isUpdating || root.isChecking || root.pacmanUpdates === "...")
-                                return "Please wait";
-
-                            let total = (parseInt(root.pacmanUpdates) || 0) + (parseInt(root.aurUpdates) || 0);
-                            if (total > 0)
-                                return "Pacman: " + root.pacmanUpdates + " | AUR: " + root.aurUpdates;
-
-                            return "All packages are currently up to date";
-                        }
-                        customSize: Constants.sizeXs + 1
-                        color: Theme.muted
-                    }
-
+                    customSize: Constants.sizeSm - 1
+                    color: Qt.alpha(Theme.fg, 0.68)
                 }
 
             }
 
-            Item {
-                Layout.fillWidth: true
+        }
+
+        Item {
+            Layout.fillWidth: true
+        }
+
+        ThemedButton {
+            text: root.hasUpdates && !root.isUpdating ? "Update" : "Check"
+            onClicked: {
+                if (root.hasUpdates && !root.isUpdating)
+                    root.runUpdate();
+                else
+                    UpdateService.checkUpdates();
             }
-
-            ThemedButton {
-                id: updateButton
-
-                text: root.hasUpdates && !root.isUpdating ? "Update" : "Check"
-                onClicked: {
-                    if (root.hasUpdates && !root.isUpdating)
-                        root.runUpdate();
-                    else
-                        UpdateService.checkUpdates();
-                }
-
-                SequentialAnimation on scale {
-                    running: (root.widget ? root.widget.isOpen : true) && root.hasUpdates && !root.isUpdating
-                    loops: 3
-
-                    PropertyAnimation {
-                        to: 1.04
-                        duration: Constants.animUltraSlow * 2
-                        easing.type: Easing.InOutQuad
-                    }
-
-                    PropertyAnimation {
-                        to: 1
-                        duration: Constants.animUltraSlow * 2
-                        easing.type: Easing.InOutQuad
-                    }
-
-                }
-
-            }
-
         }
 
     }

@@ -4,6 +4,8 @@ import sys
 sys.dont_write_bytecode = True
 
 import json
+import os
+import re
 import subprocess
 
 
@@ -34,38 +36,47 @@ def get_saved_connections():
             timeout=5,
         )
         for line in res.stdout.strip().splitlines():
-            if ":" in line:
-                parts = line.split(":")
-                if len(parts) >= 2:
-                    name = parts[0]
-                    conn_type = parts[1]
-                    timestamp = 0
-                    if len(parts) >= 3:
-                        try:
-                            timestamp = int(parts[2])
-                        except ValueError:
-                            timestamp = 0
-                    if conn_type in ("802-11-wireless", "wifi") and timestamp > 0:
-                        saved.add(name.strip())
+            parts = split_nmcli_fields(line)
+            if len(parts) >= 2:
+                name = parts[0]
+                conn_type = parts[1]
+                timestamp = 0
+                if len(parts) >= 3:
+                    try:
+                        timestamp = int(parts[2])
+                    except ValueError:
+                        timestamp = 0
+                if conn_type in ("802-11-wireless", "wifi") and timestamp > 0:
+                    saved.add(name.strip())
     except Exception:
         pass
     return saved
 
 
-def get_status():
-    radio = False
-    connected_ssid = "Disconnected"
+def wifi_enabled():
     try:
         res = subprocess.run(
-            ["nmcli", "radio", "wifi"], capture_output=True, text=True, timeout=5
+            ["nmcli", "radio", "wifi"],
+            env={**os.environ, "LC_ALL": "C"},
+            capture_output=True,
+            text=True,
+            timeout=5,
         )
-        radio = res.stdout.strip() == "enabled"
-    except Exception:
-        pass
+        return res.stdout.strip() == "enabled"
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def get_status():
+    radio = wifi_enabled()
+    connected_ssid = "Disconnected"
+    if not radio:
+        return {"radio": False, "connected_ssid": connected_ssid}
 
     try:
         res = subprocess.run(
             ["nmcli", "-t", "-f", "TYPE,STATE,CONNECTION", "device"],
+            env={**os.environ, "LC_ALL": "C"},
             capture_output=True,
             text=True,
             timeout=5,
@@ -82,6 +93,47 @@ def get_status():
     return {"radio": radio, "connected_ssid": connected_ssid}
 
 
+def split_nmcli_fields(line):
+    """Split nmcli's colon-separated output while unescaping escaped colons."""
+    fields = []
+    current = []
+    escaped = False
+    for char in line:
+        if escaped:
+            current.append(char)
+            escaped = False
+        elif char == "\\":
+            escaped = True
+        elif char == ":":
+            fields.append("".join(current))
+            current = []
+        else:
+            current.append(char)
+    if escaped:
+        current.append("\\")
+    fields.append("".join(current))
+    return fields
+
+
+def frequency_band(frequency):
+    try:
+        match = re.fullmatch(r"\s*(\d+)\s*(?:MHz)?\s*", str(frequency), re.I)
+        if not match:
+            return ""
+        mhz = int(match.group(1))
+    except (TypeError, ValueError):
+        return ""
+    if 2400 <= mhz < 2500:
+        return "2.4 GHz"
+    if 4900 <= mhz < 5925:
+        return "5 GHz"
+    if 5925 <= mhz <= 7125:
+        return "6 GHz"
+    if 57000 <= mhz <= 71000:
+        return "60 GHz"
+    return ""
+
+
 def scan_networks(rescan=True):
     saved = get_saved_connections()
     networks = []
@@ -91,7 +143,7 @@ def scan_networks(rescan=True):
         "nmcli",
         "-t",
         "-f",
-        "SSID,SIGNAL,IN-USE,SECURITY",
+        "SSID,SIGNAL,IN-USE,SECURITY,FREQ,DEVICE",
         "device",
         "wifi",
         "list",
@@ -106,11 +158,10 @@ def scan_networks(rescan=True):
         for raw_line in res.stdout.strip().splitlines():
             if not raw_line:
                 continue
-            line = raw_line.replace(r"\:", "__COLON__")
-            parts = line.split(":")
-            if len(parts) < 4:
+            parts = split_nmcli_fields(raw_line)
+            if len(parts) < 6:
                 continue
-            ssid = parts[0].replace("__COLON__", ":").strip()
+            ssid = parts[0].strip()
             if not ssid:
                 continue
             try:
@@ -118,27 +169,37 @@ def scan_networks(rescan=True):
             except ValueError:
                 signal = 0
             in_use = parts[2].strip() == "*"
-            security = parts[3].replace("__COLON__", ":").strip()
+            security = parts[3].strip()
+            frequency = parts[4].strip()
+            device = parts[5].strip()
 
             is_saved = in_use or (ssid in saved)
 
-            if ssid in seen:
-                idx = seen[ssid]
-                if in_use or signal > networks[idx]["signal"]:
-                    networks[idx]["signal"] = max(networks[idx]["signal"], signal)
-                    networks[idx]["active"] = networks[idx]["active"] or in_use
-                    networks[idx]["saved"] = networks[idx]["saved"] or is_saved
-            else:
+            candidate = {
+                "ssid": ssid,
+                "signal": signal,
+                "active": in_use,
+                "saved": is_saved,
+                "security": security,
+                "frequency": frequency_band(frequency),
+                "device": device,
+            }
+            if ssid not in seen:
                 seen[ssid] = len(networks)
-                networks.append(
-                    {
-                        "ssid": ssid,
-                        "signal": signal,
-                        "active": in_use,
-                        "saved": is_saved,
-                        "security": security,
-                    }
-                )
+                networks.append(candidate)
+                continue
+
+            idx = seen[ssid]
+            existing = networks[idx]
+            # Select one AP as a unit: active wins, then strongest signal.
+            if (candidate["active"], candidate["signal"]) > (
+                existing["active"],
+                existing["signal"],
+            ):
+                candidate["saved"] = candidate["saved"] or existing["saved"]
+                networks[idx] = candidate
+            else:
+                existing["saved"] = existing["saved"] or candidate["saved"]
     except Exception:
         pass
 
@@ -146,6 +207,117 @@ def scan_networks(rescan=True):
         key=lambda x: (not x["active"], not x["saved"], -x["signal"], x["ssid"].lower())
     )
     return networks
+
+
+def _device_is_on_ssid(device, ssid):
+    """Use NetworkManager's cached scan to confirm the requested active link."""
+    try:
+        result = subprocess.run(
+            [
+                "nmcli",
+                "-t",
+                "-f",
+                "SSID,IN-USE,DEVICE",
+                "device",
+                "wifi",
+                "list",
+                "--rescan",
+                "no",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        if result.returncode != 0:
+            return False
+        for line in result.stdout.splitlines():
+            fields = split_nmcli_fields(line)
+            if (
+                len(fields) >= 3
+                and fields[0] == ssid
+                and fields[1] == "*"
+                and fields[2] == device
+            ):
+                return True
+    except Exception:
+        pass
+    return False
+
+
+def _get_nm_bitrate(device):
+    """Read NetworkManager's current wireless bitrate, in kilobits per second."""
+    try:
+        path_result = subprocess.run(
+            ["nmcli", "-g", "GENERAL.DBUS-PATH", "device", "show", device],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        path = path_result.stdout.strip()
+        if path_result.returncode != 0 or not path or not path.startswith("/"):
+            return None
+        import dbus
+
+        bus = dbus.SystemBus()
+        props = dbus.Interface(
+            bus.get_object("org.freedesktop.NetworkManager", path),
+            "org.freedesktop.DBus.Properties",
+        )
+        bitrate = int(
+            props.Get("org.freedesktop.NetworkManager.Device.Wireless", "Bitrate")
+        )
+        return bitrate if bitrate > 0 else None
+    except Exception:
+        return None
+
+
+def _get_iw_bitrate(device):
+    try:
+        result = subprocess.run(
+            ["iw", "dev", device, "link"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        if result.returncode != 0:
+            return None
+        match = re.search(
+            r"(?:tx|rx) bitrate:\s*([0-9]+(?:\.[0-9]+)?)\s*MBit/s", result.stdout, re.I
+        )
+        return float(match.group(1)) if match else None
+    except Exception:
+        return None
+
+
+def get_connection_details(device, ssid):
+    details = {"ip": "", "speed": ""}
+    if not device or not ssid or not _device_is_on_ssid(device, ssid):
+        return details
+
+    try:
+        result = subprocess.run(
+            ["nmcli", "-g", "IP4.ADDRESS", "device", "show", device],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        if result.returncode == 0:
+            for address in result.stdout.splitlines():
+                ip = address.strip().split("/", 1)[0]
+                if ip:
+                    details["ip"] = ip
+                    break
+    except Exception:
+        pass
+
+    bitrate = _get_nm_bitrate(device)
+    if bitrate is not None:
+        details["speed"] = f"{int(round(bitrate / 1000.0))} Mbps"
+    else:
+        iw_bitrate = _get_iw_bitrate(device)
+        if iw_bitrate is not None:
+            details["speed"] = f"{int(round(iw_bitrate))} Mbps"
+    return details
 
 
 def main():
@@ -156,9 +328,10 @@ def main():
     elif action == "scan":
         rescan = sys.argv[2] != "no" if len(sys.argv) > 2 else True
         print(json.dumps(scan_networks(rescan)))
+    elif action == "details" and len(sys.argv) > 3:
+        print(json.dumps(get_connection_details(sys.argv[2], sys.argv[3])))
     elif action == "toggle-radio":
-        st = get_status()
-        new_state = "off" if st["radio"] else "on"
+        new_state = "off" if wifi_enabled() else "on"
         subprocess.run(["nmcli", "radio", "wifi", new_state])
         print(json.dumps({"radio": new_state == "on"}))
     elif action == "connect" and len(sys.argv) > 2:

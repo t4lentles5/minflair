@@ -36,7 +36,7 @@ Item {
             implicitHeight: 200
             Layout.alignment: Qt.AlignHCenter
 
-            PomodoroRing {
+            ProgressRing {
                 anchors.fill: parent
                 progress: PomodoroService.progress
                 accentColor: root.phaseColor

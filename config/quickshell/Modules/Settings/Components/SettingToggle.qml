@@ -21,15 +21,6 @@ SettingRowTemplate {
 
     signal toggled(bool checked)
 
-    Binding {
-        target: root
-        property: "checked"
-        value: root.bindTarget !== null && root.bindProperty !== ""
-            ? root.bindTarget[root.bindProperty]
-            : root.checked
-        when: root.bindTarget !== null && root.bindProperty !== ""
-    }
-
     onCheckedChanged: {
         if (root.bindTarget !== null && root.bindProperty !== "") {
             let current = root.bindTarget[root.bindProperty];
@@ -39,9 +30,17 @@ SettingRowTemplate {
         }
     }
 
+    Binding {
+        target: root
+        property: "checked"
+        value: root.bindTarget !== null && root.bindProperty !== "" ? root.bindTarget[root.bindProperty] : root.checked
+        when: root.bindTarget !== null && root.bindProperty !== ""
+    }
+
     Switch {
         id: settingSwitch
 
+        hoverEnabled: true
         z: 10
         Layout.alignment: Qt.AlignVCenter
         opacity: root.enabled ? 1 : 0.5
@@ -64,14 +63,17 @@ SettingRowTemplate {
             Rectangle {
                 id: knob
 
-                x: settingSwitch.checked ? parent.width - width - 3 : 3
+                property real travel: settingSwitch.visualPosition
+                readonly property real inset: (parent.height - height) / 2
+
+                x: inset + travel * (parent.width - width - 2 * inset)
                 y: (parent.height - height) / 2
-                width: Constants.sizeLg
+                width: height + (settingSwitch.pressed ? Constants.size2Xs : 0)
                 height: Constants.sizeLg
-                radius: width / 2
+                radius: height / 2
                 color: settingSwitch.checked ? Theme.white : (Theme.isDark ? Theme.muted : Theme.white)
-                scale: settingSwitch.pressed ? 0.9 : (settingSwitch.hovered ? 1.05 : 1)
-                layer.enabled: true
+                scale: settingSwitch.enabled && settingSwitch.hovered && !settingSwitch.pressed ? Constants.controlHoverScale : 1
+                layer.enabled: visible && !DisplayProfileService.gameModeActive
 
                 layer.effect: MultiEffect {
                     shadowEnabled: true
@@ -82,7 +84,17 @@ SettingRowTemplate {
                     shadowHorizontalOffset: 0
                 }
 
-                Behavior on x {
+                Behavior on width {
+                    NumberAnimation {
+                        duration: Constants.animUltraFast
+                        easing.type: Easing.OutCubic
+                    }
+
+                }
+
+                Behavior on travel {
+                    enabled: !settingSwitch.pressed
+
                     NumberAnimation {
                         duration: Constants.animFast
                         easing.type: Easing.OutCubic
@@ -93,7 +105,7 @@ SettingRowTemplate {
                 Behavior on scale {
                     NumberAnimation {
                         duration: Constants.animFast
-                        easing.type: Easing.OutBack
+                        easing.type: Easing.OutCubic
                     }
 
                 }

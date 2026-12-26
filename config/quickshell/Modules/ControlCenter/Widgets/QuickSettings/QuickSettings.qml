@@ -13,9 +13,9 @@ Item {
     id: root
 
     property bool quickSettingsOpen: false
+    readonly property bool mainPageVisible: quickSettingsOpen && visible && activePageIndex === 0
     property var notificationService
     property int activePageIndex: 0
-    property real extraExpandedHeight: 0
 
     function resetView() {
         root.activePageIndex = 0;
@@ -30,12 +30,12 @@ Item {
         }
     }
     implicitWidth: mainPage.implicitWidth
-    implicitHeight: mainPage.implicitHeight + (activePageIndex !== 0 ? extraExpandedHeight : 0)
+    implicitHeight: mainPage.implicitHeight + (activePageIndex === 0 ? 0 : Constants.size5Xl)
 
     Timer {
         id: resetPageTimer
 
-        interval: Math.round(300 * Constants.durationFactor)
+        interval: Constants.controlCenterResetDelay
         repeat: false
         onTriggered: {
             if (!root.quickSettingsOpen)
@@ -54,136 +54,71 @@ Item {
             id: mainPage
 
             width: parent.width
-            spacing: Constants.sizeLg
+            spacing: Constants.panelCardSpacing
             x: root.activePageIndex === 0 ? 0 : -parent.width
 
-            ColumnLayout {
+            GridLayout {
+                id: topControlsGrid
+
                 Layout.fillWidth: true
-                spacing: Constants.sizeLg
+                columns: 2
+                rowSpacing: Constants.panelCardSpacing
+                columnSpacing: Constants.panelCardSpacing
+                uniformCellWidths: true
 
-                GridLayout {
-                    id: topControlsGrid
-
-                    Layout.fillWidth: true
-                    columns: 2
-                    rowSpacing: Constants.sizeMd
-                    columnSpacing: Constants.sizeMd
-
-                    WifiControl {
-                        id: wifiControl
-
-                        Layout.fillWidth: true
-                        isVisible: root.quickSettingsOpen
-                        expanded: root.activePageIndex === 1
-                        onMenuClicked: {
-                            if (isActive)
-                                root.activePageIndex = 1;
-
-                        }
-                        onIsActiveChanged: {
-                            if (!isActive && root.activePageIndex === 1)
-                                root.activePageIndex = 0;
-
-                        }
-                    }
-
-                    BluetoothControl {
-                        id: btControl
-
-                        Layout.fillWidth: true
-                        isVisible: root.quickSettingsOpen
-                        expanded: root.activePageIndex === 2
-                        onMenuClicked: {
-                            if (isActive)
-                                root.activePageIndex = 2;
-
-                        }
-                        onIsActiveChanged: {
-                            if (!isActive && root.activePageIndex === 2)
-                                root.activePageIndex = 0;
-
-                        }
-                    }
-
-                }
-
-                GridLayout {
-                    id: middleControlsGrid
+                WifiControl {
+                    id: wifiControl
 
                     Layout.fillWidth: true
-                    columns: 2
-                    rowSpacing: Constants.sizeMd
-                    columnSpacing: Constants.sizeMd
+                    isVisible: root.mainPageVisible || (root.quickSettingsOpen && expanded)
+                    expanded: root.activePageIndex === 1
+                    onMenuClicked: {
+                        if (isActive)
+                            root.activePageIndex = 1;
 
-                    NightLightControl {
-                        id: nightLightBtn
-
-                        Layout.fillWidth: true
                     }
+                    onIsActiveChanged: {
+                        if (!isActive && root.activePageIndex === 1)
+                            root.activePageIndex = 0;
 
-                    CaffeineControl {
-                        id: caffeineBtn
-
-                        Layout.fillWidth: true
                     }
-
-                    GameModeControl {
-                        id: gamepadBtn
-
-                        Layout.fillWidth: true
-                    }
-
-                    BatteryLimitControl {
-                        id: batteryLimitBtn
-
-                        Layout.fillWidth: true
-                        isVisible: root.quickSettingsOpen
-                    }
-
                 }
 
-                Card {
+                BluetoothControl {
+                    id: btControl
+
                     Layout.fillWidth: true
-                    cardRadius: Constants.sizeSm
-                    useBorder: false
-                    backgroundColor: Theme.bgSecondary
-                    contentPadding: Constants.sizeLg
-
-                    ColumnLayout {
-                        id: sliderCol
-
-                        anchors.fill: parent
-                        spacing: Constants.sizeMd
-
-                        BrightnessSlider {
-                            Layout.fillWidth: true
-                            isVisible: root.quickSettingsOpen
-                        }
-
-                        VolumeSlider {
-                            Layout.fillWidth: true
-                        }
-
-                        ThemedSlider {
-                            id: micSlider
-
-                            Layout.fillWidth: true
-                            isMuted: AudioService.micMuted
-                            value: AudioService.micVolume
-                            icon: AudioService.micMuted ? "microphone-off" : "microphone"
-                            onMoved: (val) => {
-                                if (AudioService.micMuted)
-                                    AudioService.setMicMuted(false);
-
-                                AudioService.setMicVolume(val);
-                            }
-                            onIconClicked: AudioService.setMicMuted(!AudioService.micMuted)
-                        }
+                    isVisible: root.mainPageVisible || (root.quickSettingsOpen && expanded)
+                    expanded: root.activePageIndex === 2
+                    onMenuClicked: {
+                        if (isActive)
+                            root.activePageIndex = 2;
 
                     }
+                    onIsActiveChanged: {
+                        if (!isActive && root.activePageIndex === 2)
+                            root.activePageIndex = 0;
 
+                    }
                 }
 
+                NightLightControl {
+                }
+
+                CaffeineControl {
+                }
+
+                GameModeControl {
+                }
+
+                BatteryLimitControl {
+                    isVisible: root.mainPageVisible
+                }
+
+            }
+
+            SliderCard {
+                isVisible: root.mainPageVisible
             }
 
             Behavior on x {
@@ -235,7 +170,7 @@ Item {
                         to: 360
                         duration: Constants.animExpressive * 2
                         loops: Animation.Infinite
-                        running: wifiControl.isScanning && Constants.durationFactor > 0
+                        running: wifiControl.scanVisible && wifiControl.isScanning && Constants.durationFactor > 0
                     }
 
                 }
@@ -250,6 +185,7 @@ Item {
                 isActive: wifiControl.isActive
                 wifiList: wifiControl.wifiList
                 isScanning: wifiControl.isScanning
+                connectionStatus: wifiControl.connectionStatus
                 onConnect: (ssid) => {
                     return wifiControl.connect(ssid);
                 }
@@ -308,7 +244,7 @@ Item {
                         to: 360
                         duration: Constants.animExpressive * 2
                         loops: Animation.Infinite
-                        running: btControl.isScanning && Constants.durationFactor > 0
+                        running: btControl.scanVisible && btControl.isScanning && Constants.durationFactor > 0
                     }
 
                 }
@@ -323,6 +259,8 @@ Item {
                 isActive: btControl.isActive
                 btList: btControl.btList
                 isScanning: btControl.isScanning
+                connectionStatus: btControl.connectionStatus
+                isConnecting: btControl.isConnecting
                 onConnect: (mac) => {
                     return btControl.connect(mac);
                 }

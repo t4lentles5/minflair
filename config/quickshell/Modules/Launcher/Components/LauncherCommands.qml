@@ -1,8 +1,6 @@
 import QtQuick
 
-// Launcher quick commands: applications shipped with Minflair that are opened
-// through AppState instead of their .desktop entry. They are rendered as plain
-// text rows (no icon) and matched by name and keywords.
+// Minflair commands are opened through AppState and matched by name or keyword.
 QtObject {
     id: root
 

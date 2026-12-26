@@ -16,6 +16,7 @@ Rectangle {
     property QtObject mainBar: null
     property real sidePadding: Constants.size3Xl
     property real contentMargin: Constants.sizeLg
+    readonly property bool roomForMeters: (mainBar?.width ?? 0) >= Constants.barMetersMinWidth
     readonly property real targetWidth: contentRow.implicitWidth + root.sidePadding
 
     height: parent ? parent.height : implicitHeight
@@ -28,71 +29,36 @@ Rectangle {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         anchors.rightMargin: root.contentMargin
-        spacing: Constants.sizeXs
+        spacing: Constants.size2Xs
 
         RecordingIndicator {
             id: recIndicator
+            customHeight: Constants.barIndicatorHeight
 
             Layout.alignment: Qt.AlignVCenter
-            visible: RecorderService.running
+            visible: RecorderService.counting
         }
 
-        Rectangle {
-            id: statusCapsule
+        Loader {
+            active: SettingsService.barShowMeters && root.roomForMeters
+            visible: active
+            Layout.rightMargin: Constants.size2Xs
+            sourceComponent: BarMeters {}
+        }
 
-            readonly property real sidePadding: Constants.size3Xs
+        TrayCapsule {
+            maximumWidth: root.roomForMeters ? Constants.barTrayWidth : Constants.size5Xl
+            Layout.rightMargin: Constants.size2Xs
+        }
 
-            implicitHeight: SettingsService.barWidgetHeight
-            implicitWidth: capsuleRow.implicitWidth + sidePadding * 2
-            width: implicitWidth
-            height: implicitHeight
-            Layout.preferredHeight: implicitHeight
-            Layout.preferredWidth: implicitWidth
-            Layout.alignment: Qt.AlignVCenter
-            color: Theme.bgSecondary
-            radius: DisplayProfileService.gameModeActive ? 0 : height / 2
+        ControlCenterButton {
+            notificationService: root.notificationService
+            controlCenterWidget: root.controlCenterWidget
+        }
 
-            RowLayout {
-                id: capsuleRow
-
-                anchors.centerIn: parent
-                spacing: Constants.size3Xs
-
-                ControlCenterButton {
-                    id: ccBtn
-
-                    notificationService: root.notificationService
-                    controlCenterWidget: root.controlCenterWidget
-                    Layout.alignment: Qt.AlignVCenter
-                }
-
-                NotificationsButton {
-                    id: notifBtn
-
-                    notificationService: root.notificationService
-                    notificationsCenterWidget: root.notificationsCenterWidget
-                    Layout.alignment: Qt.AlignVCenter
-                }
-
-                SystemTrayGroup {
-                    id: trayGroup
-
-                    forceHide: false
-                    hasBackground: false
-                    Layout.alignment: Qt.AlignVCenter
-                    visible: shouldShow
-                }
-
-            }
-
-            Behavior on Layout.preferredWidth {
-                NumberAnimation {
-                    duration: Constants.animNormal
-                    easing.type: Easing.OutCubic
-                }
-
-            }
-
+        NotificationsButton {
+            notificationService: root.notificationService
+            notificationsCenterWidget: root.notificationsCenterWidget
         }
 
         PowerButton {

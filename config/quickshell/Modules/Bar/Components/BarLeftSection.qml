@@ -38,7 +38,14 @@ Rectangle {
             id: workspacesWidget
 
             Layout.alignment: Qt.AlignVCenter
-            visible: true
+            availableWidth: (root.mainBar?.width ?? 0) / 2 - Constants.barCenterReserve
+                - root.sidePadding - minflairBtn.implicitWidth - contentRow.spacing
+                - (appLabel.visible ? appLabel.implicitWidth + contentRow.spacing : 0)
+        }
+
+        ActiveApp {
+            id: appLabel
+            visible: SettingsService.barShowApp && (root.mainBar?.width ?? 0) >= Constants.barAppMinWidth
         }
 
     }

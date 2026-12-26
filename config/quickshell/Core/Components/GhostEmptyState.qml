@@ -7,95 +7,64 @@ ColumnLayout {
     id: root
 
     property string text: "Nothing here..."
-    property bool isAnimating: visible
+    property string description: ""
     property string icon: "ghost"
-    property string iconColor: Theme.muted
+    property color iconColor: Theme.muted
+    property bool compact: false
+    property bool isAnimating: visible && !compact
 
-    spacing: Constants.sizeMd
+    spacing: Constants.sizeXs
 
     SvgIcon {
-        id: ghostIcon
-
         icon: root.icon
         iconColor: root.iconColor
-        iconSize: 72
+        iconSize: root.compact ? Constants.size2Xl : Constants.size4Xl
         flat: true
         Layout.alignment: Qt.AlignHCenter
 
-        SequentialAnimation {
-            running: root.isAnimating && Constants.durationFactor > 0
-            loops: Animation.Infinite
-
-            NumberAnimation {
-                target: ghostTranslate
-                property: "y"
-                from: 0
-                to: -10
-                duration: Constants.animExpressive * 3
-                easing.type: Easing.InOutSine
-            }
-
-            NumberAnimation {
-                target: ghostTranslate
-                property: "y"
-                from: -10
-                to: 0
-                duration: Constants.animExpressive * 3
-                easing.type: Easing.InOutSine
-            }
-
-        }
-
         transform: Translate {
-            id: ghostTranslate
 
-            y: 0
+            SequentialAnimation on y {
+                running: root.visible && root.isAnimating && Constants.durationFactor > 0
+                loops: Animation.Infinite
+
+                NumberAnimation {
+                    from: 0
+                    to: -Constants.size2Xs
+                    duration: Constants.animExpressive * 3
+                    easing.type: Easing.InOutSine
+                }
+
+                NumberAnimation {
+                    from: -Constants.size2Xs
+                    to: 0
+                    duration: Constants.animExpressive * 3
+                    easing.type: Easing.InOutSine
+                }
+
+            }
+
         }
 
     }
 
     ThemedText {
-        id: msgText
-
+        Layout.fillWidth: true
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.Wrap
         text: root.text
-        color: Theme.muted
-        customSize: Constants.sizeMd
-        Layout.alignment: Qt.AlignHCenter
+        color: Theme.fg
+        font.weight: Font.DemiBold
+        customSize: root.compact ? Constants.sizeSm : Constants.sizeMd
+    }
 
-        SequentialAnimation {
-            running: root.isAnimating && Constants.durationFactor > 0
-            loops: Animation.Infinite
-
-            PauseAnimation {
-                duration: Constants.animFast
-            }
-
-            NumberAnimation {
-                target: textTranslate
-                property: "y"
-                from: 0
-                to: -8
-                duration: Constants.animExpressive * 3
-                easing.type: Easing.InOutSine
-            }
-
-            NumberAnimation {
-                target: textTranslate
-                property: "y"
-                from: -8
-                to: 0
-                duration: Constants.animExpressive * 3
-                easing.type: Easing.InOutSine
-            }
-
-        }
-
-        transform: Translate {
-            id: textTranslate
-
-            y: 0
-        }
-
+    ThemedText {
+        Layout.fillWidth: true
+        visible: root.description !== ""
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.Wrap
+        text: root.description
+        color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
     }
 
 }

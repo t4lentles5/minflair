@@ -12,8 +12,8 @@ AppContainer {
     id: appearanceRoot
 
     property bool showingDark: true
-    property var availableFonts: ["Geist"]
-    property var availableMonoFonts: []
+    property var availableFonts: fontList("", currentFontName, ["Geist"])
+    property var availableMonoFonts: fontList("", SettingsService.kittyFontFamily, [])
     property string currentFontName: SettingsService.fontFamily || "Geist"
     property int currentFontSize: Math.round(10 * SettingsService.fontScale) || 10
 
@@ -43,14 +43,22 @@ AppContainer {
         }
     }
 
-    Component.onCompleted: {
-        showingDark = ColorUtils.isDark(Theme.bg);
-        if (appearanceRoot.availableFonts.indexOf(appearanceRoot.currentFontName) === -1) {
-            let arr = appearanceRoot.availableFonts.slice();
-            arr.unshift(appearanceRoot.currentFontName);
-            appearanceRoot.availableFonts = arr;
+    function fontList(output, current, defaults) {
+        const fonts = new Set(defaults);
+        for (const line of output.split("\n")) {
+            const family = line.trim();
+            if (family)
+                fonts.add(family);
+
         }
+        const result = Array.from(fonts);
+        if (current && !fonts.has(current))
+            result.unshift(current);
+
+        return result;
     }
+
+    Component.onCompleted: showingDark = ColorUtils.isDark(Theme.bg)
 
     Connections {
         function onBgChanged() {
@@ -80,31 +88,8 @@ AppContainer {
         command: ["sh", "-c", "fc-list : family | cut -d, -f1 | sort -u"]
         Component.onCompleted: running = true
 
-        stdout: SplitParser {
-            onRead: (data) => {
-                if (data) {
-                    let lines = data.split('\n').map((x) => {
-                        return x.trim();
-                    }).filter((x) => {
-                        return x !== "";
-                    });
-                    let arr = appearanceRoot.availableFonts.slice();
-                    let changed = false;
-                    lines.forEach((l) => {
-                        if (arr.indexOf(l) === -1) {
-                            arr.push(l);
-                            changed = true;
-                        }
-                    });
-                    if (arr.indexOf(appearanceRoot.currentFontName) === -1) {
-                        arr.unshift(appearanceRoot.currentFontName);
-                        changed = true;
-                    }
-                    if (changed)
-                        appearanceRoot.availableFonts = arr;
-
-                }
-            }
+        stdout: StdioCollector {
+            onStreamFinished: appearanceRoot.availableFonts = appearanceRoot.fontList(text, appearanceRoot.currentFontName, ["Geist"])
         }
 
     }
@@ -116,46 +101,20 @@ AppContainer {
         command: ["sh", "-c", "fc-list :spacing=100 family | cut -d, -f1 | sort -u"]
         Component.onCompleted: running = true
 
-        stdout: SplitParser {
-            onRead: (data) => {
-                if (!data)
-                    return ;
-
-                let lines = data.split('\n').map((x) => {
-                    return x.trim();
-                }).filter((x) => {
-                    return x !== "";
-                });
-                let arr = appearanceRoot.availableMonoFonts.slice();
-                let changed = false;
-                lines.forEach((l) => {
-                    if (arr.indexOf(l) === -1) {
-                        arr.push(l);
-                        changed = true;
-                    }
-                });
-                // The font in use is always offered, even when fontconfig
-                // does not know it.
-                let current = SettingsService.kittyFontFamily;
-                if (current && arr.indexOf(current) === -1) {
-                    arr.unshift(current);
-                    changed = true;
-                }
-                if (changed)
-                    appearanceRoot.availableMonoFonts = arr;
-
-            }
+        stdout: StdioCollector {
+            onStreamFinished: appearanceRoot.availableMonoFonts = appearanceRoot.fontList(text, SettingsService.kittyFontFamily, [])
         }
 
     }
 
     AppGroup {
+        sentenceCaseTitle: true
         title: "Color Theme"
         icon: "color-palette"
 
         SettingToggle {
             label: "Dynamic Colors"
-            description: "Generate color scheme from current wallpaper"
+            description: "Use colors from your wallpaper"
             bindTarget: Theme
             bindProperty: "generateFromWallpaper"
             onToggled: (checked) => {
@@ -183,8 +142,8 @@ AppContainer {
 
         ColorVariantPicker {
             visible: Theme.generateFromWallpaper && Theme.wallpaperVariants.length > 1
-            label: "Wallpaper Color"
-            description: "Accent color taken from the current wallpaper"
+            label: "Accent Color"
+            description: "Choose an accent from the wallpaper"
             variants: Theme.wallpaperVariants
             currentIndex: Theme.wallpaperVariant
             onActivated: (index) => {
@@ -194,9 +153,7 @@ AppContainer {
 
         ThemedSelect {
             label: "Static Theme"
-            description: "Color scheme when dynamic colors are off"
-            enabled: !Theme.generateFromWallpaper
-            opacity: enabled ? 1 : 0.5
+            visible: !Theme.generateFromWallpaper
             model: {
                 let m = [];
                 for (let i = 0; i < Theme.themes.length; i++) {
@@ -224,7 +181,6 @@ AppContainer {
 
         SettingToggle {
             label: "Dark Mode"
-            description: "Use dark variant of the selected theme"
             bindTarget: appearanceRoot
             bindProperty: "showingDark"
             onToggled: (checked) => {
@@ -236,6 +192,7 @@ AppContainer {
     }
 
     AppGroup {
+        sentenceCaseTitle: true
         title: "Fonts"
         icon: "font"
 
@@ -253,7 +210,7 @@ AppContainer {
             }
 
             label: "System Font"
-            description: "Global font for GTK, Qt and Shell"
+            description: "Quickshell, GTK and Qt"
             comboWidth: 260
             searchable: true
             model: appearanceRoot.availableFonts
@@ -317,7 +274,7 @@ AppContainer {
 
         SettingSpinBox {
             label: "Global Font Scale"
-            description: "Scales fonts across Quickshell, GTK, Qt and the terminals"
+            description: "Adjust text size across apps and terminals"
             from: 0.7
             to: 2.5
             stepSize: 0.05

@@ -27,7 +27,7 @@ Item {
         id: mainContainer
 
         readonly property real closedY: root.height > 0 ? (root.height + 20) : 1200
-        readonly property real targetY: positionAtBottom ? Math.round(root.height - preferredHeight - 8) : Math.round((root.height - preferredHeight) / 2)
+        readonly property real targetY: positionAtBottom ? Math.round(root.height - preferredHeight - (root.widget ? root.widget.bottomOffset : Constants.sizeXs)) : Math.round((root.height - preferredHeight) / 2)
 
         width: Math.round(preferredWidth)
         height: Math.round(preferredHeight)
@@ -51,6 +51,12 @@ Item {
             color: root.backgroundColor
             clip: true
 
+            // Catch clicks on empty panel space behind the controls.
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+            }
+
             Item {
                 id: contentLayoutContainer
 
@@ -59,12 +65,6 @@ Item {
                 clip: contentPadding > 0
             }
 
-        }
-
-        // Prevent clicks on the container from reaching the dismiss area
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.AllButtons
         }
 
     }

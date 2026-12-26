@@ -14,13 +14,15 @@ Item {
     property bool wpAutoShuffle: false
     property int wpShuffleInterval: 10
     property bool wpEnableTransitions: true
-    property string wpTransitionType: "grow"
-    property string wpTransitionPos: "center"
+    readonly property var wallpaperEffects: ["fade", "slide", "zoom", "wipe", "push", "slide up", "zoom out", "curtain", "parallax", "cards", "circle", "diagonal"]
+    readonly property var wallpaperDirections: ["left", "right", "up", "down"]
+    readonly property var wallpaperEasings: ["linear", "ease-out", "ease-in-out", "spring"]
+    readonly property var directionalEffects: ["slide", "wipe", "push", "curtain", "parallax", "cards", "diagonal", "random"]
+    property string wpTransitionDirection: "left"
+    property string wpTransitionEasing: "ease-out"
+    property string wpTransitionType: "fade"
     property int wpTransitionStep: 120
-    property int wpTransitionFps: 60
-    property int wpTransitionAngle: 30
     property string wpResizeMode: "crop"
-    property string wpCropGravity: "center"
     property bool hyprBlur: false
     property int hyprRounding: Constants.size3Xl
     property int hyprActiveOpacity: 100
@@ -157,7 +159,12 @@ Item {
             SettingsService.saveSettings();
 
     }
-    onWpTransitionPosChanged: {
+    onWpTransitionDirectionChanged: {
+        if (SettingsService.settingsLoaded)
+            SettingsService.saveSettings();
+
+    }
+    onWpTransitionEasingChanged: {
         if (SettingsService.settingsLoaded)
             SettingsService.saveSettings();
 
@@ -167,27 +174,10 @@ Item {
             SettingsService.saveSettings();
 
     }
-    onWpTransitionFpsChanged: {
-        if (SettingsService.settingsLoaded)
-            SettingsService.saveSettings();
-
-    }
-    onWpTransitionAngleChanged: {
-        if (SettingsService.settingsLoaded)
-            SettingsService.saveSettings();
-
-    }
     onWpResizeModeChanged: {
-        if (SettingsService.settingsLoaded) {
+        if (SettingsService.settingsLoaded)
             SettingsService.saveSettings();
-            WallpaperManager.reapplyCurrentWallpaper();
-        }
-    }
-    onWpCropGravityChanged: {
-        if (SettingsService.settingsLoaded) {
-            SettingsService.saveSettings();
-            WallpaperManager.reapplyCurrentWallpaper();
-        }
+
     }
     onKeyboardLayoutChanged: {
         if (!SettingsService.settingsLoaded)

@@ -3,6 +3,12 @@
 // Check the wiki for a full description of the configuration:
 // https://niri-wm.github.io/niri/Configuration:-Introduction
 
+environment {
+    // Clear the GTK blur workaround inherited from a previous Hyprland session.
+    GDK_WAYLAND_DISABLE ""
+    QT_QPA_PLATFORMTHEME "qt5ct"
+}
+
 // Niri uses the first matching output rule.
 include optional=true "minflair-displays.kdl"
 
@@ -269,7 +275,8 @@ include optional=true "minflair-colors.kdl"
 // See the binds section below for more spawn examples.
 
 // Start the services used by the Minflair desktop.
-spawn-at-startup "awww-daemon"
+// Reset activation environments too, even if the user manager survived logout.
+spawn-at-startup "dbus-update-activation-environment" "--systemd" "GDK_WAYLAND_DISABLE="
 spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
 spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
 spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
@@ -519,7 +526,6 @@ binds {
     Ctrl+Alt+D repeat=false hotkey-overlay-title="Open Dashboard" { spawn "qs" "ipc" "call" "widgets" "toggle" "dashboard"; }
     Ctrl+Alt+M repeat=false hotkey-overlay-title="Open Music" { spawn "qs" "ipc" "call" "widgets" "toggle" "music"; }
     Ctrl+Alt+N repeat=false hotkey-overlay-title="Open Notification Center" { spawn "qs" "ipc" "call" "widgets" "toggle" "notificationsCenter"; }
-    Ctrl+Alt+F repeat=false hotkey-overlay-title="Open System Usage" { spawn "qs" "ipc" "call" "widgets" "toggle" "systemUsage"; }
     Ctrl+Alt+C repeat=false hotkey-overlay-title="Open Calendar" { spawn "qs" "ipc" "call" "widgets" "toggle" "calendar"; }
     Mod+S repeat=false hotkey-overlay-title="Open Minflair Settings" { spawn "qs" "ipc" "call" "widgets" "toggle" "minflair_settings"; }
     Ctrl+Alt+P repeat=false hotkey-overlay-title="Open Package Manager" { spawn "qs" "ipc" "call" "widgets" "toggle" "packagemanager"; }

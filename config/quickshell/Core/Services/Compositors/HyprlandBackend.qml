@@ -4,7 +4,7 @@ import Quickshell.Hyprland
 Item {
     signal rawEvent(var event)
 
-    readonly property bool focusedWorkspaceHasFullscreen: !!Hyprland.focusedWorkspace?.hasFullscreen
+    readonly property bool focusedWorkspaceHasFullscreen: Hyprland.focusedWorkspace ? Boolean(Hyprland.focusedWorkspace.hasFullscreen) : false
     readonly property var workspaces: {
         const byId = new Map();
         for (const workspace of Hyprland.workspaces.values) {

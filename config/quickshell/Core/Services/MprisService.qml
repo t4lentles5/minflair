@@ -9,12 +9,25 @@ pragma Singleton
 Item {
     id: root
 
+    readonly property int positionInterval: 1000
     property var managedPlayers: []
     property var availablePlayers: []
     property var availablePlayerIds: []
     property var playerDisplayNames: ({
     })
+    readonly property var playerOptions: {
+        const ids = ["none"];
+        for (const id of availablePlayerIds.concat(SettingsService.musicPlayer)) {
+            if (id && id !== "custom" && !ids.includes(id))
+                ids.push(id);
+        }
+        ids.push("custom");
+        return ids;
+    }
     property var activePlayer: null
+    readonly property string trackTitle: (activePlayer?.trackTitle || "").trim()
+    readonly property string trackArtist: (activePlayer?.trackArtist || "").trim()
+    readonly property bool hasTrack: trackTitle !== "" || trackArtist !== ""
     readonly property bool isPlaying: root.activePlayer !== null && (root.activePlayer.playbackState === 1 || root.activePlayer.playbackState === Mpris.Playing || String(root.activePlayer.playbackState).toLowerCase().includes("playing"))
     readonly property string activePlayerName: {
         if (!root.activePlayer)
@@ -84,6 +97,19 @@ Item {
             mprisControlProc.running = false;
             mprisControlProc.running = true;
         }
+    }
+
+    function setDefaultPlayer(id, command) {
+        if (!playerOptions.includes(id))
+            return;
+
+        if (id === "custom") {
+            if (command !== undefined)
+                SettingsService.musicPlayerCommand = command;
+        } else {
+            SettingsService.musicPlayerCommand = id === "none" ? "" : (getPlayerById(id)?.exec || id);
+        }
+        SettingsService.musicPlayer = id;
     }
 
     function getDisplayName(id) {
@@ -368,17 +394,6 @@ Item {
         }
 
         target: SettingsService
-    }
-
-    Timer {
-        running: root.isPlaying
-        interval: 1000
-        repeat: true
-        onTriggered: {
-            if (root.activePlayer)
-                root.activePlayer.positionChanged();
-
-        }
     }
 
     Instantiator {

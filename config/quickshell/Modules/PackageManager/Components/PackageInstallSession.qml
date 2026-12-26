@@ -10,13 +10,13 @@ Item {
     property bool showConsole: false
     property string output: ""
     property int cursorPosition: 0
+    property int droppedRows: 0
     property string action: "install"
     property string status: ""
     property string result: ""
     property int changedCount: -1
     property var viewedResult: null
     property bool windowOpen: false
-    property bool inForeground: false
     readonly property string operationTitle: {
         if (action === "update")
             return "System update";
@@ -37,8 +37,7 @@ Item {
         return operationTitle + (result === "success" ? " complete" : result === "cancelled" ? " cancelled" : " failed");
     }
 
-    signal finished()
-    signal backgroundResult(var outcome)
+    signal finished(var outcome)
 
     function start(action, packages) {
         if (running || (action !== "update" && packages.length === 0))
@@ -50,6 +49,7 @@ Item {
         changedCount = -1;
         output = "";
         cursorPosition = 0;
+        droppedRows = 0;
         status = "";
         showConsole = true;
         installer.command = ["/usr/bin/python3", "-B", Quickshell.shellDir + "/Modules/PackageManager/scripts/install_packages.py", SettingsService.aurHelper, action].concat(packages);
@@ -93,15 +93,12 @@ Item {
             if (!session.windowOpen)
                 session.showConsole = false;
 
-            session.finished();
-            if (!session.inForeground)
-                session.backgroundResult({
-                    "title": session.resultTitle,
-                    "status": session.status,
-                    "output": session.output,
-                    "result": session.result
-                });
-
+            session.finished({
+                "title": session.resultTitle,
+                "status": session.status,
+                "output": session.output,
+                "result": session.result
+            });
         }
 
         stdout: SplitParser {
@@ -110,6 +107,9 @@ Item {
                     const message = JSON.parse(line);
                     if (typeof message.output === "string")
                         session.output = message.output;
+
+                    if (typeof message.droppedRows === "number")
+                        session.droppedRows = message.droppedRows;
 
                     if (typeof message.cursor === "number")
                         session.cursorPosition = message.cursor;

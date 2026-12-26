@@ -92,7 +92,9 @@ Item {
         IslandStyle.IslandBackground {
             anchors.fill: parent
             radius: mainContainer.currentRadius
-            enableShadow: SettingsService.barIslandMode && !isHandover
+            enableShadow: SettingsService.barIslandMode && !isHandover && mainContainer.opacity > 0
+            shadowWidth: root.bounceProgress < 1 ? Math.max(mainContainer.fromWidth, root.preferredWidth) : width
+            shadowHeight: root.bounceProgress < 1 ? Math.max(mainContainer.fromHeight, root.preferredHeight) : height
         }
 
         Item {

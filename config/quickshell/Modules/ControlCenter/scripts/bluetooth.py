@@ -49,6 +49,15 @@ def get_devices():
             connected = bool(d.get("Connected", False))
             paired = bool(d.get("Paired", False))
             icon = str(d.get("Icon", ""))
+            trusted_value = d.get("Trusted")
+            trusted = bool(trusted_value) if trusted_value is not None else None
+            battery_props = ifaces.get("org.bluez.Battery1", {})
+            battery = battery_props.get("Percentage")
+            if battery is not None:
+                try:
+                    battery = int(battery)
+                except (TypeError, ValueError):
+                    battery = None
             if connected and not connected_device:
                 connected_device = name
             devices.append(
@@ -58,6 +67,8 @@ def get_devices():
                     "connected": connected,
                     "paired": paired,
                     "icon": icon,
+                    "trusted": trusted,
+                    "battery": battery,
                     "path": str(path),
                 }
             )
@@ -159,9 +170,21 @@ def do_toggle_connect(mac):
     dev = next((d for d in data.get("devices", []) if d["mac"] == mac), None)
 
     if dev and dev["connected"]:
-        subprocess.run(["bluetoothctl", "disconnect", mac])
+        result = subprocess.run(
+            ["bluetoothctl", "disconnect", mac], capture_output=True, text=True
+        )
     else:
-        subprocess.run(["bluetoothctl", "connect", mac])
+        result = subprocess.run(
+            ["bluetoothctl", "connect", mac], capture_output=True, text=True
+        )
+    print(
+        json.dumps(
+            {
+                "success": result.returncode == 0,
+                "output": result.stdout.strip() or result.stderr.strip(),
+            }
+        )
+    )
 
 
 if __name__ == "__main__":

@@ -11,6 +11,8 @@ Item {
     property alias activeList: activeListModel
     property alias historyList: historyListModel
     property bool dndEnabled: false
+    readonly property int historyLimit: 50
+    property double lastLocalId: 0
     property int unreadCount: historyListModel.count
     property var notificationObjects: ({
     })
@@ -18,6 +20,28 @@ Item {
     })
     property var groupRepresentationIds: ({
     })
+
+    function trimHistory() {
+        while (historyListModel.count > historyLimit)removeHistoryItem(historyListModel.count - 1)
+    }
+
+    // A transient popup can be displaced or muted before its normal dismissal.
+    // Wait for both models to finish moving rows before releasing its owner.
+    function releaseUnlisted() {
+        const ids = Object.keys(notificationObjects);
+        if (ids.length <= historyListModel.count)
+            return ;
+
+        const retained = new Set();
+        for (const model of [activeListModel, historyListModel]) {
+            for (let i = 0; i < model.count; i++) retained.add(String(model.get(i).id))
+        }
+        for (const id of ids) {
+            if (!retained.has(id))
+                removeNotification(id);
+
+        }
+    }
 
     function pruneActiveNotifications() {
         let maxCount = 1;
@@ -35,9 +59,12 @@ Item {
     }
 
     function notify(summary, body, icon = "", appName = "System", urgency = NotificationUrgency.Normal, openAction = null) {
-        let timestamp = new Date().getTime();
+        const timestamp = Date.now();
+        // Several internal events can arrive in the same millisecond.
+        lastLocalId = Math.max(timestamp, lastLocalId + 1);
+        const id = lastLocalId;
         let nd = notificationDataComponent.createObject(root, {
-            "notificationId": timestamp.toString(),
+            "notificationId": id.toString(),
             "summary": summary,
             "body": body,
             "appName": appName,
@@ -47,14 +74,15 @@ Item {
             "timestamp": timestamp,
             "isDnd": root.dndEnabled
         });
-        notificationObjects[timestamp] = nd;
+        notificationObjects[id] = nd;
         historyListModel.insert(0, {
-            "id": timestamp,
+            "id": id,
             "notifData": nd
         });
+        trimHistory();
         if (!dndEnabled) {
             activeListModel.insert(0, {
-                "id": timestamp,
+                "id": id,
                 "notifData": nd
             });
             pruneActiveNotifications();
@@ -62,10 +90,6 @@ Item {
     }
 
     function dismissNotification(id) {
-        let nd = notificationObjects[id];
-        if (nd)
-            nd.close();
-
         removeNotification(id);
     }
 
@@ -102,6 +126,7 @@ Item {
             }
         }
         if (notificationObjects[id]) {
+            notificationObjects[id].close();
             notificationObjects[id].destroy(1000);
             delete notificationObjects[id];
         }
@@ -136,6 +161,7 @@ Item {
         groupRepresentationIds = {
         };
         for (let id in notificationObjects) {
+            notificationObjects[id].close();
             notificationObjects[id].destroy();
         }
         notificationObjects = {
@@ -178,6 +204,9 @@ Item {
             groups[groupKey][msgIndex] = msgData;
         else
             groups[groupKey].push(msgData);
+        if (groups[groupKey].length > historyLimit)
+            groups[groupKey].splice(0, groups[groupKey].length - historyLimit);
+
         notificationGroups = groups;
         let reps = copyObject(groupRepresentationIds);
         let repId = reps[groupKey];
@@ -186,10 +215,9 @@ Item {
             groupRepresentationIds = reps;
             root.updateNotificationData(notification);
         } else {
-            if (!notification.alreadyDismissed) {
-                notification.alreadyDismissed = true;
+            if (notification.tracked)
                 notification.dismiss();
-            }
+
             let repData = notificationObjects[repId];
             if (repData) {
                 let displayNames = {
@@ -300,7 +328,10 @@ Item {
 
             pruneActiveNotifications();
         }
-        while (historyListModel.count > 50)removeHistoryItem(historyListModel.count - 1)
+        trimHistory();
+        if (nd.isTransient)
+            Qt.callLater(root.releaseUnlisted);
+
     }
 
     onDndEnabledChanged: {
@@ -378,6 +409,8 @@ Item {
 
     ListModel {
         id: activeListModel
+
+        onCountChanged: Qt.callLater(root.releaseUnlisted)
     }
 
     ListModel {

@@ -475,3 +475,56 @@ hyprland\tHyprland\tcore\t1\tconfig/hypr\thyprland\t\t\t\tHyprland
         .expect("detail")
         .contains("out of date"));
 }
+
+#[test]
+fn desktop_packages_follow_component_selection_on_install_and_update() {
+    let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap();
+    for action in ["install", "update"] {
+        for enabled in [true, false] {
+            let home = tempfile::tempdir().unwrap();
+            fs::create_dir_all(home.path().join(".config/quickshell")).unwrap();
+            let output = binary()
+                .args([action, "--dry-run", "--no-input", "--aur-helper", "yay"])
+                .args([if enabled { "--include" } else { "--exclude" }, "aeri"])
+                .arg("--repo")
+                .arg(repo)
+                .env("HOME", home.path())
+                .env("MINFLAIR_PREFS", home.path().join("preferences.conf"))
+                .env("NO_COLOR", "1")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let packages = |prefix: &str| {
+                stdout
+                    .lines()
+                    .find(|line| line.starts_with(prefix))
+                    .expect("package command")
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+            };
+            let official = packages("[dry-run] sudo pacman ");
+            for package in [
+                "ffmpeg",
+                "qt6-multimedia-ffmpeg",
+                "noto-fonts-cjk",
+                "fontconfig",
+                "glib2",
+                "dbus",
+                "python-pillow",
+                "python-pyte",
+                "zenity",
+            ] {
+                assert!(official.contains(&package), "{action} missing {package}");
+            }
+            assert!(!official.contains(&"awww"));
+            assert_eq!(packages("[dry-run] yay ").contains(&"ytm-rs-bin"), enabled);
+        }
+    }
+}

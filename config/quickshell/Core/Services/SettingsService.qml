@@ -7,17 +7,36 @@ pragma Singleton
 Item {
     id: settingsService
 
+    property var wallpaperCrops: ({
+    })
     property bool settingsLoaded: false
     property string packageManagerMode: "install"
     property string aurHelper: "yay"
     property int clipboardMaxItems: 100
     property var enabledKbLayouts: ["us", "latam"]
+    property var weatherLocation: null
+    property string temperatureUnit: "celsius"
     property string githubUsername: ""
+    property string dashboardAvatar: "auto"
+    property string dashboardBanner: "wallpaper"
+    property var avatarCrop: ({
+    })
+    property var bannerCrop: ({
+    })
+    property var customProfileImages: ({
+    })
+    property string profileNameSource: "auto"
+    property string profileName: ""
+    property string profileBioSource: "github"
+    property string profileBio: ""
     property string githubToken: ""
     property string musicPlayer: "none"
     property string musicPlayerCommand: ""
     property var availableBrowsers: []
     property string launcherBrowser: ""
+    property bool launcherFrequentApps: false
+    property var launcherLaunchCounts: ({
+    })
     property bool isSettingsLoading: settingsLoader.running
     property string quoteCategory: "All"
     property string fontFamily: "Geist"
@@ -35,15 +54,22 @@ Item {
     property int niriShellShadowRange: 8
     property int niriShellShadowSpread: 3
     property int cursorSize: Constants.size2Xl
+    property bool barShowApp: true
+    property bool barShowMeters: true
     property string barStyle: "convex"
     property bool barIslandMode: barStyle === "island"
+    readonly property bool barEdgeMode: barStyle === "edge"
+    readonly property bool usesBottomDrawer: barConvexMode || barEdgeMode
     property bool barConvexMode: barStyle === "convex"
     property string islandRightMode: "auto"
     property bool islandShowWorkspaces: false
     property bool islandShowTray: false
     property bool islandSinglePill: false
     readonly property int barWidgetHeight: 28
+    property string workspaceStyle: "kanji"
+    property string workspaceKanjiFont: ""
     property int numberOfWorkspaces: 10
+    property string lastLoginAvatar: ""
 
     function saveSettings() {
         saveTimer.restart();
@@ -98,6 +124,30 @@ Item {
         launcherBrowser = "";
     }
 
+    function recordLauncherApp(desktopId) {
+        if (!launcherFrequentApps || !desktopId || !settingsLoaded)
+            return ;
+
+        const counts = Object.assign({
+        }, launcherLaunchCounts);
+        counts[desktopId] = (counts[desktopId] || 0) + 1;
+        launcherLaunchCounts = counts;
+        saveSettings();
+    }
+
+    function syncLoginAvatar(refreshGithub = false) {
+        const usesGithub = dashboardAvatar === "github" || dashboardAvatar === "auto";
+        if (refreshGithub && usesGithub)
+            lastLoginAvatar = "";
+
+        const key = JSON.stringify([dashboardAvatar, avatarCrop, usesGithub ? githubUsername : ""]);
+        if (!settingsLoaded || settingsSaver.running || avatarExporter.running || key === lastLoginAvatar)
+            return ;
+
+        lastLoginAvatar = key;
+        avatarExporter.running = true;
+    }
+
     Component.onCompleted: {
         load();
         browsersProc.running = true;
@@ -109,6 +159,16 @@ Item {
 
     }
     onEnabledKbLayoutsChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onTemperatureUnitChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onWeatherLocationChanged: {
         if (settingsLoaded)
             saveSettings();
 
@@ -132,6 +192,15 @@ Item {
         if (settingsLoaded)
             saveSettings();
 
+    }
+    onLauncherFrequentAppsChanged: {
+        if (settingsLoaded) {
+            if (!launcherFrequentApps)
+                launcherLaunchCounts = {
+            };
+
+            saveSettings();
+        }
     }
     onLauncherBrowserChanged: {
         if (settingsLoaded)
@@ -192,6 +261,16 @@ Item {
             applyCursor(cursorTheme, cursorSize);
         }
     }
+    onBarShowAppChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onBarShowMetersChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
     onBarStyleChanged: {
         if (settingsLoaded)
             saveSettings();
@@ -217,9 +296,42 @@ Item {
             saveSettings();
 
     }
+    onWorkspaceStyleChanged: {
+        if (settingsLoaded) {
+            saveSettings();
+            if (workspaceStyle === "kanji" && !workspaceKanjiFont)
+                kanjiFontCheck.running = true;
+
+        }
+    }
     onNumberOfWorkspacesChanged: {
         if (settingsLoaded)
             saveSettings();
+
+    }
+    onSettingsLoadedChanged: {
+        if (settingsLoaded)
+            syncLoginAvatar();
+
+    }
+
+    // Check the complete numeral set once, including fonts outside the default UI family.
+    Process {
+        id: kanjiFontCheck
+
+        command: ["fc-list", ":charset=4e00 4e8c 4e09 56db 4e94 516d 4e03 516b 4e5d 5341", "-f", "%{family[0]}\n"]
+        running: true
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const families = text.split("\n").filter(Boolean);
+                settingsService.workspaceKanjiFont = families.find((name) => {
+                    return name === "Noto Sans CJK JP";
+                }) || families.find((name) => {
+                    return name.endsWith(" JP");
+                }) || families[0] || "";
+            }
+        }
 
     }
 
@@ -241,11 +353,24 @@ Item {
                 "niriShellShadow": niriShellShadow,
                 "niriShellShadowRange": niriShellShadowRange,
                 "niriShellShadowSpread": niriShellShadowSpread,
+                "weatherLocation": settingsService.weatherLocation,
+                "temperatureUnit": settingsService.temperatureUnit,
                 "githubUsername": settingsService.githubUsername,
+                "dashboardAvatar": settingsService.dashboardAvatar,
+                "dashboardBanner": settingsService.dashboardBanner,
+                "avatarCrop": settingsService.avatarCrop,
+                "bannerCrop": settingsService.bannerCrop,
+                "customProfileImages": settingsService.customProfileImages,
+                "profileNameSource": settingsService.profileNameSource,
+                "profileName": settingsService.profileName,
+                "profileBioSource": settingsService.profileBioSource,
+                "profileBio": settingsService.profileBio,
                 "githubToken": settingsService.githubToken,
                 "musicPlayer": settingsService.musicPlayer,
                 "musicPlayerCommand": settingsService.musicPlayerCommand,
                 "launcherBrowser": settingsService.launcherBrowser,
+                "launcherFrequentApps": settingsService.launcherFrequentApps,
+                "launcherLaunchCounts": settingsService.launcherLaunchCounts,
                 "nightLightActive": DisplayProfileService.nightLightActive,
                 "caffeineActive": DisplayProfileService.caffeineActive,
                 "gameModeActive": DisplayProfileService.gameModeActive,
@@ -255,12 +380,11 @@ Item {
                 "wpShuffleInterval": HyprlandService.wpShuffleInterval,
                 "wpEnableTransitions": HyprlandService.wpEnableTransitions,
                 "wpTransitionType": HyprlandService.wpTransitionType,
-                "wpTransitionPos": HyprlandService.wpTransitionPos,
+                "wpTransitionDirection": HyprlandService.wpTransitionDirection,
+                "wpTransitionEasing": HyprlandService.wpTransitionEasing,
                 "wpTransitionStep": HyprlandService.wpTransitionStep,
-                "wpTransitionFps": HyprlandService.wpTransitionFps,
-                "wpTransitionAngle": HyprlandService.wpTransitionAngle,
+                "wallpaperCrops": settingsService.wallpaperCrops,
                 "wpResizeMode": HyprlandService.wpResizeMode,
-                "wpCropGravity": HyprlandService.wpCropGravity,
                 "micMuted": AudioService.micMuted,
                 "micVolume": AudioService.micVolume,
                 "quoteCategory": settingsService.quoteCategory,
@@ -273,18 +397,21 @@ Item {
                 "clockShowDate": settingsService.clockShowDate,
                 "cursorTheme": settingsService.cursorTheme,
                 "cursorSize": settingsService.cursorSize,
+                "barShowApp": barShowApp,
+                "barShowMeters": barShowMeters,
                 "barStyle": settingsService.barStyle,
                 "islandRightMode": settingsService.islandRightMode,
                 "islandShowWorkspaces": settingsService.islandShowWorkspaces,
                 "islandShowTray": settingsService.islandShowTray,
                 "islandSinglePill": settingsService.islandSinglePill,
+                "workspaceStyle": settingsService.workspaceStyle,
                 "numberOfWorkspaces": settingsService.numberOfWorkspaces
             };
-            // SDDM only reads fontFamily from its preferences file, so credentials
-            // are never written to /var/tmp (it is world readable and persists
-            // across reboots).
+            // Only public display preferences belong in the shared greeter cache.
             let sddmData = {
-                "fontFamily": settingsService.fontFamily
+                "fontFamily": settingsService.fontFamily,
+                "fontScale": settingsService.fontScale,
+                "clock24h": settingsService.clock24h
             };
             settingsSaver.running = false;
             // The file holds the GitHub token, so it is created with a
@@ -338,17 +465,47 @@ fi"];
 
                         if (prefs.animationSpeedFactor !== undefined)
                             HyprlandService.animationSpeedFactor = prefs.animationSpeedFactor;
+
                         if (prefs.niriShellAnimationSpeed !== undefined)
                             settingsService.niriShellAnimationSpeed = prefs.niriShellAnimationSpeed;
+
                         if (prefs.niriShellShadow !== undefined)
                             settingsService.niriShellShadow = prefs.niriShellShadow;
+
                         if (prefs.niriShellShadowRange !== undefined)
                             settingsService.niriShellShadowRange = prefs.niriShellShadowRange;
+
                         if (prefs.niriShellShadowSpread !== undefined)
                             settingsService.niriShellShadowSpread = prefs.niriShellShadowSpread;
 
+                        settingsService.weatherLocation = prefs.weatherLocation ?? null;
+                        settingsService.temperatureUnit = ["system", "fahrenheit"].includes(prefs.temperatureUnit) ? prefs.temperatureUnit : "celsius";
                         if (prefs.githubUsername !== undefined)
                             settingsService.githubUsername = prefs.githubUsername;
+
+                        if (typeof prefs.dashboardAvatar === "string")
+                            settingsService.dashboardAvatar = prefs.dashboardAvatar;
+
+                        if (typeof prefs.dashboardBanner === "string")
+                            settingsService.dashboardBanner = prefs.dashboardBanner;
+
+                        settingsService.avatarCrop = prefs.avatarCrop || {
+                        };
+                        settingsService.bannerCrop = prefs.bannerCrop || {
+                        };
+                        settingsService.customProfileImages = prefs.customProfileImages || {
+                        };
+                        if (typeof prefs.profileNameSource === "string")
+                            settingsService.profileNameSource = prefs.profileNameSource;
+
+                        if (typeof prefs.profileName === "string")
+                            settingsService.profileName = prefs.profileName;
+
+                        if (typeof prefs.profileBioSource === "string")
+                            settingsService.profileBioSource = prefs.profileBioSource;
+
+                        if (typeof prefs.profileBio === "string")
+                            settingsService.profileBio = prefs.profileBio;
 
                         if (prefs.githubToken !== undefined)
                             settingsService.githubToken = prefs.githubToken;
@@ -359,6 +516,10 @@ fi"];
                         if (prefs.musicPlayerCommand !== undefined)
                             settingsService.musicPlayerCommand = prefs.musicPlayerCommand;
 
+                        settingsService.launcherFrequentApps = prefs.launcherFrequentApps === true;
+                        settingsService.launcherLaunchCounts = settingsService.launcherFrequentApps ? (prefs.launcherLaunchCounts || {
+                        }) : {
+                        };
                         if (prefs.launcherBrowser !== undefined)
                             settingsService.launcherBrowser = prefs.launcherBrowser;
 
@@ -389,26 +550,22 @@ fi"];
                         if (prefs.wpEnableTransitions !== undefined)
                             HyprlandService.wpEnableTransitions = prefs.wpEnableTransitions;
 
-                        if (prefs.wpTransitionType !== undefined)
+                        if (HyprlandService.wallpaperEffects.concat("random").includes(prefs.wpTransitionType))
                             HyprlandService.wpTransitionType = prefs.wpTransitionType;
 
-                        if (prefs.wpTransitionPos !== undefined)
-                            HyprlandService.wpTransitionPos = prefs.wpTransitionPos;
+                        if (HyprlandService.wallpaperDirections.concat("random").includes(prefs.wpTransitionDirection))
+                            HyprlandService.wpTransitionDirection = prefs.wpTransitionDirection;
+
+                        if (HyprlandService.wallpaperEasings.includes(prefs.wpTransitionEasing))
+                            HyprlandService.wpTransitionEasing = prefs.wpTransitionEasing;
 
                         if (prefs.wpTransitionStep !== undefined)
                             HyprlandService.wpTransitionStep = prefs.wpTransitionStep;
 
-                        if (prefs.wpTransitionFps !== undefined)
-                            HyprlandService.wpTransitionFps = prefs.wpTransitionFps;
-
-                        if (prefs.wpTransitionAngle !== undefined)
-                            HyprlandService.wpTransitionAngle = prefs.wpTransitionAngle;
-
+                        settingsService.wallpaperCrops = prefs.wallpaperCrops || {
+                        };
                         if (prefs.wpResizeMode !== undefined)
                             HyprlandService.wpResizeMode = prefs.wpResizeMode;
-
-                        if (prefs.wpCropGravity !== undefined)
-                            HyprlandService.wpCropGravity = prefs.wpCropGravity;
 
                         // The microphone can appear after the settings were
                         // read, so the values are handed over and applied
@@ -450,9 +607,15 @@ fi"];
                         applyCursor(settingsService.cursorTheme, settingsService.cursorSize);
                         applyFont(settingsService.fontFamily, Math.round(10 * settingsService.fontScale));
                         applyKittyFont(settingsService.kittyFontFamily);
+                        if (prefs.barShowApp !== undefined)
+                            barShowApp = prefs.barShowApp;
+
+                        if (prefs.barShowMeters !== undefined)
+                            barShowMeters = prefs.barShowMeters;
+
                         if (prefs.barStyle !== undefined) {
-                            if (prefs.barStyle === "island")
-                                settingsService.barStyle = "island";
+                            if (["island", "edge"].includes(prefs.barStyle))
+                                settingsService.barStyle = prefs.barStyle;
                             else
                                 settingsService.barStyle = "convex";
                         }
@@ -467,6 +630,9 @@ fi"];
 
                         if (prefs.islandSinglePill !== undefined)
                             settingsService.islandSinglePill = prefs.islandSinglePill;
+
+                        if (["kanji", "numbers", "dots"].includes(prefs.workspaceStyle))
+                            settingsService.workspaceStyle = prefs.workspaceStyle;
 
                         if (prefs.numberOfWorkspaces !== undefined)
                             settingsService.numberOfWorkspaces = prefs.numberOfWorkspaces;
@@ -504,6 +670,26 @@ fi"];
 
     Process {
         id: settingsSaver
+
+        onExited: (code) => {
+            if (code === 0)
+                settingsService.syncLoginAvatar();
+
+        }
+    }
+
+    Process {
+        id: avatarExporter
+
+        command: ["python3", Quickshell.shellDir + "/Scripts/theme/sddm_avatar.py"]
+        onExited: (code) => {
+            if (code !== 0) {
+                settingsService.lastLoginAvatar = "";
+                console.warn("Could not update the SDDM avatar");
+            } else {
+                settingsService.syncLoginAvatar();
+            }
+        }
     }
 
     Process {

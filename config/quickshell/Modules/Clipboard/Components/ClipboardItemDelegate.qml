@@ -13,7 +13,24 @@ Item {
     property bool isImg: false
     property bool isCurrent: false
     property bool isDeletingAnim: false
-    readonly property real baseHeight: isImg ? 108 : 44
+    readonly property string normalizedText: itemText.trim()
+    property bool isColor: false
+    property bool isUrl: false
+    readonly property string urlHost: {
+        if (!isUrl)
+            return "";
+
+        let match = normalizedText.match(/^https?:\/\/([^/?#]+)/i);
+        return match ? match[1] : normalizedText;
+    }
+    readonly property string urlPath: {
+        if (!isUrl)
+            return "";
+
+        let match = normalizedText.match(/^https?:\/\/[^/?#]+([^#]*)/i);
+        return match && match[1] ? match[1] : "/";
+    }
+    readonly property real baseHeight: isImg ? 56 : 44
 
     signal copyRequested(string itemId)
     signal deleteRequested(string fullLine)
@@ -43,23 +60,58 @@ Item {
             anchors.fill: parent
             radius: Constants.sizeLg
             color: Theme.bgSecondary
+            border.width: 1
+            border.color: Theme.border
             visible: hoverHandler.hovered && !delegateRoot.isCurrent && !delegateRoot.isDeletingAnim
         }
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: Constants.sizeLg
+            anchors.leftMargin: Constants.sizeSm
             anchors.rightMargin: Constants.sizeXs
-            spacing: Constants.sizeLg
+            spacing: Constants.sizeSm
+
+            Rectangle {
+                Layout.preferredWidth: 24
+                Layout.preferredHeight: 24
+                radius: Constants.size2Xs
+                color: delegateRoot.isColor ? delegateRoot.normalizedText : "transparent"
+                border.width: delegateRoot.isColor ? 1 : 0
+                border.color: Theme.border
+                visible: delegateRoot.isColor
+            }
+
+            SvgIcon {
+                icon: delegateRoot.isUrl ? "search" : "clipboard"
+                iconColor: delegateRoot.isCurrent ? Theme.accent : Theme.muted
+                iconSize: Constants.sizeMd
+                flat: true
+                Layout.alignment: Qt.AlignVCenter
+                visible: !delegateRoot.isImg && !delegateRoot.isColor
+            }
 
             ThemedText {
-                text: delegateRoot.itemText
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                visible: !delegateRoot.isImg && !delegateRoot.isColor
+                text: delegateRoot.isCurrent && delegateRoot.isUrl ? delegateRoot.urlHost + "\n" + delegateRoot.urlPath : delegateRoot.itemText
+                textFormat: Text.PlainText
+                color: delegateRoot.isCurrent ? Theme.accent : Theme.fg
+                font.bold: delegateRoot.isCurrent
+                customSize: delegateRoot.isCurrent && delegateRoot.isUrl ? 11 : Constants.sizeSm
+                elide: delegateRoot.isCurrent ? Text.ElideNone : Text.ElideRight
+                maximumLineCount: delegateRoot.isCurrent ? 2 : 1
+                wrapMode: delegateRoot.isCurrent ? Text.Wrap : Text.NoWrap
+            }
+
+            ThemedText {
+                text: delegateRoot.normalizedText
                 color: delegateRoot.isCurrent ? Theme.accent : Theme.fg
                 font.bold: delegateRoot.isCurrent
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
                 elide: Text.ElideRight
-                visible: !delegateRoot.isImg
+                visible: delegateRoot.isColor
                 scale: delegateRoot.isCurrent ? 1.02 : 1
                 transformOrigin: Item.Left
 
@@ -81,22 +133,51 @@ Item {
             }
 
             Item {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 88
+                Layout.preferredWidth: 88
+                Layout.preferredHeight: 44
                 Layout.alignment: Qt.AlignVCenter
                 visible: delegateRoot.isImg
 
-                Image {
-                    id: clipThumb
-
+                Rectangle {
                     anchors.fill: parent
-                    fillMode: Image.PreserveAspectFit
-                    horizontalAlignment: Image.AlignLeft
-                    source: delegateRoot.isImg && delegateRoot.itemId ? ("file:///tmp/quickshell-clipboard/" + delegateRoot.itemId + ".png") : ""
-                    asynchronous: true
-                    cache: true
-                    smooth: true
-                    mipmap: true
+                    radius: Constants.sizeSm
+                    color: Theme.bgTertiary
+                    border.width: 1
+                    border.color: Theme.border
+                }
+
+                Loader {
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    active: delegateRoot.isImg
+
+                    sourceComponent: ClipboardImage {
+                        itemId: delegateRoot.itemId
+                    }
+
+                }
+
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                spacing: Constants.size2Xs
+                visible: delegateRoot.isImg
+
+                ThemedText {
+                    Layout.fillWidth: true
+                    text: "Image"
+                    color: delegateRoot.isCurrent ? Theme.accent : Theme.fg
+                    font.bold: true
+                    customSize: Constants.sizeSm
+                }
+
+                ThemedText {
+                    Layout.fillWidth: true
+                    text: "Press Space to preview"
+                    color: Theme.muted
+                    customSize: Constants.captionSize
                 }
 
             }
@@ -108,6 +189,7 @@ Item {
                 flat: true
                 Layout.alignment: Qt.AlignVCenter
                 enabled: !delegateRoot.isDeletingAnim
+                opacity: hoverHandler.hovered || delegateRoot.isCurrent ? 1 : 0.55
                 onClicked: delegateRoot.startDeleteAnimation()
             }
 

@@ -5,6 +5,8 @@ import qs.Core
 ToolTip {
     id: control
 
+    property bool squareCorners: false
+
     delay: 300
     timeout: 3000
 
@@ -16,7 +18,7 @@ ToolTip {
 
     background: Rectangle {
         color: Theme.bg
-        radius: Constants.sizeXs
+        radius: control.squareCorners ? 0 : Constants.sizeXs
         border.width: 1
         border.color: Theme.border
     }

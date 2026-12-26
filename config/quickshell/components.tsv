@@ -2,7 +2,7 @@
 # Columns: id, label, category, core, paths, packages, theme, font, reload, description
 # Lists are comma-separated. Paths are relative to the repository root.
 id	label	category	core	paths	packages	theme	font	reload	description
-quickshell	Quickshell shell	core	1	config/quickshell	quickshell,python-pyte,polkit-gnome,awww,wl-clipboard,cliphist				Core shell, bar and widgets
+quickshell	Quickshell shell	core	1	config/quickshell	quickshell,fontconfig,noto-fonts-cjk,glib2,dbus,qt6-imageformats,qt6-multimedia-ffmpeg,ffmpeg,python-pyte,python-pillow,zenity,polkit-gnome,wl-clipboard,cliphist				Core shell, bar and widgets
 zsh	Zsh shell	terminal	0	config/zsh,home/.zshrc	zsh,zsh-autosuggestions,zsh-history-substring-search,zsh-syntax-highlighting,fzf-tab-git				Zsh configuration, .zshrc and login shell
 kitty	Kitty terminal	terminal	0	config/kitty	kitty	kitty	kitty	killall -USR1 kitty	Terminal, colors, font and live reload
 nvim	Neovim	terminal	0	config/nvim	neovim	nvim			Neovim configuration and theme
@@ -19,6 +19,7 @@ sddm	SDDM login screen	desktop	0		sddm	sddm	sddm		SDDM theme and font
 cursor	Cursor theme	desktop	0		bibata-cursor-theme-bin	cursor			Cursor theme and size
 font-sync	Font synchronization	desktop	0						System-wide font propagation to supported apps
 obsidian	Obsidian	apps	0			obsidian			Obsidian color snippet
+aeri	Aeri (ytm-rs)	apps	0		ytm-rs-bin	aeri			Aeri music player and wallpaper colors
 dunst	Dunst notifications	system	0						Disable dunst (Quickshell handles notifications)
 battery	Battery charge limit	system	0						Laptop battery charge limit and sudoers rule
 ddc	External monitor brightness	system	0		ddcutil				DDC/CI brightness support (i2c)

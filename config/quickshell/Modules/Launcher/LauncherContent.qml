@@ -15,14 +15,25 @@ Item {
     id: root
 
     property var widget: null
-    property string searchText: ""
-    property var allApps: []
+    readonly property string query: searchField.text.trim()
+    readonly property var engine: engineForQuery(searchField.text)
+    readonly property string modeIcon: query.startsWith(">") ? "terminal-2" : engine ? "world"
+        : results[0]?.type === "calculator" ? "calculator" : "search"
+    readonly property string searchHint: {
+        switch (modeIcon) {
+        case "terminal-2": return "Run command...";
+        case "world": return "Search " + (engine?.name || "the web") + "...";
+        case "calculator": return "Calculate...";
+        default: return "Search applications...";
+        }
+    }
+    readonly property var indexedApps: AppState.launcherApps
+        .filter(app => !isMinflairShortcut(app)).map(app => appEntry(app))
     property var results: []
     property alias initialFocusItem: searchField.textField
     property int maxVisibleItems: 7
-    readonly property bool isSearching: searchField.text.trim() !== ""
+    readonly property bool isSearching: query !== ""
     readonly property string emptyStateText: {
-        let engine = engineForQuery(searchField.text);
         if (engine)
             return "Type what to search on " + engine.name;
 
@@ -50,43 +61,21 @@ Item {
         "name": "DuckDuckGo",
         "url": "https://duckduckgo.com/?q="
     }]
-    readonly property int targetVisibleItems: {
-        if (!isSearching)
-            return maxVisibleItems;
-
-        if (currentResultsCount === 0)
-            return maxVisibleItems;
-
-        return Math.min(currentResultsCount, maxVisibleItems);
-    }
-    property int visibleItems: targetVisibleItems
     property int preferredContentWidth: 640
     readonly property int searchBarHeight: Constants.size4Xl
-    readonly property int itemHeight: 44
-    readonly property int listSpacing: Constants.sizeXs
+    readonly property int itemHeight: Math.max(Constants.size4Xl + Constants.size2Xs, Math.ceil(Constants.size4Xl * SettingsService.fontScale))
+    readonly property int actionHeight: Math.max(Constants.size3Xl, Math.ceil(Constants.size2Xl * SettingsService.fontScale))
+    readonly property int listSpacing: Constants.size2Xs
     readonly property int layoutSpacing: Constants.sizeSm
-    readonly property int maxListHeight: (maxVisibleItems * itemHeight) + Math.max(0, (maxVisibleItems - 1) * listSpacing)
-    readonly property int baseListHeight: (targetVisibleItems * itemHeight) + Math.max(0, (targetVisibleItems - 1) * listSpacing)
-    readonly property int expandedExtraHeight: {
-        if (typeof appsView !== "undefined" && appsView && appsView.expandedIndex >= 0 && root.results && appsView.expandedIndex < root.results.length) {
-            let app = root.results[appsView.expandedIndex];
-            if (app && app.actions && app.actions.length > 0) {
-                let n = app.actions.length;
-                return (n * 34) + Math.max(0, (n - 1) * 4) + Constants.sizeXs;
-            }
-        }
-        return 0;
-    }
     readonly property int visibleListHeight: {
-        if (!isSearching)
-            return maxListHeight + Math.min(expandedExtraHeight, 200);
+        const count = Math.min(maxVisibleItems, currentResultsCount);
+        if (!count)
+            return itemHeight * 3;
 
-        if (currentResultsCount === 0)
-            return maxListHeight;
-
-        let needed = baseListHeight + expandedExtraHeight;
-        let maxAllowed = maxListHeight + Math.min(expandedExtraHeight, 200);
-        return Math.min(needed, maxAllowed);
+        const rows = count * itemHeight + (count - 1) * listSpacing;
+        const actions = results[appsView.expandedIndex]?.actions?.length ?? 0;
+        const extra = actions ? actions * actionHeight + (actions - 1) * Constants.size2Xs + Constants.sizeXs : 0;
+        return rows + Math.min(extra, Constants.size4Xl * 5);
     }
 
     function isMinflairShortcut(app) {
@@ -96,6 +85,9 @@ Item {
     function appEntry(app) {
         return {
             "type": "app",
+            "desktopId": app.id,
+            "searchName": app.name.toLowerCase(),
+            "subtitle": app.description || "",
             "name": app.name,
             "exec": app.exec,
             "icon": app.icon,
@@ -105,17 +97,13 @@ Item {
     }
 
     function matchingApps(query) {
-        let out = [];
-        let needle = query.toLowerCase();
-        for (let i = 0; i < root.allApps.length; i++) {
-            let app = root.allApps[i];
-            if (isMinflairShortcut(app))
-                continue;
-
-            if (needle !== "" && app.name.toLowerCase().indexOf(needle) === -1)
-                continue;
-
-            out.push(appEntry(app));
+        const needle = query.toLowerCase();
+        const out = needle ? indexedApps.filter(app => app.searchName.includes(needle)) : indexedApps;
+        if (!needle && SettingsService.launcherFrequentApps) {
+            const counts = SettingsService.launcherLaunchCounts;
+            const frequent = out.filter(app => counts[app.desktopId] > 0)
+                .sort((a, b) => counts[b.desktopId] - counts[a.desktopId]).slice(0, 5);
+            return frequent.concat(out.filter(app => !frequent.includes(app)));
         }
         return out;
     }
@@ -138,6 +126,7 @@ Item {
             if (matched)
                 out.push({
                 "type": "command",
+                "symbol": "terminal-2",
                 "name": command.name,
                 "subtitle": command.subtitle,
                 "widgetId": command.widgetId
@@ -153,6 +142,7 @@ Item {
 
         return {
             "type": "search",
+            "symbol": "world",
             "name": term,
             "subtitle": engine.name,
             "url": engine.url + encodeURIComponent(term)
@@ -192,6 +182,7 @@ Item {
             if (out.length === 0 && term.length > 0)
                 out.push({
                 "type": "run",
+                "symbol": "terminal-2",
                 "name": term,
                 "subtitle": "Run in kitty",
                 "command": term
@@ -204,6 +195,7 @@ Item {
                 if (formatted !== "")
                     out.push({
                     "type": "calculator",
+                    "symbol": "calculator",
                     "name": text + " = " + formatted,
                     "subtitle": "Copy result",
                     "value": formatted
@@ -230,7 +222,8 @@ Item {
     }
 
     function closeLauncher() {
-        AppState.closeAllWidgets();
+        if (!SettingsService.barEdgeMode)
+            AppState.closeAllWidgets();
         if (root.widget && typeof root.widget.close === "function")
             root.widget.close();
         else if (root.widget && root.widget.isOpen !== undefined)
@@ -241,7 +234,7 @@ Item {
         return "'" + String(text).replace(/'/g, "'\\''") + "'";
     }
 
-    function launchApp(exec, terminal) {
+    function launchApp(exec, terminal, desktopId) {
         if (!exec)
             return ;
 
@@ -249,6 +242,7 @@ Item {
         if (terminal)
             command = "kitty -e " + command;
 
+        SettingsService.recordLauncherApp(desktopId);
         closeLauncher();
         CompositorService.launchShell(command);
     }
@@ -310,7 +304,7 @@ Item {
             closeLauncher();
             CompositorService.launchShell("kitty --hold -e sh -c " + shellQuote(item.command));
         } else {
-            launchApp(item.exec, item.terminal);
+            launchApp(item.exec, item.terminal, item.desktopId);
         }
     }
 
@@ -350,7 +344,7 @@ Item {
             if (root.results.length > idx) {
                 if (currentDelegate && currentDelegate.isExpanded && currentDelegate.currentActionIndex >= 0) {
                     let action = root.results[idx].actions[currentDelegate.currentActionIndex];
-                    launchApp(action.exec, false);
+                    launchApp(action.exec, false, root.results[idx].desktopId);
                 } else {
                     activateResult(idx);
                 }
@@ -368,7 +362,6 @@ Item {
 
         searchField.text = "";
         if (AppState.launcherApps && AppState.launcherApps.length > 0) {
-            root.allApps = AppState.launcherApps;
             buildResults("");
         } else {
             loadAppsProc.running = true;
@@ -380,6 +373,11 @@ Item {
     implicitHeight: searchBarHeight + layoutSpacing + visibleListHeight
     width: parent && parent.width > 0 ? parent.width : implicitWidth
     height: parent && parent.height > 0 ? parent.height : implicitHeight
+    Behavior on implicitHeight {
+        enabled: root.visible && !SettingsService.usesBottomDrawer
+        NumberAnimation { duration: Constants.animFast; easing.type: Easing.OutCubic }
+    }
+
     Component.onCompleted: {
         resetLauncher();
     }
@@ -393,7 +391,6 @@ Item {
                 try {
                     let parsed = JSON.parse(appFetcherOutput.text);
                     AppState.launcherApps = parsed;
-                    root.allApps = parsed;
                     buildResults(searchField.text);
                 } catch (e) {
                     console.error("Error parsing apps JSON: " + e);
@@ -415,8 +412,8 @@ Item {
             id: topSearchContainer
 
             Layout.fillWidth: true
-            Layout.preferredHeight: SettingsService.barConvexMode ? 0 : Constants.size4Xl
-            visible: !SettingsService.barConvexMode
+            Layout.preferredHeight: SettingsService.usesBottomDrawer ? 0 : Constants.size4Xl
+            visible: !SettingsService.usesBottomDrawer
         }
 
         Item {
@@ -427,9 +424,12 @@ Item {
 
             GhostEmptyState {
                 anchors.centerIn: parent
+                width: parent.width
                 visible: opacity > 0.001
                 opacity: (root.results.length === 0 && root.isSearching) ? 1 : 0
+                icon: root.engine ? "world" : "search"
                 text: root.emptyStateText
+                description: root.engine ? "" : "Try a shorter name or check the spelling."
                 isAnimating: visible
 
                 Behavior on opacity {
@@ -447,13 +447,25 @@ Item {
 
                 property int expandedIndex: -1
 
+                function revealAction() {
+                    const row = currentItem;
+                    if (!row || !row.isExpanded || moving)
+                        return;
+
+                    const step = root.actionHeight + Constants.size2Xs;
+                    const top = row.currentActionIndex < 0 ? row.y : row.y + root.itemHeight + row.currentActionIndex * step;
+                    const bottom = top + (row.currentActionIndex < 0 ? root.itemHeight : step);
+                    if (bottom > contentY + height)
+                        contentY = Math.min(bottom - height, originY + contentHeight - height);
+                    else if (top < contentY)
+                        contentY = Math.max(originY, top);
+                }
+
                 onExpandedIndexChanged: {
                     if (expandedIndex >= 0)
-                        Qt.callLater(function() {
-                        appsView.positionViewAtIndex(expandedIndex, ListView.Contain);
-                    });
-
+                        Qt.callLater(revealAction);
                 }
+                onHeightChanged: Qt.callLater(revealAction)
                 anchors.fill: parent
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -461,6 +473,8 @@ Item {
                 spacing: root.listSpacing
                 currentIndex: -1
                 highlightResizeDuration: 0
+                highlightMoveVelocity: -1
+                highlightResizeVelocity: -1
                 highlightMoveDuration: Constants.animFast
                 highlightFollowsCurrentItem: true
                 visible: root.results.length > 0
@@ -468,55 +482,50 @@ Item {
                     root.handleKeyPress(event, false);
                 }
 
-                highlight: Item {
+                highlight: Rectangle {
                     width: appsView.width
-                    height: 44
+                    radius: Constants.panelCardRadius
+                    color: Theme.bgSecondary
                     z: 1
 
                     Rectangle {
-                        anchors.fill: parent
-                        radius: Constants.sizeLg
-                        color: Theme.bgSecondary
+                        anchors.left: parent.left
+                        anchors.leftMargin: Constants.size2Xs
+                        y: (root.itemHeight - height) / 2
+                        width: Constants.size2Xs
+                        height: Constants.size2Xl
+                        radius: width / 2
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: Theme.accent }
+                            GradientStop { position: 1; color: Theme.accentComplementary }
+                        }
                     }
-
-                }
-
-                add: Transition {
-                    NumberAnimation {
-                        properties: "opacity"
-                        from: 0
-                        to: 1
-                        duration: root.isSearching ? 0 : Constants.animFast
-                        easing.type: Easing.OutQuint
-                    }
-
-                }
-
-                populate: Transition {
-                    NumberAnimation {
-                        properties: "opacity"
-                        from: 0
-                        to: 1
-                        duration: root.isSearching ? 0 : Constants.animFast
-                        easing.type: Easing.OutQuint
-                    }
-
                 }
 
                 delegate: LauncherItemDelegate {
-                    modelData: model.modelData
+                    query: root.query
+                    rowHeight: root.itemHeight
+                    actionHeight: root.actionHeight
                     isCurrent: appsView.currentIndex === index
                     isExpanded: appsView.expandedIndex === index
+                    onCurrentActionIndexChanged: {
+                        if (isExpanded)
+                            Qt.callLater(appsView.revealAction);
+                    }
+                    onHeightChanged: {
+                        if (isExpanded)
+                            Qt.callLater(appsView.revealAction);
+                    }
                     onToggleExpanded: {
                         if (appsView.expandedIndex === index) {
                             appsView.expandedIndex = -1;
                         } else {
-                            appsView.expandedIndex = index;
                             appsView.currentIndex = index;
+                            appsView.expandedIndex = index;
                         }
                     }
                     onLaunchRequested: function(execCmd, terminalFlag) {
-                        root.launchApp(execCmd, terminalFlag);
+                        root.launchApp(execCmd, terminalFlag, modelData.desktopId);
                     }
                     onActivateRequested: {
                         root.activateResult(index);
@@ -536,8 +545,8 @@ Item {
             id: bottomSearchContainer
 
             Layout.fillWidth: true
-            Layout.preferredHeight: SettingsService.barConvexMode ? 40 : 0
-            visible: SettingsService.barConvexMode
+            Layout.preferredHeight: SettingsService.usesBottomDrawer ? root.searchBarHeight : 0
+            visible: SettingsService.usesBottomDrawer
         }
 
     }
@@ -545,10 +554,18 @@ Item {
     ThemedSearchBar {
         id: searchField
 
-        parent: SettingsService.barConvexMode ? bottomSearchContainer : topSearchContainer
+        parent: SettingsService.usesBottomDrawer ? bottomSearchContainer : topSearchContainer
         anchors.fill: parent
         preferredHeight: Constants.size4Xl
-        placeholderText: "Search apps, > commands or math..."
+        searchIcon: root.modeIcon
+        placeholderText: root.searchHint
+        statusText: {
+            const count = root.currentResultsCount;
+            const counter = (count ? appsView.currentIndex + 1 : 0) + " / " + count;
+            if (root.query === ">" || (root.engine && root.query.toLowerCase() === root.engine.prefix))
+                return root.searchHint + "   " + counter;
+            return counter;
+        }
         onSearchRequested: (text) => {
             return root.buildResults(text);
         }

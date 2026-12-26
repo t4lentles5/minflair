@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import minflair_components as components
 from color_utils import blend_hex, get_brightness, resolve_color, sanitize_color
 from theme_appliers import (
+    aeri,
     btop,
     gtk,
     hyprland,
@@ -36,6 +37,7 @@ APPLIERS = {
     "btop": btop.apply,
     "lazygit": lazygit.apply,
     "obsidian": obsidian.apply,
+    "aeri": aeri.apply,
     "sddm": sddm.apply,
 }
 

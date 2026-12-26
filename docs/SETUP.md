@@ -10,29 +10,38 @@ Reboot so all services, themes and shell environments take effect:
 sudo reboot
 ```
 
-## 2. Set your profile picture (`.face`)
+## 2. Customize your profile and desktop bar
 
-To display your personal avatar on the dashboard, lock screen and SDDM login
-screen, place a square image (`PNG` or `JPG`) at `~/.face`:
+Open **Settings → Profile** to edit your local display name and bio. Choose
+**Custom** for the profile photo or banner to pick a PNG, JPEG, WebP, GIF,
+MP4 or WebM file. Adjust the crop in the preview. For animated avatars,
+Minflair saves a static PNG of the first frame for SDDM.
 
-```bash
-cp /path/to/your/avatar.png ~/.face
-```
+To use an existing `~/.face` image, select **System** under **Profile photo**.
+**Auto** prefers your GitHub avatar when available.
 
-SDDM runs under its own system user (`sddm`). Because user home directories
-default to `700` (`drwx------`) permissions on Linux, grant SDDM traversal and
-read access via ACL so the avatar appears on the login screen:
-
-```bash
-setfacl -m u:sddm:x "$HOME"
-setfacl -m u:sddm:r "$HOME/.face"
-```
+In **Settings → Desktop Bar → Bar Style**, switch between Convex, Island
+and Edge. Under **Workspaces**, choose Kanji, Numbers or Dots. If you used
+`--no-packages`, install `fontconfig` and `noto-fonts-cjk` for Kanji labels,
+then restart Quickshell so it detects the font.
 
 ## 3. Add your wallpapers
 
-Wallpapers are stored in `~/Pictures/Wallpapers/`. Add your favorite images
-there and use the wallpaper selector (`Ctrl + Alt + W`) to switch between them
-instantly.
+Wallpapers are stored in `~/Pictures/Wallpapers/`. Add images or MP4 and WebM videos,
+then open the selector with `Ctrl + Alt + W`. Quickshell handles playback
+directly. If you used `--no-packages`, install `qt6-multimedia-ffmpeg` for
+video playback and `ffmpeg` for frame extraction. After upgrading from
+2.5.0, log out and back in to end any old `awww-daemon` session.
+
+### Sync Aeri with your wallpaper
+
+The `aeri` component installs `ytm-rs-bin` through your AUR helper. Launch
+Aeri once so it creates `app.ron`, then apply a wallpaper. Minflair sets
+the accent source to `file`, disables the flat background override and writes
+the colors to `theme.conf` in Aeri’s data directory (normally
+`~/.local/share/ytm-rs/`). To stop future syncs and package requests, run
+`minflair components disable aeri`. This leaves the player and its current
+settings in place.
 
 ## 4. Monitor configuration
 
@@ -97,9 +106,9 @@ session, `Mod` is usually Super.
 | Toggle column tabs / add or remove window from column | `Mod+W` / `Mod+[` or `Mod+]`                                           |
 | Return to the last visited workspace                  | `Mod+Alt+Tab`                                                          |
 | Cycle through windows in a column                     | `Mod+Alt+G`                                                            |
-| Send to scratchpad / show or hide scratchpad           | `Mod+N` / `Mod+Shift+N`                                                |
-| Restore a window from the scratchpad                  | `Mod+Ctrl+N` while viewing the scratchpad                             |
-| Pin or unpin a window                                  | `Mod+Alt+P`                                                            |
+| Send to scratchpad / show or hide scratchpad          | `Mod+N` / `Mod+Shift+N`                                                |
+| Restore a window from the scratchpad                  | `Mod+Ctrl+N` while viewing the scratchpad                              |
+| Pin or unpin a window                                 | `Mod+Alt+P`                                                            |
 
 Workspace numbers are positions on the current monitor. `0` refers to
 position 10. If that position does not exist, Niri uses the last workspace.

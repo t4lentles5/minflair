@@ -11,7 +11,7 @@ Item {
     property int iconSize: Constants.size3Xl
     property color iconColor: Theme.accent
     property color bgColor: Theme.bgSecondary
-    property bool hasAppIcon: (notifData && notifData.appIcon && notifData.appIcon !== "") || (notifData && notifData.image)
+    readonly property bool hasAppIcon: Boolean(notifData?.appIcon || notifData?.image)
     property bool isUrgencyIcon: !hasAppIcon
 
     function getUrgencyIcon() {
@@ -71,7 +71,7 @@ Item {
                 return "";
             }
             sourceSize: Qt.size(root.width > 0 ? root.width : root.iconSize, root.height > 0 ? root.height : root.iconSize)
-            layer.enabled: true
+            layer.enabled: imageBg.visible && status === Image.Ready
 
             layer.effect: MultiEffect {
                 maskEnabled: true

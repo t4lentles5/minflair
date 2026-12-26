@@ -27,7 +27,7 @@ Rectangle {
                 continue;
 
             if (line.startsWith(" ") && currentKey !== "") {
-                currentVal += " " + line.trim();
+                currentVal += (currentKey === "Optional Deps" ? "\n" : " ") + line.trim();
                 result[currentKey] = currentVal;
                 continue;
             }
@@ -82,10 +82,10 @@ Rectangle {
 
             Rectangle {
                 implicitHeight: Constants.size3Xl
-                implicitWidth: backRow.implicitWidth + 20
+                implicitWidth: backRow.implicitWidth + Constants.sizeXl
                 radius: Constants.sizeXs
-                color: backHover.hovered ? Theme.bgSecondary : "transparent"
-                border.width: 1
+                color: backHover.hovered ? Theme.bgHover : Theme.bgSecondary
+                border.width: Constants.hairline
                 border.color: Theme.border
 
                 RowLayout {
@@ -97,7 +97,7 @@ Rectangle {
                     SvgIcon {
                         icon: "chevron-left"
                         iconSize: Constants.sizeMd
-                        iconColor: backHover.hovered ? Theme.fg : Theme.muted
+                        iconColor: Theme.fg
                         flat: true
                     }
 
@@ -105,7 +105,7 @@ Rectangle {
                         text: "Back to Packages"
                         customSize: Constants.sizeSm
                         font.bold: true
-                        color: backHover.hovered ? Theme.fg : Theme.muted
+                        color: Theme.fg
                     }
 
                 }
@@ -123,14 +123,11 @@ Rectangle {
             }
 
             ThemedText {
-                text: (parsedInfo["Repository"] ? parsedInfo["Repository"].toUpperCase() : "PKG") + " / " + detailsOverlay.pkgName
-                customSize: Constants.sizeMd
-                color: Theme.muted
-                font.bold: true
-            }
-
-            Item {
+                text: parsedInfo["Repository"] || "Package details"
+                customSize: Constants.sizeSm
+                color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                 Layout.fillWidth: true
+                elide: Text.ElideRight
             }
 
         }
@@ -147,15 +144,15 @@ Rectangle {
 
                 SvgIcon {
                     icon: detailsOverlay.detailText.indexOf("Could not load") !== -1 ? "warning" : "refresh"
-                    iconSize: 36
-                    iconColor: Theme.muted
+                    iconSize: Constants.size3Xl
+                    iconColor: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                     Layout.alignment: Qt.AlignHCenter
                     flat: true
                 }
 
                 ThemedText {
                     text: detailsOverlay.detailText === "Loading details..." ? "Loading package details..." : (detailsOverlay.detailText.indexOf("Could not load") !== -1 ? "Could not load package details" : "")
-                    color: Theme.muted
+                    color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                     customSize: Constants.sizeMd
                     Layout.alignment: Qt.AlignHCenter
                 }
@@ -192,66 +189,25 @@ Rectangle {
                     spacing: Constants.sizeLg
                     Layout.alignment: Qt.AlignTop
 
-                    // LEFT COLUMN (Main Content)
                     ColumnLayout {
+                        id: mainColumn
+
+                        visible: dependencies.hasDependencies || relations.hasRelations
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignTop
                         spacing: Constants.sizeLg
 
-                        // Card: About
-                        Card {
-                            Layout.fillWidth: true
-                            cardRadius: Constants.sizeSm
-                            useBorder: true
-                            borderColor: Theme.border
-                            backgroundColor: Theme.bgTertiary
-                            contentPadding: Constants.sizeLg
-
-                            ColumnLayout {
-                                id: aboutCol
-
-                                anchors.fill: parent
-                                spacing: Constants.sizeSm
-
-                                RowLayout {
-                                    spacing: Constants.sizeXs
-
-                                    SvgIcon {
-                                        icon: "info"
-                                        iconSize: Constants.sizeMd
-                                        iconColor: Theme.muted
-                                        flat: true
-                                    }
-
-                                    ThemedText {
-                                        text: "ABOUT"
-                                        font.bold: true
-                                        font.letterSpacing: 0.8
-                                        customSize: Constants.sizeXs + 2
-                                        color: Theme.muted
-                                    }
-
-                                }
-
-                                ThemedText {
-                                    text: detailsOverlay.parsedInfo["Description"] || "No description provided."
-                                    color: Theme.fg
-                                    customSize: Constants.sizeSm
-                                    wrapMode: Text.Wrap
-                                    Layout.fillWidth: true
-                                }
-
-                            }
-
-                        }
-
                         // Card: Dependencies
                         PackageDependenciesCard {
+                            id: dependencies
+
                             parsedInfo: detailsOverlay.parsedInfo
                         }
 
                         // Card: Package Relations
                         PackageRelationsCard {
+                            id: relations
+
                             parsedInfo: detailsOverlay.parsedInfo
                         }
 
@@ -259,8 +215,9 @@ Rectangle {
 
                     // RIGHT COLUMN (Sidebar Specs & Links)
                     ColumnLayout {
-                        Layout.preferredWidth: 320
-                        Layout.maximumWidth: 360
+                        Layout.preferredWidth: Constants.packageSpecsWidth
+                        Layout.fillWidth: !mainColumn.visible
+                        Layout.maximumWidth: mainColumn.visible ? Constants.packageSpecsWidth : Infinity
                         Layout.alignment: Qt.AlignTop
                         spacing: Constants.sizeLg
 

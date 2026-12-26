@@ -2,6 +2,11 @@
 
 MODE="${1:-full}"
 
+if [[ "$MODE" == region ]]; then
+  [[ "$2" =~ ^-?[0-9]+,-?[0-9]+[[:space:]][1-9][0-9]*x[1-9][0-9]*$ ]] || exit 1
+  selected_region="$2"
+fi
+
 play_sound() {
   local sound="/usr/share/sounds/freedesktop/stereo/screen-capture.oga"
   if [ -f "$sound" ]; then
@@ -16,8 +21,8 @@ play_sound() {
 if [[ -n "${NIRI_SOCKET:-}" ]]; then
   delay=0.4
   case "$MODE" in
-  full | area | select | window | ocr | clipboard) ;;
-  full_3s | full_delay | area_3s | 3s | area_delay) delay=${2:-3} ;;
+  full | area | select | window | region | ocr | clipboard) ;;
+  window_delay | full_3s | full_delay | area_3s | 3s | area_delay) delay=${2:-3} ;;
   5s) delay=5 ;;
   *) exit 1 ;;
   esac
@@ -26,7 +31,7 @@ if [[ -n "${NIRI_SOCKET:-}" ]]; then
   [[ "$delay" =~ ^[0-9]+$ || "$delay" == 0.4 ]] || delay=3
   sleep "$delay"
 
-  if [[ "$MODE" == window ]]; then
+  if [[ "$MODE" == window || "$MODE" == window_delay ]]; then
     niri msg action screenshot-window || exit 1
     play_sound
     exit 0
@@ -34,6 +39,7 @@ if [[ -n "${NIRI_SOCKET:-}" ]]; then
 
   geometry=()
   case "$MODE" in
+  region) geometry=(-g "$selected_region") ;;
   area | select | area_3s | 3s | area_delay | ocr | clipboard)
     geom=$(slurp -d) || exit 0
     [[ -n "$geom" ]] || exit 0
@@ -107,6 +113,10 @@ take_screenshot() {
     grim "$FILENAME" || return 1
     ;;
 
+  "region")
+    grim -g "$selected_region" "$FILENAME" || return 1
+    ;;
+
   "area" | "select")
     local geom
     geom=$(slurp -d 2>/dev/null)
@@ -170,6 +180,15 @@ case "$MODE" in
   fi
   sleep "$delay"
   if take_screenshot "area"; then
+    copy_and_notify
+  fi
+  ;;
+
+"window_delay")
+  delay=${2:-3}
+  [[ "$delay" =~ ^[0-9]+$ ]] || delay=3
+  sleep "$delay"
+  if take_screenshot "window"; then
     copy_and_notify
   fi
   ;;

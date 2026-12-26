@@ -6,10 +6,12 @@ import qs.Core.Components
 Rectangle {
     id: rowRoot
 
+    property int iconSize: 15
     property string iconName: ""
     property string labelText: ""
     property string statusText: ""
     property bool isActive: false
+    readonly property color foreground: isActive || hoverHandler.hovered ? Theme.fg : Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
 
     signal rowClicked()
 
@@ -17,9 +19,7 @@ Rectangle {
     Layout.preferredHeight: Constants.size3Xl
     radius: Constants.sizeXs
     scale: tapHandler.pressed ? 0.98 : 1
-    color: (isActive || hoverHandler.hovered) ? Theme.bgSecondary : "transparent"
-    border.color: isActive ? Theme.border : "transparent"
-    border.width: 1
+    color: isActive ? Theme.bgSelected : (hoverHandler.hovered ? Theme.bgSecondary : Qt.alpha(Theme.bg, 0))
 
     RowLayout {
         anchors.fill: parent
@@ -29,9 +29,9 @@ Rectangle {
 
         SvgIcon {
             icon: rowRoot.iconName
-            iconSize: 15
+            iconSize: rowRoot.iconSize
             flat: true
-            iconColor: rowRoot.isActive ? Theme.fg : (hoverHandler.hovered ? Theme.fg : Theme.muted)
+            iconColor: rowRoot.foreground
 
             Behavior on iconColor {
                 ColorAnimation {
@@ -45,7 +45,7 @@ Rectangle {
         ThemedText {
             text: rowRoot.labelText
             font.weight: rowRoot.isActive ? Font.DemiBold : Font.Normal
-            color: rowRoot.isActive ? Theme.fg : (hoverHandler.hovered ? Theme.fg : Theme.muted)
+            color: rowRoot.foreground
             elide: Text.ElideRight
             Layout.fillWidth: true
 
@@ -63,7 +63,7 @@ Rectangle {
             implicitHeight: Constants.sizeLg + 2
             implicitWidth: Math.max(statusLabel.implicitWidth + 10, 18)
             radius: height / 2
-            color: rowRoot.isActive ? Theme.bgAccent : Theme.bgSecondary
+            color: Theme.bgSecondary
             Layout.alignment: Qt.AlignVCenter
 
             ThemedText {
@@ -73,7 +73,7 @@ Rectangle {
                 text: rowRoot.statusText
                 customSize: Constants.sizeXs + 2
                 font.weight: rowRoot.isActive ? Font.Bold : Font.Normal
-                color: rowRoot.isActive ? Theme.accent : Theme.muted
+                color: rowRoot.foreground
             }
 
         }

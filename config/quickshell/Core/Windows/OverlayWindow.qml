@@ -29,6 +29,7 @@ PanelWindow {
     property real smoothPreferredWidth: preferredWidth
     property real smoothPreferredHeight: preferredHeight
     property bool positionAtBottom: false
+    property int bottomOffset: Constants.sizeXs
     property bool _windowVisible: false
     property bool forceVisible: false
     property int contentPadding: Constants.sizeLg
@@ -206,7 +207,13 @@ PanelWindow {
 
     }
 
-    BackgroundEffect.blurRegion: CompositorService.isNiri ? panelBlur : null
+    // Attaching BackgroundEffect, even with a null region, overrides
+    // Hyprland's alpha-based layer rule. Only Niri needs explicit regions.
+    Binding {
+        target: CompositorService.isNiri ? root.BackgroundEffect : null
+        property: "blurRegion"
+        value: root.panelBlur
+    }
 
     property Region panelBlur: SurfaceBlurRegion {
         surfaceItem: styleLoader.item?.container ?? null

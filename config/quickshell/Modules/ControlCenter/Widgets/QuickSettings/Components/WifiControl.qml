@@ -13,6 +13,7 @@ QuickSettingsTile {
     property bool isScanning: wifiScanProc.running
     property var wifiList: []
     property string connectedSsid: "Disconnected"
+    property string connectionStatus: ""
     property string currentSsid: {
         if (!isActive)
             return "Off";
@@ -20,6 +21,8 @@ QuickSettingsTile {
         return connectedSsid;
     }
     property bool isVisible: true
+    readonly property bool monitoring: isVisible && visible
+    readonly property bool scanVisible: monitoring && expanded && isActive
 
     function toggle() {
         wifiSetProc.command = ["python3", Quickshell.shellDir + "/Modules/ControlCenter/scripts/wifi.py", "toggle-radio"];
@@ -28,7 +31,7 @@ QuickSettingsTile {
     }
 
     function scan(forceRescan) {
-        if (!root.isActive)
+        if (!root.scanVisible)
             return ;
 
         let rescan = (forceRescan === undefined) ? true : forceRescan;
@@ -38,49 +41,48 @@ QuickSettingsTile {
     }
 
     function connect(ssid) {
+        if (wifiConnectProc.running)
+            return ;
+
+        connectionStatusTimer.stop();
+        wifiConnectProc.hasResult = false;
+        connectionStatus = "Connecting to " + ssid + "…";
         wifiConnectProc.command = ["python3", Quickshell.shellDir + "/Modules/ControlCenter/scripts/wifi.py", "connect", ssid];
         wifiConnectProc.running = true;
     }
 
+    onMonitoringChanged: {
+        if (!monitoring)
+            wifiGetProc.running = false;
+
+    }
+    onScanVisibleChanged: {
+        if (scanVisible)
+            scan();
+        else
+            wifiScanProc.running = false;
+    }
     hasMenu: true
     icon: root.isActive ? "wifi" : "wifi-off"
     label: "Wi-Fi"
     subtitle: root.currentSsid
     onClicked: root.toggle()
-    onExpandedChanged: {
-        if (expanded)
-            scan(true);
-
-    }
     onIsActiveChanged: {
-        if (isActive) {
-            scan(false);
-            if (expanded)
-                scan(true);
-
-        } else {
+        if (!isActive) {
             wifiList = [];
             connectedSsid = "Disconnected";
         }
     }
-    onIsVisibleChanged: {
-        if (isVisible && isActive && root.wifiList.length === 0)
-            scan(false);
 
-    }
-    Component.onCompleted: {
-        if (isActive && root.wifiList.length === 0)
-            scan(false);
+    EventRefresh {
+        active: root.monitoring
+        command: ["stdbuf", "-oL", "gdbus", "monitor", "--system", "--dest", "org.freedesktop.NetworkManager"]
+        pattern: /WirelessEnabled|ActiveAccessPoint|StateChanged|ActiveConnections|PrimaryConnection|NameOwnerChanged/
+        fallbackInterval: 2000
+        onRefresh: {
+            if (!wifiGetProc.running)
+                wifiGetProc.running = true;
 
-    }
-
-    Timer {
-        interval: 2000
-        running: root.isVisible
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            wifiGetProc.running = true;
         }
     }
 
@@ -109,7 +111,7 @@ QuickSettingsTile {
         id: wifiSetProc
 
         onRunningChanged: {
-            if (!running)
+            if (!running && root.monitoring)
                 wifiGetProc.running = true;
 
         }
@@ -140,12 +142,40 @@ QuickSettingsTile {
     Process {
         id: wifiConnectProc
 
+        property bool hasResult: false
+
         onRunningChanged: {
-            if (!running) {
+            if (!running && root.monitoring) {
                 wifiGetProc.running = true;
                 root.scan(true);
             }
         }
+        onExited: {
+            if (!hasResult) {
+                root.connectionStatus = "Connection failed";
+                connectionStatusTimer.restart();
+            }
+        }
+
+        stdout: SplitParser {
+            onRead: (data) => {
+                try {
+                    const result = JSON.parse(data.trim());
+                    wifiConnectProc.hasResult = true;
+                    root.connectionStatus = result.success ? "Connected" : (result.output || "Connection failed");
+                    connectionStatusTimer.restart();
+                } catch (e) {
+                }
+            }
+        }
+
+    }
+
+    Timer {
+        id: connectionStatusTimer
+
+        interval: 4000
+        onTriggered: root.connectionStatus = ""
     }
 
 }

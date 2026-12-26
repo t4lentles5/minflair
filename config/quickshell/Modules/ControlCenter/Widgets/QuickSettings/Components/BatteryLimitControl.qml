@@ -15,24 +15,25 @@ QuickSettingsTile {
     // Root-owned copy installed by Minflair, and the only path the
     // passwordless sudoers rule allows.
     readonly property string helper: "/usr/local/bin/minflair-battery-limit"
-    readonly property string batteryStateText: {
+
+    available: SystemInfoService.hasBattery && !disabled
+    isActive: root.available && root.isLimitActive
+    icon: isActive ? "charger-filled" : "charger"
+    label: "Charge Limit"
+    subtitle: {
         if (!SystemInfoService.hasBattery)
             return "No battery";
 
-        let status = SystemInfoService.batteryStatus;
-        if (!status || status === "Unknown")
-            return SystemInfoService.batteryPercentage;
+        if (root.disabled)
+            return "Unsupported";
 
-        return SystemInfoService.batteryPercentage + " • " + status;
+        if (toggleProcess.running)
+            return "Applying…";
+
+        return root.isActive ? "On" : "Off";
     }
-
-    isActive: root.isLimitActive
-    icon: (SystemInfoService.batteryStatus === "Charging" || root.isActive) ? "charger-filled" : "charger"
-    label: "Battery"
-    subtitle: root.batteryStateText
-    onMenuClicked: clicked()
     onClicked: {
-        if (!root.disabled)
+        if (root.available && !toggleProcess.running)
             toggleProcess.running = true;
 
     }
@@ -41,7 +42,7 @@ QuickSettingsTile {
         id: updateTimer
 
         interval: 5000
-        running: root.isVisible
+        running: root.isVisible && root.visible && SystemInfoService.hasBattery
         repeat: true
         triggeredOnStart: true
         onTriggered: {
@@ -81,7 +82,7 @@ QuickSettingsTile {
 
         command: ["sudo", root.helper, "toggle"]
         onRunningChanged: {
-            if (!running)
+            if (!running && updateTimer.running)
                 statusProcess.running = true;
 
         }

@@ -13,7 +13,7 @@ Item {
     property real fontScale: SettingsService.fontScale
     property bool animationsEnabled: CompositorService.shellAnimationsEnabled
     property real durationFactor: Constants.durationFactor
-    property bool shadowEnabled: CompositorService.shellShadow && !DisplayProfileService.gameModeActive && (SystemInfoService.powerProfile !== "power-saver")
+    property bool shadowEnabled: CompositorService.shadowsActive
     property bool enableIntroAnim: true
     property bool enableIntervalAnim: true
     readonly property int scaledIconSize: Math.round(iconSize * fontScale)
@@ -23,7 +23,7 @@ Item {
     height: scaledIconSize
     implicitWidth: scaledIconSize
     implicitHeight: scaledIconSize
-    layer.enabled: shadowEnabled
+    layer.enabled: visible && shadowEnabled
 
     Item {
         id: starContainer
@@ -180,7 +180,7 @@ Item {
         SequentialAnimation {
             id: intervalAnim
 
-            running: root.animationsEnabled && root.durationFactor > 0 && root.enableIntervalAnim && !introAnim.running
+            running: root.visible && root.animationsEnabled && root.durationFactor > 0 && root.enableIntervalAnim && !introAnim.running
             loops: Animation.Infinite
 
             PauseAnimation {

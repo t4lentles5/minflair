@@ -126,26 +126,10 @@ def main():
     publish.add_argument("version")
     publish.add_argument("changelog", type=Path)
     publish.add_argument("--backup-dir", type=Path)
-    preview = commands.add_parser("preview")
-    preview.add_argument("kind", choices=["install", "update"])
-    preview.add_argument("repo", type=Path)
     commands.add_parser("pending")
     dismiss = commands.add_parser("dismiss")
     dismiss.add_argument("id")
     args = parser.parse_args()
-
-    if args.action == "preview":
-        constants = args.repo / "config/quickshell/Core/Constants.qml"
-        match = re.search(
-            r'appVersion:\s*"([^"]+)"', constants.read_text(encoding="utf-8")
-        )
-        version = match.group(1) if match else ""
-        notice = notice_content(
-            args.kind, version, args.repo / "CHANGELOG.md",
-            show_support=args.kind == "install",
-        )
-        print(json.dumps(notice))
-        return
 
     state_home = os.environ.get("XDG_STATE_HOME")
     state_dir = Path(state_home) if state_home else Path.home() / ".local/state"

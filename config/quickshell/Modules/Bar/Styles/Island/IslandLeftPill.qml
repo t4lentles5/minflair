@@ -12,14 +12,15 @@ IslandBackground {
     required property QtObject islandComponents
     required property Item centerPill
     property real openProgress: 0
+    // A reversal must keep the same content transform at the same progress.
+    readonly property bool closingFade: islandBar.isRemoving && islandBar.effectivePanel !== "dashboard"
     readonly property bool isTarget: islandBar.activeIslandTarget === "left" && (islandBar.isOpen || islandBar.isRemoving)
     readonly property bool isHovered: leftHover.hovered && !islandBar.isOpen && openProgress === 0
     readonly property bool isTranslated: isHovered || isTarget || openProgress > 0
     readonly property bool showWorkspaces: SettingsService.islandShowWorkspaces
     readonly property real logoGlyphW: islandBar.idleGlyph
     readonly property real sidePadding: Constants.sizeXs
-    property real workspacesWidth: 0
-    readonly property real targetIdleW: showWorkspaces ? (sidePadding * 2 + logoGlyphW + islandBar.idleSpacing + workspacesWidth) : islandBar.idleHeight
+    readonly property real targetIdleW: sidePadding * 2 + logoGlyphW + (showWorkspaces ? islandBar.idleSpacing + workspacesWidget.implicitWidth : 0) + (appLabel.visible ? islandBar.idleSpacing + appLabel.implicitWidth : 0)
     property real smoothIdleW: targetIdleW
     readonly property real idleW: smoothIdleW
     readonly property real idleH: islandBar.idleHeight
@@ -27,8 +28,10 @@ IslandBackground {
     readonly property real panelW: isTarget ? islandComponents.getTargetWidth("dashboard", leftLoader.item, 0) : idleW
     readonly property real panelH: isTarget ? islandComponents.getTargetHeight("dashboard", leftLoader.item) : idleH
     readonly property real panelR: isTarget ? islandComponents.getTargetRadius("dashboard") : idleR
-    readonly property alias activeItem: leftLoader.item
+    readonly property Item activeItem: leftLoader.item
 
+    shadowWidth: isTarget && openProgress < 1 ? Math.max(idleW, panelW) : width
+    shadowHeight: isTarget && openProgress < 1 ? Math.max(idleH, panelH) : height
     z: isTarget ? 10 : 1
     x: Math.max(islandBar.edgeMargin, Math.round(centerPill.x - islandBar.pillGap - width))
     y: 0
@@ -84,12 +87,16 @@ IslandBackground {
 
                 Layout.alignment: Qt.AlignVCenter
                 compact: true
-                bgColor: "transparent"
+                availableWidth: islandBar.width / 2 - Constants.barCenterReserve - root.logoGlyphW - (appLabel.visible ? appLabel.implicitWidth + islandBar.idleSpacing : 0)
                 containerPadding: 0
                 dotSpacing: islandBar.idleSpacing
                 visible: root.showWorkspaces
-                onImplicitWidthChanged: root.workspacesWidth = implicitWidth
-                Component.onCompleted: root.workspacesWidth = implicitWidth
+            }
+
+            ActiveApp {
+                id: appLabel
+
+                visible: SettingsService.barShowApp && !islandBar.singlePill && islandBar.width > Constants.barAppMinWidth
             }
 
         }
@@ -99,30 +106,18 @@ IslandBackground {
     Item {
         anchors.fill: parent
         anchors.margins: Constants.sizeLg
-        opacity: islandBar.isRemoving ? Math.min(1, Math.max(0, (root.openProgress - 0.4) / 0.6)) : Math.min(1, Math.max(0, (root.openProgress - 0.2) / 0.8))
-        scale: islandBar.isRemoving ? (0.94 + 0.06 * Math.min(1, Math.max(0, (root.openProgress - 0.3) / 0.7))) : (0.94 + 0.06 * Math.min(1, Math.max(0, (root.openProgress - 0.15) / 0.85)))
+        opacity: root.closingFade ? Math.min(1, Math.max(0, (root.openProgress - 0.4) / 0.6)) : Math.min(1, Math.max(0, (root.openProgress - 0.2) / 0.8))
+        scale: root.closingFade ? (0.94 + 0.06 * Math.min(1, Math.max(0, (root.openProgress - 0.3) / 0.7))) : (0.94 + 0.06 * Math.min(1, Math.max(0, (root.openProgress - 0.15) / 0.85)))
         visible: opacity > 0.001
         clip: true
 
-        Loader {
+        IslandPanelHost {
             id: leftLoader
 
-            property real targetW: islandComponents.getContentWidth("dashboard", item)
-            property real targetH: islandComponents.getContentHeight("dashboard", item)
-
-            width: targetW > 0 ? targetW : parent.width
-            height: targetH > 0 ? targetH : parent.height
-            anchors.top: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
-            active: root.isTarget
-            sourceComponent: islandComponents.getComponent("dashboard")
-            onStatusChanged: {
-                if (status === Loader.Ready && item) {
-                    if (item.widget !== undefined)
-                        item.widget = islandBar;
-
-                }
-            }
+            pill: "left"
+            islandBar: root.islandBar
+            islandComponents: root.islandComponents
+            selected: root.isTarget
         }
 
     }

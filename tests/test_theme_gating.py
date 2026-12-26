@@ -39,6 +39,37 @@ class ThemeGatingTests(unittest.TestCase):
             )
         self.assertEqual(calls, ["kitty"])
 
+    def test_aeri_sync_respects_selection_and_preserves_player_settings(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            data = home / "ytm-rs"
+            colors = {"accent": "#123456", "opaqueBg": "#111111"}
+            with mock.patch.dict(os.environ, {"YTM_DATA_DIR": str(data)}):
+
+                def apply(enabled):
+                    apply_theme.apply_appliers(
+                        home, colors, is_enabled=lambda cid: enabled and cid == "aeri"
+                    )
+
+                apply(True)
+                self.assertFalse(data.exists())
+                data.mkdir()
+                settings = data / "app.ron"
+                original = '{\n    "flat_bg": "1",\n    "volume": "42",\n}\n'
+                settings.write_text(original)
+                theme = data / "theme.conf"
+                theme.write_text("bg = #000000\n")
+                apply(False)
+                self.assertEqual(settings.read_text(), original)
+                self.assertEqual(theme.read_text(), "bg = #000000\n")
+                apply(True)
+                self.assertIn('"volume": "42"', settings.read_text())
+                self.assertIn('"custom_accent": "file"', settings.read_text())
+                self.assertIn('"flat_bg": "0"', settings.read_text())
+                self.assertEqual(
+                    theme.read_text(), "background = #111111\naccent = #123456\n"
+                )
+
     def test_all_appliers_disabled(self):
         calls = []
         appliers = {
@@ -166,7 +197,7 @@ class FontGatingTests(unittest.TestCase):
         mocks["update_qt"].assert_called_once_with(home, "Geist", "10")
         mocks["update_hyprland"].assert_called_once_with("Geist", "10")
         mocks["update_kitty"].assert_called_once_with(home, "10")
-        mocks["update_sddm"].assert_called_once_with("Geist")
+        mocks["update_sddm"].assert_called_once_with(home, "Geist")
         mocks["update_quickshell"].assert_called_once_with(home, "Geist")
 
 

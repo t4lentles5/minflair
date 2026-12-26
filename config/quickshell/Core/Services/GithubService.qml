@@ -29,6 +29,24 @@ Item {
     property string topLanguage: "None"
     property bool isFetching: false
     property var contributionData: []
+    property bool fetchPending: false
+    readonly property int refreshInterval: 600000
+    property double nextRefresh: 0
+    readonly property bool autoRefresh: username.trim() !== "" && !DisplayProfileService.gameModeActive && AppState.isWidgetOpen("dashboard")
+
+    function scheduleRefresh() {
+        refreshTimer.stop();
+        if (!autoRefresh)
+            return ;
+
+        const remaining = nextRefresh - Date.now();
+        if (remaining <= 0) {
+            fetchData();
+            return ;
+        }
+        refreshTimer.interval = Math.min(remaining, refreshInterval);
+        refreshTimer.start();
+    }
 
     function getCachedAvatarPath(user) {
         let clean = ("" + user).replace(/[^a-zA-Z0-9_\-]/g, "").trim();
@@ -47,6 +65,10 @@ Item {
     }
 
     function executeFetch() {
+        fetchPending = DisplayProfileService.gameModeActive && username !== "";
+        if (fetchPending)
+            return ;
+
         let user = ("" + githubService.username).replace(/[\r\n\t\x00-\x1f\x7f-\xff\s]/g, "").trim();
         if (user === "") {
             githubService.hasToken = false;
@@ -70,6 +92,8 @@ Item {
             githubService.contributionData = [];
             return ;
         }
+        nextRefresh = Date.now() + refreshInterval;
+        scheduleRefresh();
         githubService.isFetching = true;
         fetchInfoProc.running = false;
         fetchInfoProc.running = true;
@@ -157,6 +181,7 @@ Item {
         fetchTimer.restart();
     }
 
+    onAutoRefreshChanged: Qt.callLater(scheduleRefresh)
     Component.onCompleted: {
         if (githubService.username !== "")
             githubService.avatarUrl = "file://" + getCachedAvatarPath(githubService.username);
@@ -171,6 +196,16 @@ Item {
     }
     onTokenChanged: fetchData()
 
+    Connections {
+        function onGameModeActiveChanged() {
+            if (!DisplayProfileService.gameModeActive && githubService.fetchPending)
+                githubService.fetchData();
+
+        }
+
+        target: DisplayProfileService
+    }
+
     Process {
         id: fetchInfoProc
 
@@ -184,6 +219,9 @@ Item {
             if (exitCode === 0) {
                 try {
                     let parsed = JSON.parse(fetchInfoOutput.text);
+                    if (parsed.avatar_path)
+                        SettingsService.syncLoginAvatar(true);
+
                     if (parsed.profile) {
                         githubService.hasToken = parsed.hasToken === true;
                         applyProfileData(parsed.profile, parsed.avatar_path);
@@ -258,10 +296,9 @@ Item {
     }
 
     Timer {
-        interval: 600000
-        running: githubService.username !== ""
-        repeat: true
-        onTriggered: githubService.fetchData()
+        id: refreshTimer
+
+        onTriggered: githubService.scheduleRefresh()
     }
 
 }

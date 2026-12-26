@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -14,11 +13,11 @@ PanelWindow {
 
     required property var notificationService
     required property PanelWindow barSurface
-    property bool isShellReady: false
-    property string activeBarStyle: SettingsService.barStyle
-    property real currentBarMarginTop: barSurface.barMarginTop
-    property real currentBarMarginSide: barSurface.barMarginSide
-    property real currentBarHeight: barSurface.barHeight
+    required property real slideProgress
+    readonly property string activeBarStyle: SettingsService.barStyle
+    readonly property real currentBarMarginTop: barSurface.barMarginTop
+    readonly property real currentBarMarginSide: barSurface.barMarginSide
+    readonly property real currentBarHeight: barSurface.barHeight
     readonly property var styleData: BarStyleConfig.styleOf(activeBarStyle)
     // Game Mode is handled by its own surfaces. The window stays mapped and
     // deactivates its content through the mask instead of becoming invisible.
@@ -30,59 +29,6 @@ PanelWindow {
     readonly property QtObject activeHost: (SettingsService.barIslandMode && !root.isGameMode) ? barStrip : null
     readonly property bool needsFocus: (activeHost && activeHost.isOpen && activeHost.needsFocus)
 
-    function triggerStyleSwitch() {
-        if (!root.isShellReady || !SettingsService.settingsLoaded) {
-            root.activeBarStyle = SettingsService.barStyle;
-            return ;
-        }
-        let newStyle = SettingsService.barStyle;
-        let oldStyle = root.activeBarStyle;
-        if (oldStyle === newStyle) {
-            let isConvexMode = newStyle === "convex";
-            if (!isConvexMode && barStrip.opacity < 0.05) {
-                barExitOnlyAnim.stop();
-                barStyleSwitchAnim.stop();
-                barEntranceAnim.stop();
-                barStrip.opacity = 1;
-                barTranslate.y = 0;
-                barStrip.scale = 1;
-            }
-            return ;
-        }
-        let wasConvex = oldStyle === "convex";
-        let isConvex = newStyle === "convex";
-        if (isConvex) {
-            barStyleSwitchAnim.stop();
-            barEntranceAnim.stop();
-            barExitOnlyAnim.stop();
-            barStrip.opacity = 1;
-            barTranslate.y = 0;
-            barStrip.scale = 1;
-            root.activeBarStyle = newStyle;
-        } else if (wasConvex) {
-            barExitOnlyAnim.stop();
-            barStyleSwitchAnim.stop();
-            barEntranceAnim.stop();
-            root.activeBarStyle = newStyle;
-            root.currentBarMarginTop = Qt.binding(() => {
-                return root.barSurface.barMarginTop;
-            });
-            root.currentBarMarginSide = Qt.binding(() => {
-                return root.barSurface.barMarginSide;
-            });
-            root.currentBarHeight = Qt.binding(() => {
-                return root.barSurface.barHeight;
-            });
-            barStrip.opacity = 1;
-            barTranslate.y = 0;
-            barStrip.scale = 1;
-        } else {
-            barExitOnlyAnim.stop();
-            barEntranceAnim.stop();
-            barStyleSwitchAnim.restart();
-        }
-    }
-
     WlrLayershell.layer: CompositorService.isNiri && needsFocus ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: {
@@ -92,33 +38,6 @@ PanelWindow {
         return CompositorService.isHyprland ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive;
     }
     color: "transparent"
-    Component.onCompleted: {
-        activeBarStyle = SettingsService.barStyle;
-    }
-    onVisibleChanged: {
-        if (visible) {
-            let isConvexMode = SettingsService.barStyle === "convex";
-            if (!isConvexMode) {
-                root.activeBarStyle = SettingsService.barStyle;
-                root.currentBarMarginTop = Qt.binding(() => {
-                    return root.barSurface.barMarginTop;
-                });
-                root.currentBarMarginSide = Qt.binding(() => {
-                    return root.barSurface.barMarginSide;
-                });
-                root.currentBarHeight = Qt.binding(() => {
-                    return root.barSurface.barHeight;
-                });
-                barExitOnlyAnim.stop();
-                barStyleSwitchAnim.stop();
-                barEntranceAnim.stop();
-                barStrip.opacity = 1;
-                barTranslate.y = 0;
-                barStrip.scale = 1;
-            }
-        }
-    }
-
     anchors {
         top: true
         bottom: true
@@ -147,179 +66,8 @@ PanelWindow {
         }
     }
 
-    ParallelAnimation {
-        id: barExitOnlyAnim
-
-        onFinished: {
-            root.activeBarStyle = SettingsService.barStyle;
-        }
-
-        NumberAnimation {
-            target: barStrip
-            property: "opacity"
-            to: 0
-            duration: Constants.animFast
-            easing.type: Easing.OutCubic
-        }
-
-        NumberAnimation {
-            target: barTranslate
-            property: "y"
-            to: -18
-            duration: Constants.animFast
-            easing.type: Easing.OutQuad
-        }
-
-        NumberAnimation {
-            target: barStrip
-            property: "scale"
-            to: 0.94
-            duration: Constants.animFast
-            easing.type: Easing.OutQuad
-        }
-
-    }
-
-    ParallelAnimation {
-        id: barEntranceAnim
-
-        NumberAnimation {
-            target: barStrip
-            property: "opacity"
-            from: 0
-            to: 1
-            duration: Constants.animNormal
-            easing.type: Easing.OutCubic
-        }
-
-        NumberAnimation {
-            target: barTranslate
-            property: "y"
-            from: -18
-            to: 0
-            duration: Constants.animSlow
-            easing.type: Easing.OutExpo
-        }
-
-        NumberAnimation {
-            target: barStrip
-            property: "scale"
-            from: 0.94
-            to: 1
-            duration: Constants.animSlow
-            easing.type: Easing.OutExpo
-        }
-
-    }
-
-    SequentialAnimation {
-        id: barStyleSwitchAnim
-
-        ParallelAnimation {
-            NumberAnimation {
-                target: barStrip
-                property: "opacity"
-                to: 0
-                duration: Constants.animFast
-                easing.type: Easing.OutCubic
-            }
-
-            NumberAnimation {
-                target: barTranslate
-                property: "y"
-                to: -18
-                duration: Constants.animFast
-                easing.type: Easing.OutQuad
-            }
-
-            NumberAnimation {
-                target: barStrip
-                property: "scale"
-                to: 0.94
-                duration: Constants.animFast
-                easing.type: Easing.OutQuad
-            }
-
-        }
-
-        ScriptAction {
-            script: {
-                root.activeBarStyle = SettingsService.barStyle;
-                root.currentBarMarginTop = Qt.binding(() => {
-                    return root.barSurface.barMarginTop;
-                });
-                root.currentBarMarginSide = Qt.binding(() => {
-                    return root.barSurface.barMarginSide;
-                });
-                root.currentBarHeight = Qt.binding(() => {
-                    return root.barSurface.barHeight;
-                });
-                barTranslate.y = -18;
-                barStrip.scale = 0.94;
-                barStrip.opacity = 0;
-            }
-        }
-
-        ParallelAnimation {
-            NumberAnimation {
-                target: barStrip
-                property: "opacity"
-                from: 0
-                to: 1
-                duration: Constants.animNormal
-                easing.type: Easing.OutCubic
-            }
-
-            NumberAnimation {
-                target: barTranslate
-                property: "y"
-                from: -18
-                to: 0
-                duration: Constants.animSlow
-                easing.type: Easing.OutExpo
-            }
-
-            NumberAnimation {
-                target: barStrip
-                property: "scale"
-                from: 0.94
-                to: 1
-                duration: Constants.animSlow
-                easing.type: Easing.OutExpo
-            }
-
-        }
-
-    }
-
-    Connections {
-        function onSettingsLoadedChanged() {
-            if (SettingsService.settingsLoaded) {
-                root.activeBarStyle = SettingsService.barStyle;
-                root.currentBarMarginTop = Qt.binding(() => {
-                    return root.barSurface.barMarginTop;
-                });
-                root.currentBarMarginSide = Qt.binding(() => {
-                    return root.barSurface.barMarginSide;
-                });
-                root.currentBarHeight = Qt.binding(() => {
-                    return root.barSurface.barHeight;
-                });
-            }
-        }
-
-        function onBarStyleChanged() {
-            root.triggerStyleSwitch();
-        }
-
-        target: SettingsService
-    }
-
     Item {
-        id: unifiedShadowGroup
-
         anchors.fill: parent
-        layer.enabled: false
 
         MouseArea {
             id: dismissArea
@@ -345,34 +93,21 @@ PanelWindow {
             notificationService: root.notificationService
             mainPanelWidget: null
             x: root.isPill ? 0 : root.currentBarMarginSide
-            y: root.currentBarMarginTop
+            y: root.currentBarMarginTop - (1 - root.slideProgress) * (root.currentBarMarginTop + height + Constants.sizeXs)
             width: root.isPill ? root.width : (root.width - root.currentBarMarginSide * 2)
             height: (SettingsService.barIslandMode && barStrip.currentHeight > 0) ? barStrip.currentHeight : root.currentBarHeight
             transformOrigin: Item.Top
-            Component.onCompleted: {
-                root.isShellReady = true;
-            }
-            transform: [
-                Translate {
-                    id: barTranslate
-
-                    y: 0
-                }
-            ]
-        }
-
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: Theme.shadow
-            blurMax: CompositorService.shellShadowRange * 2
-            shadowBlur: 1
-            shadowVerticalOffset: 0
-            shadowHorizontalOffset: 0
         }
 
     }
 
-    BackgroundEffect.blurRegion: CompositorService.isNiri ? islandBlur : null
+    // Attaching BackgroundEffect, even with a null region, overrides
+    // Hyprland's alpha-based layer rule. Only Niri needs explicit regions.
+    Binding {
+        target: CompositorService.isNiri ? root.BackgroundEffect : null
+        property: "blurRegion"
+        value: root.islandBlur
+    }
 
     property Region islandBlur: Region {
         SurfaceBlurRegion {
@@ -393,7 +128,7 @@ PanelWindow {
         // Center (Island)
         Region {
             x: root.isPill ? (barStrip.x + barStrip.centerX - 16) : 0
-            y: Math.max(0, barStrip.y - 24)
+            y: Math.min(0, barStrip.y)
             width: root.isPill ? (barStrip.centerWidth + 32) : 0
             height: root.isPill ? (barStrip.height + 40) : 0
         }

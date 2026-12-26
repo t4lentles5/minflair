@@ -3,12 +3,11 @@ import sys
 
 sys.dont_write_bytecode = True
 
+import fcntl
+import hashlib
 import json
 import os
-
-from theme_extractors.image_utils import prepare_image
-from theme_extractors.magick_utils import extract_histogram_colors, get_brightness
-from theme_extractors.palette import generate_palettes
+from contextlib import redirect_stdout
 
 
 def cache_dir():
@@ -31,15 +30,23 @@ def load_variant_state(directory):
 
 
 def write_json(path, data):
+    import tempfile
+
     path = os.fspath(path)
     directory = os.path.dirname(path)
     if directory:
         os.makedirs(directory, exist_ok=True)
 
-    tmp_path = path + ".tmp"
-    with open(tmp_path, "w") as f:
-        json.dump(data, f, indent=2)
-    os.replace(tmp_path, path)
+    with tempfile.NamedTemporaryFile(
+        mode="w", dir=directory or ".", delete=False
+    ) as tmp:
+        try:
+            json.dump(data, tmp, indent=2)
+            tmp.close()
+            os.replace(tmp.name, path)
+        finally:
+            if os.path.exists(tmp.name):
+                os.unlink(tmp.name)
 
 
 def select_variant(directory, index):
@@ -70,7 +77,92 @@ def select_variant(directory, index):
     return selected
 
 
+def read_palette(path, fingerprint, need_brightness):
+    try:
+        with open(path) as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return None
+
+    if not isinstance(data, dict) or data.get("fingerprint") != fingerprint:
+        return None
+    variants = data.get("variants")
+    if (
+        not isinstance(variants, list)
+        or not variants
+        or not all(
+            isinstance(v, dict)
+            and isinstance(v.get("dark"), dict)
+            and isinstance(v.get("light"), dict)
+            for v in variants
+        )
+    ):
+        return None
+    # Pre-existing preview caches only contain variants.
+    if need_brightness and not isinstance(data.get("isDark"), bool):
+        return None
+    return data
+
+
+def wallpaper_palette(image_path, need_brightness=False):
+    """Preview and active generation share the same per-wallpaper result."""
+    stat = os.stat(image_path)
+    fingerprint = [stat.st_mtime_ns, stat.st_size, 1]
+    key = hashlib.sha256(os.fsencode(os.path.abspath(image_path))).hexdigest()
+    folder = os.path.join(cache_dir(), "palette-previews")
+    path = os.path.join(folder, key + ".json")
+    cached = read_palette(path, fingerprint, need_brightness)
+    if cached:
+        return cached
+
+    os.makedirs(folder, exist_ok=True)
+    # The selector and theme generator can race on the first highlight.
+    with open(path + ".lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        cached = read_palette(path, fingerprint, need_brightness)
+        if cached:
+            return cached
+
+        import subprocess
+
+        from theme_extractors.image_utils import cached_frame
+        from theme_extractors.magick_utils import analyze_image
+        from theme_extractors.palette import generate_palettes
+
+        # Pillow can decode frame zero of GIF/WebP directly without writing a JPEG.
+        try:
+            source = image_path
+            if image_path.lower().endswith((".mp4", ".webm")):
+                source = cached_frame(image_path)
+            brightness, histogram = analyze_image(source)
+        except subprocess.SubprocessError as error:
+            raise ValueError(f"Cannot extract wallpaper colors: {error}") from error
+        variants = generate_palettes(histogram)
+        if not variants:
+            raise ValueError("Error processing colors.")
+        data = {
+            "fingerprint": fingerprint,
+            "variants": variants,
+            "isDark": brightness <= 0.4,
+        }
+        write_json(path, data)
+        return data
+
+
 def main():
+    if len(sys.argv) >= 2 and sys.argv[1] == "--preview":
+        if len(sys.argv) != 3:
+            sys.exit("Usage: generate_theme.py --preview <image_path>")
+        try:
+            # Extractors may print diagnostics. Keep stdout exclusively JSON.
+            with redirect_stdout(sys.stderr):
+                variants = wallpaper_palette(sys.argv[2])["variants"]
+            print(json.dumps(variants))
+        except (OSError, ValueError) as error:
+            print("[]")
+            sys.exit(f"Error previewing wallpaper: {error}")
+        return
+
     if len(sys.argv) >= 2 and sys.argv[1] == "--select":
         if len(sys.argv) < 3:
             print("Usage: generate_theme.py --select <index>", file=sys.stderr)
@@ -91,21 +183,26 @@ def main():
         print(f"Error: image not found: {image_path}")
         sys.exit(1)
 
-    processing_path, magick_path = prepare_image(image_path)
-    brightness = get_brightness(magick_path)
-    is_dark = brightness <= 0.4
-
-    histogram_colors = extract_histogram_colors(magick_path)
-    if not histogram_colors:
-        print("Error: ImageMagick returned no colors.")
-        sys.exit(1)
-
-    variants = generate_palettes(histogram_colors)
-    if not variants:
-        print("Error processing colors.")
-        sys.exit(1)
-
     directory = cache_dir()
+    active_file = os.path.join(directory, "colorscheme.json")
+    try:
+        with open(active_file) as f:
+            current = json.load(f)
+        if not isinstance(current, dict):
+            current = {}
+    except (OSError, ValueError):
+        current = {}
+
+    user_is_dark = current.get("wallpaperIsDark")
+    try:
+        data = wallpaper_palette(image_path, need_brightness=user_is_dark is None)
+    except (OSError, ValueError) as error:
+        sys.exit(f"Error: {error}")
+
+    variants = data["variants"]
+    if user_is_dark is None:
+        user_is_dark = data["isDark"]
+
     state = load_variant_state(directory)
     selected = 0
     if state.get("source") == image_path:
@@ -130,20 +227,9 @@ def main():
         {"source": image_path, "selected": selected, "variants": variants},
     )
 
-    active_file = os.path.join(directory, "colorscheme.json")
-    should_write_active = True
-    user_is_dark = is_dark
-
-    if os.path.exists(active_file):
-        try:
-            with open(active_file, "r") as f:
-                curr_data = json.load(f)
-                should_write_active = curr_data.get("generateFromWallpaper", False)
-                if "wallpaperIsDark" in curr_data:
-                    user_is_dark = curr_data["wallpaperIsDark"]
-        except Exception:
-            pass
-
+    should_write_active = (
+        current.get("generateFromWallpaper", False) if current else True
+    )
     if len(sys.argv) >= 3:
         should_write_active = sys.argv[2].lower() in ["true", "1", "yes"]
 

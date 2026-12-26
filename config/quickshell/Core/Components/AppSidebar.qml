@@ -2,95 +2,66 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import qs.Core
-import qs.Core.Components
+import qs.Core.Services
 
 Rectangle {
     id: root
 
-    property string title: ""
-    property string subtitle: ""
-    property int sidebarWidth: 250
-    property alias contentSpacing: contentCol.spacing
-    default property alias content: contentCol.data
+    property bool showSearch: true
+    property bool showFooter: true
+    property alias search: searchSlot.data
+    property alias footer: footerSlot.data
+    default property alias content: rows.data
 
-    Layout.preferredWidth: root.sidebarWidth
-    Layout.minimumWidth: root.sidebarWidth
-    Layout.maximumWidth: root.sidebarWidth
-    Layout.fillHeight: true
-    color: Theme.bg
-
-    // Separator line on the right edge
-    Divider {
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        vertical: true
+    function scrollToTop() {
+        navigation.contentY = 0;
     }
+
+    Layout.preferredWidth: Constants.appSidebarWidth
+    Layout.minimumWidth: Constants.appSidebarWidth
+    Layout.maximumWidth: Constants.appSidebarWidth
+    Layout.fillHeight: true
+    color: Theme.bgTertiary
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 0
+        anchors.margins: Constants.sizeLg
+        spacing: Constants.sizeLg
 
-        // Top Header
         ColumnLayout {
+            id: searchSlot
+
             Layout.fillWidth: true
-            Layout.margins: Constants.sizeLg
-            spacing: Constants.size2Xs
-            visible: root.title !== "" || root.subtitle !== ""
-
-            ThemedText {
-                visible: root.title !== ""
-                text: root.title
-                customSize: Constants.sizeLg
-                font.weight: Font.Bold
-                font.letterSpacing: 1.5
-                color: Theme.fg
-            }
-
-            ThemedText {
-                visible: root.subtitle !== ""
-                text: root.subtitle
-                customSize: Constants.sizeXs + 2
-                font.weight: Font.DemiBold
-                font.letterSpacing: 1
-                color: Theme.muted
-                Layout.fillWidth: true
-                elide: Text.ElideRight
-            }
-
+            visible: root.showSearch && children.length > 0
         }
 
-        // Scrollable Navigation Area
         Flickable {
-            id: navFlickable
+            id: navigation
 
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
             contentWidth: width
-            contentHeight: contentCol.implicitHeight + Constants.sizeLg
+            contentHeight: rows.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
 
             ColumnLayout {
-                id: contentCol
+                id: rows
 
-                width: navFlickable.width
-                spacing: Constants.size3Xs
-
-                Item {
-                    Layout.preferredHeight: Constants.size3Xs
-                }
-
+                width: navigation.width
+                spacing: 0
             }
 
-            ScrollBar.vertical: ScrollBar {
-                parent: navFlickable
-                anchors.right: navFlickable.right
-                anchors.top: navFlickable.top
-                anchors.bottom: navFlickable.bottom
-                policy: ScrollBar.AsNeeded
-                width: Constants.size2Xs
+            ScrollIndicator.vertical: ScrollIndicator {
             }
 
+        }
+
+        ColumnLayout {
+            id: footerSlot
+
+            Layout.fillWidth: true
+            visible: root.showFooter && children.length > 0
         }
 
     }

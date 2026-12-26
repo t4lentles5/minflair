@@ -1,75 +1,101 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.Core
-import qs.Core.Components
+import qs.Core.Services
 
 GridLayout {
     id: root
 
     property var widget
     property bool isVertical: false
+    property bool preloadMedia: false
+    property bool mediaEnabled: !isVertical || (widget?.isOpen && widget.bounceProgress >= 1)
+    readonly property real leftHeight: profileColumn.implicitHeight + rowSpacing + quote.implicitHeight
+
+    // Keep the first frame ready across openings without decoding during a slide.
+    Timer {
+        interval: Constants.animFast
+        running: root.isVertical && !root.preloadMedia && !root.widget?.isOpen
+            && root.widget?.bounceProgress === 0 && AppState.barSlideProgress === 1
+        onTriggered: root.preloadMedia = true
+    }
 
     columns: isVertical ? 1 : 2
-    rows: isVertical ? 2 : 1
-    rowSpacing: isVertical ? Constants.sizeLg : Constants.sizeMd
-    columnSpacing: Constants.sizeMd
-    implicitWidth: isVertical ? 440 : (leftCol.implicitWidth + rightCol.implicitWidth + columnSpacing)
-    implicitHeight: isVertical ? (leftCol.implicitHeight + rightCol.implicitHeight + rowSpacing) : Math.max(leftCol.implicitHeight, rightCol.implicitHeight)
+    rowSpacing: Constants.panelCardSpacing
+    columnSpacing: Constants.panelCardSpacing
+    implicitWidth: isVertical ? Constants.dashboardColumnWidth : header.implicitWidth + github.implicitWidth + columnSpacing
+    implicitHeight: isVertical ? leftHeight + rowSpacing + activityColumn.implicitHeight : Math.max(leftHeight, activityColumn.implicitHeight)
 
     ColumnLayout {
-        id: leftCol
+        id: profileColumn
 
-        spacing: root.isVertical ? Constants.sizeLg : Constants.sizeMd
         Layout.fillWidth: true
-        Layout.preferredWidth: root.isVertical ? -1 : githubWidget.implicitWidth
         Layout.fillHeight: !root.isVertical
-        implicitWidth: githubWidget.implicitWidth
-        implicitHeight: githubWidget.implicitHeight
+        Layout.row: 0
+        Layout.column: 0
+        Layout.preferredWidth: header.implicitWidth
+        spacing: root.rowSpacing
 
-        GithubWidget {
-            id: githubWidget
+        DashboardHeader {
+            id: header
 
+            function publishFrame() {
+                if (width <= 0 || bannerHeight <= 0)
+                    return;
+
+                if (!root.isVertical) {
+                    ProfileService.gamingFrame = Qt.size(width, bannerHeight);
+                } else {
+                    ProfileService.verticalFrame = Qt.size(width, bannerHeight);
+                    ProfileService.verticalStyle = SettingsService.barStyle;
+                }
+            }
+
+            Component.onCompleted: publishFrame()
+            onWidthChanged: publishFrame()
+            onBannerHeightChanged: publishFrame()
+            onVisibleChanged: if (visible) publishFrame()
+            preloadMedia: root.preloadMedia
+            mediaEnabled: root.mediaEnabled
             Layout.fillWidth: true
-            Layout.fillHeight: !root.isVertical
+        }
+
+        SystemUsageSummary {
+            Layout.fillWidth: true
         }
 
     }
 
     ColumnLayout {
-        id: rightCol
+        id: activityColumn
 
-        readonly property real contentColWidth: Math.max(githubContributionsWidget.implicitWidth, updatesCard.implicitWidth, quoteWidget.implicitWidth)
-
-        Layout.alignment: Qt.AlignTop
-        spacing: root.isVertical ? Constants.sizeLg : Constants.sizeMd
         Layout.fillWidth: true
-        Layout.preferredWidth: root.isVertical ? -1 : contentColWidth
         Layout.fillHeight: !root.isVertical
-        implicitWidth: contentColWidth
-        implicitHeight: githubContributionsWidget.implicitHeight + updatesCard.implicitHeight + quoteWidget.implicitHeight + spacing * 2
+        Layout.row: root.isVertical ? 1 : 0
+        Layout.column: root.isVertical ? 0 : 1
+        Layout.rowSpan: root.isVertical ? 1 : 2
+        Layout.preferredWidth: github.implicitWidth
+        spacing: root.rowSpacing
 
-        GithubContributionsWidget {
-            id: githubContributionsWidget
-
-            Layout.fillWidth: true
-            Layout.fillHeight: false
-        }
-
-        UpdatesCard {
-            id: updatesCard
-
-            widget: root.widget
-            Layout.fillWidth: true
-            Layout.fillHeight: false
-        }
-
-        QuoteWidget {
-            id: quoteWidget
+        GithubWidget {
+            id: github
 
             Layout.fillWidth: true
             Layout.fillHeight: !root.isVertical
         }
 
+        UpdatesCard {
+            Layout.fillWidth: true
+        }
+
+    }
+
+    QuoteWidget {
+        id: quote
+
+        Layout.row: root.isVertical ? 2 : 1
+        Layout.column: 0
+        Layout.fillWidth: true
     }
 
 }

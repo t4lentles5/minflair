@@ -37,6 +37,18 @@ def notify(message):
         pass
 
 
+def refresh_recorder():
+    try:
+        subprocess.run(
+            ["qs", "ipc", "call", "recorder", "refresh"],
+            capture_output=True,
+            timeout=1,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def request(path, command):
     with socket.socket(socket.AF_UNIX) as client:
         client.settimeout(1)
@@ -50,8 +62,17 @@ def request(path, command):
 
 def run_child(server, process, output=None, first_frame=None):
     stopping = False
-    ready_file = first_frame or output
+    recording = False
     while process.poll() is None:
+        if not recording and not stopping and output is not None:
+            # wf-recorder can buffer MKV writes for seconds.
+            recording = (
+                first_frame.exists() and first_frame.stat().st_size > 0
+                if first_frame is not None
+                else output.exists()
+            )
+            if recording:
+                refresh_recorder()
         try:
             client, _ = server.accept()
         except TimeoutError:
@@ -65,7 +86,7 @@ def run_child(server, process, output=None, first_frame=None):
                     process.send_signal(signal.SIGINT if output else signal.SIGTERM)
                 if stopping:
                     state = "stopping"
-                elif ready_file and ready_file.exists() and ready_file.stat().st_size:
+                elif recording:
                     state = "recording"
                 else:
                     state = "starting"
@@ -75,11 +96,12 @@ def run_child(server, process, output=None, first_frame=None):
     return process.returncode, stopping
 
 
-def recording_command(server, mode, audio, output):
+def recording_command(server, mode, audio, output, geometry=None):
     data_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
     has_gnome_portal = any(
         (Path(directory) / "xdg-desktop-portal/portals/gnome.portal").is_file()
-        for directory in data_dirs.split(":") if directory
+        for directory in data_dirs.split(":")
+        if directory
     )
     if mode == "full" and shutil.which("gpu-screen-recorder") and has_gnome_portal:
         command = [
@@ -92,6 +114,8 @@ def recording_command(server, mode, audio, output):
             "yes",
             "-f",
             "60",
+            "-cr",
+            "limited",
             "-k",
             "h264",
             "-fallback-cpu-encoding",
@@ -104,13 +128,18 @@ def recording_command(server, mode, audio, output):
     if mode == "full":
         result = subprocess.run(
             ["niri", "msg", "--json", "focused-output"],
-            capture_output=True, text=True, timeout=3, check=True,
+            capture_output=True,
+            text=True,
+            timeout=3,
+            check=True,
         )
         monitor = (json.loads(result.stdout) or {}).get("name")
         if not monitor:
             notify("No focused display")
             return None
         target = ["-o", monitor]
+    elif geometry:
+        target = ["-g", geometry]
     else:
         with subprocess.Popen(["slurp"], stdout=subprocess.PIPE, text=True) as selector:
             code, stopped = run_child(server, selector)
@@ -121,6 +150,17 @@ def recording_command(server, mode, audio, output):
     command = [
         "wf-recorder",
         *target,
+        "-F",
+        "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,"
+        "setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709",
+        "-p",
+        "color_range=tv",
+        "-p",
+        "color_primaries=bt709",
+        "-p",
+        "color_trc=bt709",
+        "-p",
+        "colorspace=bt709",
         "-x",
         "yuv420p",
         "-c",
@@ -137,18 +177,20 @@ def recording_command(server, mode, audio, output):
     return command
 
 
-def record(server, mode, audio):
+def record(server, mode, audio, geometry=None):
     directory = (
         Path(os.environ.get("XDG_VIDEOS_DIR") or Path.home() / "Videos") / "Recordings"
     )
     directory.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".minflair-", dir=directory) as staging:
         output = Path(staging) / "recording.mkv"
-        command = recording_command(server, mode, audio, output)
+        command = recording_command(server, mode, audio, output, geometry)
         if command is None:
             return
         # The portal waits for selection, and MKV writes can be buffered after capture starts.
-        first_frame = Path(f"{output}.ts") if "-write-first-frame-ts" in command else None
+        first_frame = (
+            Path(f"{output}.ts") if "-write-first-frame-ts" in command else None
+        )
         with subprocess.Popen(command) as recorder:
             code, stopped = run_child(server, recorder, output, first_frame)
         if not output.exists() or not output.stat().st_size:
@@ -205,11 +247,18 @@ def main():
                 server.bind(str(path))
                 server.listen()
                 server.settimeout(0.25)
-                # Let Quickshell release focus before opening either selector.
-                time.sleep(0.4)
-                record(server, command, "--audio" in sys.argv[2:])
+                geometry = (
+                    sys.argv[sys.argv.index("--geometry") + 1]
+                    if "--geometry" in sys.argv[2:-1]
+                    else None
+                )
+                if not geometry:
+                    # Let Quickshell release focus before opening either selector.
+                    time.sleep(0.4)
+                record(server, command, "--audio" in sys.argv[2:], geometry)
         finally:
             path.unlink(missing_ok=True)
+            refresh_recorder()
 
 
 if __name__ == "__main__":

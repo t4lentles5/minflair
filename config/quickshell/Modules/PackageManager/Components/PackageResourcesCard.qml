@@ -42,16 +42,16 @@ Card {
             SvgIcon {
                 icon: "code"
                 iconSize: Constants.sizeMd
-                iconColor: Theme.muted
+                iconColor: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                 flat: true
             }
 
             ThemedText {
                 text: "RESOURCES"
                 font.bold: true
-                font.letterSpacing: 0.8
-                customSize: Constants.sizeXs + 2
-                color: Theme.muted
+                font.letterSpacing: Constants.sectionLetterSpacing
+                customSize: Constants.captionSize
+                color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
             }
 
         }
@@ -80,7 +80,7 @@ Card {
                     SvgIcon {
                         icon: "code"
                         iconSize: Constants.sizeLg
-                        iconColor: projectHover.hovered ? Theme.accent : Theme.muted
+                        iconColor: projectHover.hovered ? Theme.accent : Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                         flat: true
                         anchors.centerIn: parent
 
@@ -116,8 +116,8 @@ Card {
 
                     ThemedText {
                         text: resRoot.cleanUrl(resRoot.getValue("URL", ""))
-                        customSize: Constants.sizeXs + 1
-                        color: Theme.muted
+                        customSize: Constants.captionSize
+                        color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -127,7 +127,7 @@ Card {
                 SvgIcon {
                     icon: "chevron-right"
                     iconSize: Constants.sizeMd
-                    iconColor: projectHover.hovered ? Theme.accent : Theme.muted
+                    iconColor: projectHover.hovered ? Theme.accent : Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                     flat: true
 
                     Behavior on iconColor {
@@ -191,7 +191,7 @@ Card {
                     SvgIcon {
                         icon: "box"
                         iconSize: Constants.sizeLg
-                        iconColor: aurHover.hovered ? Theme.accent : Theme.muted
+                        iconColor: aurHover.hovered ? Theme.accent : Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                         flat: true
                         anchors.centerIn: parent
 
@@ -227,8 +227,8 @@ Card {
 
                     ThemedText {
                         text: "aur.archlinux.org"
-                        customSize: Constants.sizeXs + 1
-                        color: Theme.muted
+                        customSize: Constants.captionSize
+                        color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -238,7 +238,7 @@ Card {
                 SvgIcon {
                     icon: "chevron-right"
                     iconSize: Constants.sizeMd
-                    iconColor: aurHover.hovered ? Theme.accent : Theme.muted
+                    iconColor: aurHover.hovered ? Theme.accent : Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
                     flat: true
 
                     Behavior on iconColor {

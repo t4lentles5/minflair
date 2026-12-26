@@ -23,6 +23,12 @@ ThemedSlider {
 
     }
 
+    function refreshBrightness() {
+        if (isVisible && visible && !pressed && !brightnessThrottleTimer.running && !brightSetProc.running && !brightGetProc.running)
+            brightGetProc.running = true;
+
+    }
+
     value: root.brightness
     icon: "sun"
     onMoved: (val) => {
@@ -45,16 +51,14 @@ ThemedSlider {
         }
     }
 
-    Timer {
-        interval: 250
-        running: root.isVisible && !root.pressed && !brightSetProc.running
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            if (!brightGetProc.running)
-                brightGetProc.running = true;
-
-        }
+    EventRefresh {
+        active: root.isVisible && root.visible
+        command: ["stdbuf", "-oL", "udevadm", "monitor", "-u", "-s", "backlight"]
+        pattern: /^UDEV.*change/
+        fallbackInterval: 2000
+        // DDC/CI monitors may not emit backlight events.
+        resyncInterval: 5000
+        onRefresh: root.refreshBrightness()
     }
 
     Process {
@@ -65,7 +69,7 @@ ThemedSlider {
         stdout: SplitParser {
             onRead: (data) => {
                 var pct = parseInt(data.trim());
-                if (!isNaN(pct) && !root.pressed && !brightSetProc.running)
+                if (!isNaN(pct) && !root.pressed && !brightnessThrottleTimer.running && !brightSetProc.running)
                     root.brightness = Math.max(0, Math.min(100, pct));
 
             }
@@ -75,6 +79,8 @@ ThemedSlider {
 
     Process {
         id: brightSetProc
+
+        onExited: root.refreshBrightness()
     }
 
 }

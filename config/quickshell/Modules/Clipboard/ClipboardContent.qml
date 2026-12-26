@@ -30,10 +30,23 @@ Item {
     property int preferredContentWidth: 640
     readonly property int searchBarHeight: Constants.size4Xl
     readonly property int itemHeight: 44
+    readonly property int imageItemHeight: 56
     readonly property int listSpacing: Constants.sizeXs
     readonly property int layoutSpacing: Constants.sizeSm
-    readonly property int visibleListHeight: (targetVisibleItems * itemHeight) + Math.max(0, (targetVisibleItems - 1) * listSpacing)
+    readonly property int visibleListHeight: {
+        if (!currentItemCount)
+            return emptyState.implicitHeight + Constants.sizeLg * 2;
+
+        let totalHeight = 0;
+        let count = Math.min(targetVisibleItems, currentItemCount);
+        for (let i = 0; i < count; i++) {
+            let item = ClipboardService.filteredModel.get(i);
+            totalHeight += item.isImage ? imageItemHeight : itemHeight;
+        }
+        return totalHeight + Math.max(0, count - 1) * listSpacing;
+    }
     property bool isClearingAll: false
+    property string previewImageId: ""
 
     function closeWidget() {
         if (root.widget && typeof root.widget.close === "function")
@@ -42,6 +55,53 @@ Item {
             root.widget.isOpen = false;
         else
             AppState.activeWidget = "";
+    }
+
+    function handleItemKey(event, fromSearch) {
+        const key = event.key;
+        const model = ClipboardService.filteredModel;
+        const current = clipboardView.currentIndex;
+        if (key === Qt.Key_Down || key === Qt.Key_Up) {
+            const down = key === Qt.Key_Down;
+            const atSearchEdge = SettingsService.usesBottomDrawer ? down && current === model.count - 1 : !down && current === 0;
+            if (!fromSearch && atSearchEdge) {
+                searchField.forceActiveFocus();
+                clipboardView.currentIndex = -1;
+            } else {
+                clipboardView.currentIndex = down ? Math.min(current + 1, model.count - 1) : Math.max(current - 1, 0);
+            }
+            event.accepted = true;
+            return ;
+        }
+        if (fromSearch && key === Qt.Key_Escape) {
+            root.closeWidget();
+            event.accepted = true;
+            return ;
+        }
+        const copy = key === Qt.Key_Return || key === Qt.Key_Enter;
+        const index = copy && fromSearch && current < 0 ? 0 : current;
+        if (index < 0 || index >= model.count)
+            return ;
+
+        if (copy) {
+            ClipboardService.copyItem(model.get(index).itemId, root.closeWidget);
+        } else if (key === Qt.Key_Delete) {
+            const delegate = clipboardView.currentItem;
+            if (delegate && typeof delegate.startDeleteAnimation === "function")
+                delegate.startDeleteAnimation();
+            else
+                ClipboardService.deleteItem(index, model.get(index).fullLine);
+        } else if (key === Qt.Key_Space) {
+            const item = model.get(index);
+            if (!item.isImage)
+                return ;
+
+            root.previewImageId = item.itemId;
+            imagePreview.open();
+        } else {
+            return ;
+        }
+        event.accepted = true;
     }
 
     function startClearAllAnimation() {
@@ -76,7 +136,7 @@ Item {
 
             Layout.fillWidth: true
             Layout.preferredHeight: Constants.size4Xl
-            visible: !SettingsService.barConvexMode
+            visible: !SettingsService.usesBottomDrawer
         }
 
         Item {
@@ -86,10 +146,17 @@ Item {
             clip: true
 
             GhostEmptyState {
+                id: emptyState
+
+                readonly property bool emptyHistory: ClipboardService.historyCount === 0
+
                 anchors.centerIn: parent
+                width: parent.width
                 visible: opacity > 0.001
                 opacity: (ClipboardService.filteredModel.count === 0 && !ClipboardService.isDeleting && !root.isClearingAll) ? 1 : 0
-                text: searchField.text === "" ? "Clipboard is empty" : "No results found"
+                icon: emptyHistory ? "clipboard" : "search"
+                description: emptyHistory ? "Copy text or an image to see it here." : "Try another search or clear the filter."
+                text: emptyHistory ? "Clipboard is empty" : "No matching items"
                 isAnimating: visible
 
                 Behavior on opacity {
@@ -126,54 +193,21 @@ Item {
                     highlightFollowsCurrentItem: true
                     visible: ClipboardService.filteredModel.count > 0
                     Keys.onPressed: function(event) {
-                        if (event.key === Qt.Key_Down) {
-                            if (SettingsService.barConvexMode && clipboardView.currentIndex === ClipboardService.filteredModel.count - 1) {
-                                searchField.forceActiveFocus();
-                                clipboardView.currentIndex = -1;
-                            } else {
-                                clipboardView.currentIndex = Math.min(clipboardView.currentIndex + 1, ClipboardService.filteredModel.count - 1);
-                            }
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Up) {
-                            if (!SettingsService.barConvexMode && clipboardView.currentIndex === 0) {
-                                searchField.forceActiveFocus();
-                                clipboardView.currentIndex = -1;
-                            } else {
-                                clipboardView.currentIndex = Math.max(clipboardView.currentIndex - 1, 0);
-                            }
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                            let idx = clipboardView.currentIndex;
-                            if (idx >= 0) {
-                                let item = ClipboardService.filteredModel.get(idx);
-                                ClipboardService.copyItem(item.itemId, root.closeWidget);
-                                event.accepted = true;
-                            }
-                        } else if (event.key === Qt.Key_Delete) {
-                            let idx = clipboardView.currentIndex;
-                            if (idx >= 0 && ClipboardService.filteredModel.count > idx) {
-                                let currentDelegate = clipboardView.currentItem;
-                                if (currentDelegate && typeof currentDelegate.startDeleteAnimation === "function") {
-                                    currentDelegate.startDeleteAnimation();
-                                } else {
-                                    let item = ClipboardService.filteredModel.get(idx);
-                                    ClipboardService.deleteItem(idx, item.fullLine);
-                                }
-                                event.accepted = true;
-                            }
-                        }
+                        root.handleItemKey(event, false);
                     }
 
                     highlight: Item {
                         width: clipboardView.width
-                        height: clipboardView.currentItem ? clipboardView.currentItem.height : 44
+                        height: clipboardView.currentItem ? clipboardView.currentItem.height : root.itemHeight
                         z: 1
                         opacity: (clipboardView.currentItem && clipboardView.currentItem.isDeletingAnim) ? 0 : 1
 
                         Rectangle {
                             anchors.fill: parent
                             radius: Constants.sizeLg
-                            color: Theme.bgSecondary
+                            color: Theme.bgAccent
+                            border.width: 1
+                            border.color: Qt.alpha(Theme.accent, 0.45)
                         }
 
                         Behavior on opacity {
@@ -215,27 +249,12 @@ Item {
                         onDeleteRequested: function(fullLine) {
                             ClipboardService.deleteItem(index, fullLine);
                         }
-
-                        Binding on itemText {
-                            when: model.text !== undefined && model.text !== null
-                            value: model.text
-                        }
-
-                        Binding on itemId {
-                            when: model.itemId !== undefined && model.itemId !== null
-                            value: model.itemId
-                        }
-
-                        Binding on itemFullLine {
-                            when: model.fullLine !== undefined && model.fullLine !== null
-                            value: model.fullLine
-                        }
-
-                        Binding on isImg {
-                            when: model.isImage !== undefined && model.isImage !== null
-                            value: model.isImage
-                        }
-
+                        itemText: model.text
+                        itemId: model.itemId
+                        itemFullLine: model.fullLine
+                        isImg: model.isImage
+                        isUrl: model.kind === "url"
+                        isColor: model.kind === "color"
                     }
 
                     ScrollBar.vertical: ScrollBar {
@@ -284,7 +303,7 @@ Item {
 
             Layout.fillWidth: true
             Layout.preferredHeight: Constants.size4Xl
-            visible: SettingsService.barConvexMode
+            visible: SettingsService.usesBottomDrawer
         }
 
     }
@@ -292,7 +311,7 @@ Item {
     RowLayout {
         id: searchRow
 
-        parent: SettingsService.barConvexMode ? bottomSearchContainer : topSearchContainer
+        parent: SettingsService.usesBottomDrawer ? bottomSearchContainer : topSearchContainer
         anchors.fill: parent
         spacing: Constants.sizeXs
 
@@ -301,40 +320,13 @@ Item {
 
             Layout.fillWidth: true
             preferredHeight: Constants.size4Xl
-            placeholderText: "Search clipboard history..."
+            placeholderText: "Search... (img, url, color, text)"
+            statusText: ClipboardService.filteredModel.count + " items"
             onSearchRequested: (text) => {
                 return ClipboardService.filterClipboard(text);
             }
             textField.Keys.onPressed: function(event) {
-                if (event.key === Qt.Key_Down) {
-                    clipboardView.currentIndex = Math.min(clipboardView.currentIndex + 1, ClipboardService.filteredModel.count - 1);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Up) {
-                    clipboardView.currentIndex = Math.max(clipboardView.currentIndex - 1, 0);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                    let idx = clipboardView.currentIndex >= 0 ? clipboardView.currentIndex : 0;
-                    if (ClipboardService.filteredModel.count > idx) {
-                        let item = ClipboardService.filteredModel.get(idx);
-                        ClipboardService.copyItem(item.itemId, root.closeWidget);
-                        event.accepted = true;
-                    }
-                } else if (event.key === Qt.Key_Delete) {
-                    let idx = clipboardView.currentIndex;
-                    if (idx >= 0 && ClipboardService.filteredModel.count > idx) {
-                        let currentDelegate = clipboardView.currentItem;
-                        if (currentDelegate && typeof currentDelegate.startDeleteAnimation === "function") {
-                            currentDelegate.startDeleteAnimation();
-                        } else {
-                            let item = ClipboardService.filteredModel.get(idx);
-                            ClipboardService.deleteItem(idx, item.fullLine);
-                        }
-                        event.accepted = true;
-                    }
-                } else if (event.key === Qt.Key_Escape) {
-                    root.closeWidget();
-                    event.accepted = true;
-                }
+                root.handleItemKey(event, true);
             }
         }
 
@@ -345,6 +337,63 @@ Item {
             visible: ClipboardService.filteredModel.count > 0 || root.isClearingAll
             disabled: root.isClearingAll
             onClicked: root.startClearAllAnimation()
+        }
+
+    }
+
+    Popup {
+        id: imagePreview
+
+        parent: root
+        x: 0
+        y: 0
+        width: root.width
+        height: root.height
+        modal: true
+        focus: true
+        closePolicy: Popup.CloseOnEscape
+        onOpened: previewImage.forceActiveFocus()
+
+        background: Rectangle {
+            color: Qt.alpha(Theme.opaqueBg, 0.96)
+            radius: Constants.sizeLg
+            border.width: 1
+            border.color: Theme.border
+        }
+
+        contentItem: Item {
+            ClipboardImage {
+                id: previewImage
+
+                anchors.fill: parent
+                anchors.margins: Constants.sizeXl
+                itemId: imagePreview.visible ? root.previewImageId : ""
+                preview: true
+                focus: true
+                Keys.onPressed: function(event) {
+                    if (event.key === Qt.Key_Escape || event.key === Qt.Key_Space) {
+                        imagePreview.close();
+                        event.accepted = true;
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: imagePreview.close()
+                }
+
+            }
+
+            SvgIconButton {
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: Constants.sizeSm
+                icon: "x"
+                iconColor: Theme.fg
+                iconSize: Constants.sizeLg
+                onClicked: imagePreview.close()
+            }
+
         }
 
     }
