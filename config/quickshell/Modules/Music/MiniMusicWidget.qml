@@ -47,8 +47,9 @@ Item {
 
                     anchors.fill: parent
                     source: MprisService.activePlayer ? (MprisService.activePlayer.trackArtUrl || "") : ""
-                    sourceSize: Qt.size(Math.ceil(root.artSize), Math.ceil(root.artSize))
+                    sourceSize: Constants.musicCoverSourceSize
                     fillMode: Image.PreserveAspectCrop
+                    autoTransform: true
                     mipmap: true
                     asynchronous: true
                     visible: false

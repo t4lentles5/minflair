@@ -24,45 +24,46 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         visible: root.showMedia
 
-        Image {
-            id: artImage
+        Item {
+            id: cover
 
             anchors.fill: parent
-            source: MprisService.activePlayer ? (MprisService.activePlayer.trackArtUrl || "") : ""
-            sourceSize: Qt.size(Math.ceil(root.artSize), Math.ceil(root.artSize))
-            fillMode: Image.PreserveAspectCrop
-            mipmap: true
-            asynchronous: true
-            visible: false
-        }
+            clip: true
+            visible: artImage.status === Image.Ready
+            layer.enabled: true
 
-        // Rendered at 4x so the circular mask is not limited to 20 device pixels.
-        Rectangle {
-            id: artMask
+            Image {
+                id: artImage
 
-            width: mediaArtBox.width * 4
-            height: mediaArtBox.height * 4
-            radius: width / 2
-            antialiasing: true
-            visible: false
-        }
+                anchors.fill: parent
+                source: MprisService.activePlayer ? (MprisService.activePlayer.trackArtUrl || "") : ""
+                sourceSize: Constants.musicCoverSourceSize
+                fillMode: Image.PreserveAspectCrop
+                autoTransform: true
+                mipmap: true
+                asynchronous: true
+            }
 
-        MultiEffect {
-            anchors.fill: parent
-            source: artImage
-            maskEnabled: true
-            // MultiEffect thresholds the mask alpha with smoothstep. With the
-            // default 0/0 the antialiased edge becomes fully opaque, so keep a
-            // real 0..1 ramp to preserve the circle's smooth border.
-            maskThresholdMin: 0.5
-            maskSpreadAtMin: 1
-            visible: artImage.status === Image.Ready && (artImage.source + "").trim() !== ""
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1
 
-            maskSource: ShaderEffectSource {
-                visible: false
-                hideSource: true
-                smooth: true
-                sourceItem: artMask
+                maskSource: ShaderEffectSource {
+                    visible: false
+                    hideSource: true
+                    smooth: true
+
+                    sourceItem: Rectangle {
+                        width: cover.width
+                        height: cover.height
+                        radius: width / 2
+                        antialiasing: true
+                        color: Theme.white
+                    }
+
+                }
+
             }
 
         }
@@ -72,7 +73,7 @@ Item {
             icon: "music"
             iconSize: Constants.sizeLg
             iconColor: Theme.fg
-            visible: artImage.status !== Image.Ready || (artImage.source + "").trim() === ""
+            visible: artImage.status !== Image.Ready
             flat: true
         }
 

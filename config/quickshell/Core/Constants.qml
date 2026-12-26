@@ -75,6 +75,8 @@ QtObject {
     readonly property int barIndicatorHeight: size2Xl + size2Xs
     readonly property int barTrayWidth: size5Xl * 3
     readonly property int barMediaWidth: sizeXl + sizeXs + sizeMd
+    // Match decode sizes so the bar keeps the widget cover in the Qt image cache.
+    readonly property size musicCoverSourceSize: Qt.size(256, 256)
     readonly property real edgeBarWidthRatio: 0.85
     readonly property int edgeBarRadius: size4Xl / 2
     readonly property int edgeTrayMaxWidth: 340
