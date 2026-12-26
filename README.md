@@ -7,8 +7,6 @@
 Minflair is a modular Arch Linux desktop for Hyprland and Niri, powered by Quickshell.
 Soft curves, subtle transitions and colors drawn from your wallpaper tie the desktop together.
 
-A modular Arch Linux desktop built with Quickshell for Hyprland and Niri, with two shell styles and a palette that follows your wallpaper.
-
 [Install](#quick-install) · [Gallery](#gallery) · [Documentation](#documentation) · [Discussions](https://github.com/t4lentles5/minflair/discussions)
 
 <img src="./assets/preview.webp" alt="Minflair desktop preview" />
