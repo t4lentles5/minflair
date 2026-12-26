@@ -302,7 +302,7 @@ Minflair is designed around distinct bar architectures and a unified suite of de
 
 The signature desktop layout. Features an organic curved bezel frame where top widgets (Control Center, Notifications, Music, Dashboard) and bottom tools (Launcher, Clipboard, Wallpaper Selector) connect directly into the screen contours.
 
-<img src="./assets/convex.webp" alt="Convex Style Preview" />
+<img src="./assets/convex.png" alt="Convex Style Preview" />
 
 ### 🏝️ Island Style
 
@@ -312,9 +312,9 @@ A modern, floating pill bar with an expandable dynamic island center. Notificati
 
 ### Edge Style
 
-Edge keeps the desktop minimal with a single bar centered at the top. It spans
-85% of the screen width, with soft curves where it meets the top edge. The sides
-and bottom stay clear, leaving more room for your wallpaper and windows.
+A minimalist bar with soft curves, centered along the top of the screen.
+
+<img src="./assets/edge.png" alt="Edge Style Preview" />
 
 ### 🎮 Gaming Mode
 
