@@ -7,21 +7,15 @@
 Minflair is a modular Arch Linux desktop for Hyprland and Niri, powered by Quickshell.
 Soft curves, subtle transitions and colors drawn from your wallpaper tie the desktop together.
 
-<a href="#gallery">
-  <img src="https://img.shields.io/badge/📸_Gallery-Explore_Styles_%26_Widgets-7f65cc?style=for-the-badge&logoColor=white" alt="View Gallery" />
-</a>
-<a href="https://github.com/t4lentles5/minflair/discussions">
-  <img src="https://img.shields.io/badge/💬_Discussions-Ask_and_share-1f6feb?style=for-the-badge&logoColor=white" alt="Join the discussions" />
-</a>
+A modular Arch Linux desktop built with Quickshell for Hyprland and Niri, with two shell styles and a palette that follows your wallpaper.
 
-<br />
-<br />
+[Install](#quick-install) · [Gallery](#gallery) · [Documentation](#documentation) · [Discussions](https://github.com/t4lentles5/minflair/discussions)
 
-<img src="./assets/preview.webp" alt="Preview" />
+<img src="./assets/preview.webp" alt="Minflair desktop preview" />
 
 </div>
 
-## ✨ Features
+## Make it yours
 
 - **Hyprland and Niri** — Choose either compositor or install both. Minflair adapts the bar, workspaces, settings, shortcuts, and capture tools to the active session.
 - **Welcome tour and update highlights** — Find the default shortcuts for your compositor after installation and see up to three release highlights after an update. See the [desktop notices](docs/INSTALL.md#desktop-notices).
@@ -38,9 +32,68 @@ Soft curves, subtle transitions and colors drawn from your wallpaper tie the des
 - **Developer-ready terminal** — Zsh, Starship, fast directory jumping, LazyGit, kitty layouts and a theme-synced Neovim setup.
 - **Battery health protection** — Optional 80% charge limit for supported laptops.
 
----
+## Quick Install
 
-## 📋 Requirements
+Run this from a terminal as your normal user on Arch Linux or an Arch-based distribution.
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/t4lentles5/minflair/main/bootstrap.sh)"
+```
+
+The bootstrap installs build prerequisites, clones Minflair to `~/.minflair` and builds the CLI in `~/.local/bin`. The interactive selector starts with both compositors selected. Keep either one or both, and choose which optional configurations to install. Reboot after installation and select an installed session at login.
+
+The welcome tour shows default shortcuts for your compositor. After updates, Minflair can show up to three release highlights. [Install guide](docs/INSTALL.md) · [Desktop notices](docs/INSTALL.md#desktop-notices-and-previews)
+
+<details>
+<summary>Bootstrap flags, paths and version pinning</summary>
+
+The bootstrap script installs the build tools, clones Minflair into
+`~/.minflair`, builds the `minflair` CLI into `~/.local/bin`, saves the
+repository path in `~/.config/minflair/repo` and starts `minflair install`.
+Minflair's zsh configuration adds `~/.local/bin` to `PATH`. If you did not
+select the zsh component, or you use another shell, add it yourself and reload
+the shell. For bash:
+
+```bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+exec bash
+```
+
+Run the bootstrap with `bash -c "$(curl ...)"` so the component selector can read terminal input. To pass installer flags, use this form.
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/t4lentles5/minflair/main/bootstrap.sh)" -- --exclude kitty,nvim
+```
+
+Download the script to review it before running. The following pin uses the existing `v2.4.0` tag as an example.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/t4lentles5/minflair/main/bootstrap.sh \
+  -o /tmp/minflair-bootstrap.sh
+MINFLAIR_REF=v2.4.0 bash /tmp/minflair-bootstrap.sh
+```
+
+`MINFLAIR_DIR`, `MINFLAIR_BIN_DIR`, `MINFLAIR_REPO_URL` and `MINFLAIR_REF`
+override the clone directory, the CLI destination, the remote and the branch or
+tag. See [docs/ADVANCED.md](docs/ADVANCED.md#bootstrap-environment-variables).
+
+#### Select Niri only
+
+The following command selects Niri only.
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/t4lentles5/minflair/main/bootstrap.sh)" -- --include niri --exclude hyprland
+```
+
+For an existing git-based installation, use
+`minflair update --pull --include niri` to update and explicitly enable Niri.
+Keep Hyprland selected if you want both sessions. See the
+[Niri setup and shortcut guide](docs/SETUP.md#niri-keyboard-shortcuts).
+
+</details>
+
+<details>
+<summary>Manual Git installation and prerequisites</summary>
 
 - **Arch Linux** or an Arch-based distribution.
 - A normal user account. Minflair refuses to run as root.
@@ -58,98 +111,6 @@ sudo pacman -S --needed git base-devel rust
 > [!NOTE]
 > The `rust` package provides `rustc` and `cargo`. If you already use `rustup`,
 > `rust-toolchain.toml` pins a stable toolchain and the required components.
-
----
-
-## 🚀 Quick Install
-
-### One command
-
-On Arch Linux, a fresh installation takes one command:
-
-```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/t4lentles5/minflair/main/bootstrap.sh)"
-```
-
-The bootstrap script installs the build tools, clones Minflair into
-`~/.minflair`, builds the `minflair` CLI into `~/.local/bin`, saves the
-repository path in `~/.config/minflair/repo` and starts `minflair install`.
-Minflair's zsh configuration adds `~/.local/bin` to `PATH`. If you did not
-select the zsh component, or you use another shell, add it yourself and reload
-the shell. For bash:
-
-```bash
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
-exec bash
-```
-
-Use `bash -c "$(curl ...)"`, not `curl ... | bash`: the component selector needs
-the terminal as input. To pass installer flags:
-
-```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/t4lentles5/minflair/main/bootstrap.sh)" -- --exclude kitty,nvim
-```
-
-To audit the script or pin a version:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/t4lentles5/minflair/main/bootstrap.sh \
-  -o /tmp/minflair-bootstrap.sh
-MINFLAIR_REF=v2.5.0 bash /tmp/minflair-bootstrap.sh
-```
-
-`MINFLAIR_DIR`, `MINFLAIR_BIN_DIR`, `MINFLAIR_REPO_URL` and `MINFLAIR_REF`
-override the clone directory, the CLI destination, the remote and the branch or
-tag. See [docs/ADVANCED.md](docs/ADVANCED.md#bootstrap-environment-variables).
-
-### Choose a compositor
-
-Both compositors are selected on a fresh install. Use the component selector
-to keep either one or both, then select the installed session at login. The
-following command selects Niri only.
-
-```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/t4lentles5/minflair/main/bootstrap.sh)" -- --include niri --exclude hyprland
-```
-
-For an existing git-based installation, use
-`minflair update --pull --include niri` to update and explicitly enable Niri.
-Keep Hyprland selected if you want both sessions. See the
-[Niri setup and shortcut guide](docs/SETUP.md#niri-keyboard-shortcuts).
-
-### From a package
-
-The packages in [`packaging/aur`](packaging/aur) install the CLI and the
-configuration source under `/usr/share/minflair`. They are **not published on
-the AUR yet**. Publication is pending because the maintainer does not have
-an AUR account and new account registration is restricted. The following
-commands build `minflair-git` locally from `main`.
-
-```bash
-git clone https://github.com/t4lentles5/minflair.git
-cd minflair/packaging/aur/minflair-git
-makepkg -si
-```
-
-Then deploy the desktop configuration as your normal user:
-
-```bash
-minflair install
-```
-
-For local package updates, run `git pull --ff-only` in the clone, run
-`makepkg -si` again, then apply the configuration with `minflair update`.
-Pacman manages the source for packaged installs, so use `minflair update`
-without `--pull`. If you previously used `bootstrap.sh`, remove the saved
-repository marker so the packaged copy is used:
-
-```bash
-rm -f ~/.config/minflair/repo
-```
-
-See [docs/AUR.md](docs/AUR.md) for migration, uninstall and troubleshooting.
-
-### From git
 
 ```bash
 # Shallow clone to save space and time
@@ -183,56 +144,57 @@ sudo install -Dm755 target/release/minflair /usr/local/bin/minflair
 `bootstrap.sh`, and when it is in `~/.minflair` (or `~/.dotfiles`). For a clone
 in another location, pass `--repo <path>` or set `MINFLAIR_REPO`.
 
-> [!IMPORTANT]
->
-> - Minflair is designed exclusively for **Arch Linux** distributions.
-> - Run the installer as your **normal user**. It asks for `sudo` only when needed.
-> - Reboot after installation so services, themes and shell changes take effect.
+`minflair install` and `minflair update` run the native Rust pipelines for the selector, preferences, backups, themes, services and reloads. The compatibility scripts `./install.sh` and `./update.sh` also work without the CLI and accept the same preferences and flags.
 
-> [!NOTE]
-> `minflair install` and `minflair update` run the native Rust pipelines,
-> including the interactive selector, preferences, backups, themes, services
-> and reloads. `./install.sh` and `./update.sh` remain compatibility
-> entrypoints with the same selector, preferences and flags. If you do not want
-> to install the CLI, both scripts keep working on their own.
+Choose `yay` or `paru` in the selector for use by the installer, updater and Package Manager. To change components later, use `minflair components edit` or `minflair components enable` / `disable`. Add `--apply` to save and update in one step. [Component guide](docs/COMPONENTS.md#changing-components-with-the-cli)
 
-> [!TIP]
-> On first run, the interactive selector lets you keep your own Kitty, Neovim,
-> Starship or other configuration. You can also choose `yay` or `paru` as the
-> AUR helper; the choice is used by the installer, the updater and the Package
-> Manager. See [docs/INSTALL.md](docs/INSTALL.md).
+</details>
 
-> [!TIP]
-> To change components later, run `minflair components edit` for the selector,
-> or `minflair components enable` / `disable` for individual components. Add
-> `--apply` to save and update in one step. See
-> [docs/COMPONENTS.md](docs/COMPONENTS.md#changing-components-with-the-cli).
+<details>
+<summary>Build an Arch package locally</summary>
 
----
-
-## 🩺 Diagnostics
-
-The CLI can inspect the environment before or after installing:
+The packages in [`packaging/aur`](packaging/aur) install the CLI and the
+configuration source under `/usr/share/minflair`. They are **not published on
+the AUR yet**. Publication is pending because the maintainer does not have
+an AUR account and new account registration is restricted. The following
+commands build `minflair-git` locally from `main`.
 
 ```bash
-minflair doctor             # human-readable report
-minflair doctor --packages  # also check packages.txt and packages-aur.txt
-minflair doctor --json      # machine-readable report for automation
+git clone https://github.com/t4lentles5/minflair.git
+cd minflair/packaging/aur/minflair-git
+makepkg -si
 ```
 
-`doctor` checks the Arch base, required tools, repository, manifest,
-preferences, AUR helper, themes, services, and the active Niri or Hyprland
-session with Quickshell. It never changes anything.
+Then deploy the desktop configuration as your normal user:
 
----
+```bash
+minflair install
+```
 
-## 🔄 Updating
+For local package updates, run `git pull --ff-only` in the clone, run
+`makepkg -si` again, then apply the configuration with `minflair update`.
+Pacman manages the source for packaged installs, so use `minflair update`
+without `--pull`. If you previously used `bootstrap.sh`, remove the saved
+repository marker so the packaged copy is used:
+
+```bash
+rm -f ~/.config/minflair/repo
+```
+
+See [docs/AUR.md](docs/AUR.md) for migration, uninstall and troubleshooting.
+
+</details>
+
+## Updating
 
 With `minflair` in `PATH`, pull and update in one step:
 
 ```bash
 minflair update --pull
 ```
+
+<details>
+<summary>Update details and manual commands</summary>
 
 `--pull` runs `git pull --ff-only` and then rebuilds and reinstalls the CLI
 automatically, so the command stays up to date. Use `--no-build` to skip the
@@ -268,45 +230,38 @@ where applicable. Niri reloads its configuration automatically.
 > [docs/INSTALL.md](docs/INSTALL.md#restoring-a-backup) for restore commands and
 > the SDDM preview command.
 
----
+</details>
 
-## 💬 Community
+<details>
+<summary>Diagnostics</summary>
 
-- **Questions and installation help** — [Discussions → Q&A](https://github.com/t4lentles5/minflair/discussions/categories/q-a)
-- **Screenshots and customizations** — [Discussions → Show and tell](https://github.com/t4lentles5/minflair/discussions/categories/show-and-tell)
-- **Release notes and launch posts** — [Discussions → Announcements](https://github.com/t4lentles5/minflair/discussions/categories/announcements)
-- **Bugs and feature requests** — [Issues](https://github.com/t4lentles5/minflair/issues)
+The CLI can inspect the environment before or after installing:
 
----
+```bash
+minflair doctor             # human-readable report
+minflair doctor --packages  # also check packages.txt and packages-aur.txt
+minflair doctor --json      # machine-readable report for automation
+```
 
-## 📚 Documentation
+`doctor` checks the Arch base, required tools, repository, manifest,
+preferences, AUR helper, themes, services, and the active Niri or Hyprland
+session with Quickshell. It never changes anything.
 
-| Guide                                      | Contents                                           |
-| ------------------------------------------ | -------------------------------------------------- |
-| [Install and update](docs/INSTALL.md)      | Selector, preferences and partial adoption         |
-| [Packaged installs](docs/AUR.md)           | Build with makepkg, update and migrate             |
-| [Advanced usage](docs/ADVANCED.md)         | Non-interactive flags, dry runs and automation     |
-| [Components](docs/COMPONENTS.md)           | Manifest format and runtime gating                 |
-| [Post-installation setup](docs/SETUP.md)   | Avatar, wallpapers, monitors, OCR and DDC/CI       |
-| [Troubleshooting](docs/TROUBLESHOOTING.md) | Logs, brightness, notifications and install errors |
+</details>
 
----
+## Gallery
 
-<a id="gallery"></a>
+Switch between Convex and Island from the Settings app.
 
-## 🖥️ Shell Styles & Desktop Experience
+### Convex
 
-Minflair is designed around distinct bar architectures and a unified suite of desktop utilities. You can switch styles anytime directly from the Settings app:
-
-### 🌟 Convex Style
-
-The signature desktop layout. Features an organic curved bezel frame where top widgets (Control Center, Notifications, Music, Dashboard) and bottom tools (Launcher, Clipboard, Wallpaper Selector) connect directly into the screen contours.
+Control Center, Notifications, Music and Dashboard open along the top curve. Launcher, Clipboard and Wallpaper Selector open along the bottom.
 
 <img src="./assets/convex.png" alt="Convex Style Preview" />
 
-### 🏝️ Island Style
+### Island
 
-A modern, floating pill bar with an expandable dynamic island center. Notifications, media playback, and quick controls expand smoothly from the island while preserving maximum screen real estate.
+Notifications, media playback and quick controls expand from the center of the floating bar.
 
 <img src="./assets/island.webp" alt="Island Style Preview" />
 
@@ -324,9 +279,7 @@ displays.
 
 <img src="./assets/gaming.webp" alt="Gaming Mode Preview" />
 
-### 📱 Standalone Applications
-
-Deep graphical customization built natively for Arch Linux:
+### Desktop Applications
 
 <table align="center">
   <tr>
@@ -345,7 +298,7 @@ Deep graphical customization built natively for Arch Linux:
     <td align="center" width="50%">
       <b>Keybinds Cheat Sheet</b><br />
       <img src="./assets/keybinds.png" alt="Keybinds Cheat Sheet" /><br />
-      Interactive shortcut browser accessible anytime with <code>Super + K</code>.
+      Interactive shortcut browser for Hyprland and Niri.
     </td>
     <td align="center" width="50%">
       <b>Pomodoro</b><br />
@@ -355,7 +308,7 @@ Deep graphical customization built natively for Arch Linux:
   </tr>
 </table>
 
-### 🔒 Lock Screen
+### Lock Screen
 
 The wallpaper-matched lock screen features PAM authentication, unlock
 transitions, and real-time battery and system status. On Niri, swayidle manages
@@ -364,21 +317,19 @@ secure the session.
 
 <img src="./assets/lockscreen.png" alt="Lock Screen Preview" />
 
-### 🚪 SDDM Login Screen
+### SDDM Login Screen
 
-A dynamic, theme-synced login screen (`minflair-sddm`) that adapts its background to your active wallpaper in real time, featuring smooth user authentication and profile picture support.
+The `minflair-sddm` login theme uses your active wallpaper and supports a profile picture.
 
 <img src="./assets/sddm.png" alt="SDDM Login Screen Preview" />
 
-### 🎚️ On-Screen Display (OSD)
+### On-Screen Display
 
 Centralized, minimal on-screen displays integrated natively into Quickshell IPC across Convex, Island and Edge. Delivers instant visual feedback for volume, microphone mute, display brightness, Caps/Num Lock keys, touchpad toggles, power notifications, and screen capture actions.
 
 <img src="./assets/osd.webp" alt="OSD Preview" />
 
-### 🎛️ Shell Utilities & Overlays
-
-All desktop styles share a cohesive, shared set of utilities:
+### Shell Utilities
 
 - **Notification Center**: Dedicated panel for alert history with per-app grouping, expandable stacks, and an unread badge on the bar.
 - **Music & Visualizer**: Sleek media player with album artwork, live audio bars, and seek control.
@@ -387,7 +338,7 @@ All desktop styles share a cohesive, shared set of utilities:
 - **System Usage**: CPU, GPU, memory, and storage monitoring with live metrics and per-disk details.
 - **Screen Capture**: All-in-one screenshot tool (region/window/delay/OCR) and screen recorder.
 
-## ⌨️ Keybinds
+## Keybinds
 
 > [!NOTE]
 > Open the **Keybinds Cheat Sheet** with `Super+K` on Hyprland or
@@ -406,7 +357,27 @@ All desktop styles share a cohesive, shared set of utilities:
 | `SUPER + V`      | Clipboard history   |
 | `SUPER + S`      | Minflair Settings   |
 
-## 📜 License and Credits
+## Documentation
+
+| Guide                                      | Contents                                           |
+| ------------------------------------------ | -------------------------------------------------- |
+| [Install and update](docs/INSTALL.md)      | Selector, preferences and partial adoption         |
+| [Packaged installs](docs/AUR.md)           | Build with makepkg, update and migrate             |
+| [Advanced usage](docs/ADVANCED.md)         | Non-interactive flags, dry runs and automation     |
+| [Components](docs/COMPONENTS.md)           | Manifest format and runtime gating                 |
+| [Post-installation setup](docs/SETUP.md)   | Avatar, wallpapers, monitors, OCR and DDC/CI       |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | Logs, brightness, notifications and install errors |
+
+[Changelog](CHANGELOG.md) · [Releases](https://github.com/t4lentles5/minflair/releases)
+
+## Community
+
+- **Questions and installation help** — [Discussions → Q&A](https://github.com/t4lentles5/minflair/discussions/categories/q-a)
+- **Screenshots and customizations** — [Discussions → Show and tell](https://github.com/t4lentles5/minflair/discussions/categories/show-and-tell)
+- **Release notes and launch posts** — [Discussions → Announcements](https://github.com/t4lentles5/minflair/discussions/categories/announcements)
+- **Bugs and feature requests** — [Issues](https://github.com/t4lentles5/minflair/issues)
+
+## License and Credits
 
 This project is licensed under the [GNU General Public License v3.0](LICENSE).
 
