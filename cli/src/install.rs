@@ -118,6 +118,9 @@ pub fn run(root: &Path, args: InstallArgs) -> Result<u8> {
     ctx.section("Theme and desktop");
     configure_gtk(&ctx, &manifest, &disabled);
     configure_sddm(&ctx, &manifest, &disabled)?;
+    if enabled(&manifest, &disabled, "sddm") && !args.no_packages {
+        offer_sddm(&ctx, args.selection.no_input);
+    }
     configure_dunst(&ctx, &manifest, &disabled);
     configure_zsh(&ctx, &manifest, &disabled);
 
@@ -944,6 +947,37 @@ pub(crate) fn install_gtk_theme(ctx: &Ctx, theme_dir: &Path, theme_url: &str) ->
             }
             false
         }
+    }
+}
+
+/// Enabling the greeter is separate from installing its theme. Do not start
+/// a new graphical session under the user running the installer.
+fn offer_sddm(ctx: &Ctx, no_input: bool) {
+    if ctx.dry_run {
+        println!("[dry-run] would check whether SDDM needs enabling at boot");
+        return;
+    }
+    if service_enabled("sddm.service") {
+        return;
+    }
+    if Path::new("/etc/systemd/system/display-manager.service").is_symlink()
+        || service_active("display-manager.service")
+    {
+        ctx.info("Keeping the existing display manager.");
+        return;
+    }
+    if process::which("sddm").is_none() {
+        ctx.warn("SDDM is missing. Check the package installation before rebooting.");
+        return;
+    }
+    if no_input || !selector::available() || !ui::confirm("Enable SDDM at boot?", false) {
+        ctx.info("To enable graphical login later, run: sudo systemctl enable sddm.service");
+        return;
+    }
+    if ctx.run("sudo", &strs(["systemctl", "enable", "sddm.service"])) {
+        ctx.ok("SDDM enabled for the next graphical boot.");
+    } else {
+        ctx.warn("Could not enable SDDM. Check systemctl status sddm.service.");
     }
 }
 

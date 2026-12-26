@@ -507,6 +507,23 @@ else
   log "Skipping GTK theme (gtk component disabled)."
 fi
 
+offer_sddm() {
+  if systemctl is-enabled --quiet sddm.service; then
+    return 0
+  fi
+  if [[ -L /etc/systemd/system/display-manager.service ]] || systemctl is-active --quiet display-manager.service; then
+    log "Keeping the existing display manager."
+  elif ! command -v sddm >/dev/null; then
+    warn "SDDM is missing. Check the package installation before rebooting."
+  elif ((NO_INPUT || !UI_TTY)) || ! ui_confirm "Enable SDDM at boot?" n; then
+    log "To enable graphical login later, run: sudo systemctl enable sddm.service"
+  elif sudo systemctl enable sddm.service; then
+    ok "SDDM enabled for the next graphical boot."
+  else
+    warn "Could not enable SDDM. Check systemctl status sddm.service."
+  fi
+}
+
 # ── 6. SDDM theme ─────────────────────────────────────────────────────────────
 SDDM_THEME_DIR="/usr/share/sddm/themes/minflair-sddm"
 
@@ -547,6 +564,14 @@ else
     ok "SDDM theme set to minflair-sddm."
   else
     warn "etc/sddm.conf not found in repo, skipping SDDM config."
+  fi
+fi
+
+if component_enabled sddm && ((!NO_PACKAGES)); then
+  if ((DRY_RUN)); then
+    printf '[dry-run] would check whether SDDM needs enabling at boot\n'
+  else
+    offer_sddm
   fi
 fi
 
