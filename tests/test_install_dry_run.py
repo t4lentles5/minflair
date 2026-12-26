@@ -72,6 +72,18 @@ class InstallerDryRunTests(unittest.TestCase):
         self.assertTrue(result.stdout.isascii())
         self.assertTrue(result.stderr.isascii())
 
+    def test_hyprland_only_install_keeps_lock_fallback(self):
+        result = self.run_script("install.sh", "--include", "hyprland", "--exclude", "niri")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        packages = next(
+            line.split()
+            for line in result.stdout.splitlines()
+            if line.startswith("[dry-run] sudo pacman")
+        )
+        self.assertIn("hypridle", packages)
+        self.assertIn("swaylock", packages)
+        self.assertNotIn("swayidle", packages)
+
     def test_niri_only_install_keeps_shared_desktop_packages(self):
         result = self.run_script(
             "install.sh", "--include", "niri", "--exclude", "hyprland"
