@@ -17,6 +17,8 @@ Item {
     readonly property bool finishing: RecorderService.niriState === "stopping"
     readonly property bool hidden: phase === "selecting" || phase === "dispatch" || phase === "closed"
     readonly property bool video: mode === "record"
+    // Include the compositor delay after the last tick.
+    readonly property bool pendingPhoto: !video && !settle.ocr && delaySeconds > 0 && (phase === "countdown" || phase === "dispatch")
     readonly property var targets: [{
         "value": "full",
         "icon": "monitor",
@@ -60,7 +62,7 @@ Item {
     }
 
     function cancel() {
-        if (hidden)
+        if (hidden || phase === "countdown")
             phase = "closed";
 
         countdown.stop();

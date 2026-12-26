@@ -78,15 +78,22 @@ Item {
 
     WidgetLoader {
         widgetId: "screenshot"
+        keepLoaded: item !== null && item.pendingPhoto
 
         sourceComponent: Component {
             OverlayWindow {
                 id: captureWindow
 
+                readonly property bool pendingPhoto: toolbar.pendingPhoto
+
                 widgetId: "screenshot"
                 positionAtBottom: true
                 visible: _windowVisible && !toolbar.hidden
-                onWidgetClosed: toolbar.cancel()
+                onWidgetClosed: {
+                    if (!pendingPhoto)
+                        toolbar.cancel();
+
+                }
                 bottomOffset: SettingsService.barConvexMode && !DisplayProfileService.gameModeActive ? Constants.sizeLg : Constants.sizeXs
                 contentPadding: 0
                 windowRadius: toolbar.outerRadius

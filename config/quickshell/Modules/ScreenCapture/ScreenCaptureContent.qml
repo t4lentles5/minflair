@@ -11,6 +11,7 @@ Item {
     property alias initialFocusItem: root
     readonly property bool hidden: controller.hidden
     readonly property bool counting: controller.phase === "countdown"
+    readonly property bool pendingPhoto: controller.pendingPhoto
     readonly property alias controllerRef: controller
 
     function cancel() {
