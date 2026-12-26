@@ -149,6 +149,16 @@ list.
 The `zsh` component includes the login shell change: selecting it sets zsh as
 your default shell. If Starship is disabled, zsh falls back to a basic prompt.
 
+### Graphical login on a fresh system
+
+With SDDM selected, an interactive install offers to enable it at boot if
+no display manager is configured. The default is **No**. Accepting runs
+`sudo systemctl enable sddm.service` without starting it in the current
+session. The installer leaves the default systemd target unchanged.
+Check `systemctl get-default` if the machine still boots to a console.
+
+Updates, unattended installs and `--no-packages` never enable SDDM.
+
 ## Change the selection later
 
 With the CLI installed, use `minflair components`:
