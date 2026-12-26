@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Bar controls**. Choose Kanji, numbers or dots for workspaces. Toggle the active application name and system meters independently.
 - The lock screen indicates when Caps Lock is on.
 - **Desktop deployment notices**. A four-step welcome tour covers app launching, personalization, and shortcuts for the active compositor. Updates show up to three changelog highlights in one card. The first installation and update notices include optional links to sponsor or star Minflair.
+- Interactive installs can enable SDDM for the next boot when no display manager is configured. The default is to leave it disabled.
 
 ### Changed
 
@@ -29,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Hyprland uses the Minflair lock screen before suspend and after inactivity. The swaylock fallback is available even when Niri is excluded.
+- The launcher refreshes installed apps when opened. Both the launcher and browser picker now accept repeated metadata in desktop entries.
+- Removed keyboard layouts stay disabled after Hyprland restarts or reloads its configuration.
 - Release clipboard image data after generating a preview and avoid replaying stale media during bar transitions.
 - Clear the Hyprland GTK blur workaround when switching to Niri, including for apps started through D-Bus.
 - Detect Wi-Fi status consistently when NetworkManager uses a translated locale.
