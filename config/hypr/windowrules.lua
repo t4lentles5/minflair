@@ -49,10 +49,26 @@ hl.window_rule({ match = { title = "^Minflair Package Manager" }, float = true, 
 hl.window_rule({ match = { title = "^Minflair Deployment$" }, float = true, center = true })
 hl.window_rule({ match = { title = "^Minflair Pomodoro" }, float = true, size = "1100 700", center = true })
 
+-- The master switch is shared by windows, layer surfaces and popups.
+-- Legacy preferences omit the flag and keep normal window blur.
+if MinflairWindowBlur == false then
+	hl.window_rule({ match = { class = ".*" }, no_blur = true })
+	hl.config({ decoration = { blur = { special = false } }, group = { groupbar = { blur = false } } })
+end
+
+-- Only surfaces with a nonempty ext-background-effect region request blur.
 hl.layer_rule({
-	match = { namespace = "quickshell" },
-	blur = true,
+	match = { namespace = "^(quickshell|minflair-bar)$" },
 	xray = false,
 	ignore_alpha = 0.45,
 	animation = "off",
+})
+
+-- Only the collapsed bar and frame occupy reserved space. Quickshell
+-- releases the cached background before expanding over application windows.
+MinflairBarCache = hl.layer_rule({
+	name = "minflair-bar-cache",
+	match = { namespace = "^minflair-bar$" },
+	enabled = false,
+	xray = true,
 })

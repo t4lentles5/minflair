@@ -570,6 +570,10 @@ copy_enabled_paths() {
       else
         mkdir -p "$HOME/.config"
         cp -a "$REPO_DIR/$path" "$HOME/.config/"
+        if [[ "$path" == config/hypr ]]; then
+          python3 "$REPO_DIR/config/quickshell/Core/Services/scripts/update_hypr_prefs.py" \
+            --restore-blur "$BACKUP_DIR/config/hypr/userprefs.lua" "$HOME/.config/hypr/userprefs.lua"
+        fi
       fi
       ;;
     home/*)

@@ -4,6 +4,18 @@ import Quickshell.Hyprland
 Item {
     signal rawEvent(var event)
 
+    property bool cacheBarBlur: false
+    onCacheBarBlurChanged: syncBarBlur()
+
+    function syncBarBlur() {
+        if (!Hyprland.usingLua)
+            return;
+
+        // The shell and compositor configs can be updated independently.
+        Hyprland.dispatch("function() if MinflairBarCache then MinflairBarCache:set_enabled("
+            + (cacheBarBlur ? "true" : "false") + ") end end");
+    }
+
     readonly property bool focusedWorkspaceHasFullscreen: Hyprland.focusedWorkspace ? Boolean(Hyprland.focusedWorkspace.hasFullscreen) : false
     readonly property var workspaces: {
         const byId = new Map();
@@ -45,7 +57,14 @@ Item {
     Connections {
         target: Hyprland
 
+        function onUsingLuaChanged() {
+            if (cacheBarBlur)
+                syncBarBlur();
+        }
+
         function onRawEvent(event) {
+            if (event.name === "configreloaded" && cacheBarBlur)
+                syncBarBlur();
             rawEvent(event);
             if (["openwindow", "closewindow", "movewindowv2", "createworkspacev2", "destroyworkspacev2"].includes(event.name))
                 refreshDebounce.restart();

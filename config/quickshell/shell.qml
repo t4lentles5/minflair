@@ -142,6 +142,8 @@ ShellRoot {
     // while tearing that window down, so style switches must not hide them.
     // Each window deactivates itself through its mask/content instead.
     BarOverlayWindow {
+        id: islandSurface
+
         notificationService: globalNotificationService
         barSurface: barSurface
         slideProgress: AppState.barSlideProgress
@@ -154,6 +156,14 @@ ShellRoot {
         slideProgress: AppState.barSlideProgress
         notificationService: globalNotificationService
         visible: SettingsService.settingsLoaded
+    }
+
+    // Both bar surfaces share one layer rule. Follow the panel's complete
+    // lifetime, including its closing animation, without per-frame IPC.
+    Binding {
+        target: CompositorService.isHyprland ? CompositorService.backend : null
+        property: "cacheBarBlur"
+        value: HyprlandService.shellBlurActive && HyprlandService.blurProfile === "quality" && (convexDesktopSurface.canCacheBlur || islandSurface.canCacheBlur)
     }
 
     GamingOverlay {

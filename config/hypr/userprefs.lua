@@ -1,3 +1,6 @@
+MinflairCustomBlur = false
+MinflairShellBlur = false
+MinflairWindowBlur = false
 local colors = require("colors")
 
 hl.config({
@@ -31,8 +34,8 @@ hl.config({
 		inactive_opacity = 1,
 		blur = {
 			enabled = false,
-			size = 6,
-			passes = 4,
+			size = 4,
+			passes = 2,
 			new_optimizations = true,
 			ignore_opacity = true,
 			xray = false,
@@ -41,7 +44,7 @@ hl.config({
 			brightness = 0.8172,
 			vibrancy = 0.1696,
 			vibrancy_darkness = 0.0,
-			popups = true,
+			popups = false,
 			popups_ignorealpha = 0.2,
 			input_methods = true,
 			special = true,

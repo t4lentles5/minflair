@@ -6,8 +6,11 @@ sys.dont_write_bytecode = True
 import json
 import subprocess
 
+from update_hypr_prefs import PREFS, read_flags
+
 OPTIONS = [
     "decoration:blur:enabled",
+    "decoration:blur:popups",
     "decoration:rounding",
     "decoration:active_opacity",
     "decoration:inactive_opacity",
@@ -35,14 +38,24 @@ OPTIONS = [
 
 
 def main():
-    res = {}
-    for opt in OPTIONS:
+    res = read_flags(PREFS.read_text()) if PREFS.is_file() else {}
+    # Hyprland 0.57 emits one JSON object per getoption in batch mode.
+    commands = "; ".join(f"getoption {opt}" for opt in OPTIONS)
+    try:
+        output = subprocess.check_output(
+            ["hyprctl", "--batch", "-j", commands],
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        output = ""
+
+    for line in output.splitlines():
+        if not line.startswith("{"):
+            continue
         try:
-            out = subprocess.check_output(
-                ["hyprctl", "getoption", opt, "-j"],
-                stderr=subprocess.DEVNULL,
-            ).decode("utf-8")
-            data = json.loads(out)
+            data = json.loads(line)
+            opt = data["option"]
             if "int" in data:
                 res[opt] = data["int"]
             elif "float" in data:
@@ -57,7 +70,7 @@ def main():
                 parts = str(data["css"]).split()
                 if parts:
                     res[opt] = int(parts[0])
-        except Exception:
+        except (KeyError, ValueError, TypeError):
             continue
 
     print(json.dumps(res))
