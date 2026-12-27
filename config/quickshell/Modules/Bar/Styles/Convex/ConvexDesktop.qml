@@ -143,7 +143,8 @@ PanelWindow {
         ConvexFrameBezel {
             id: shellFrameContainer
 
-            z: 10
+            // Draw the frame over the bar shadow where the two corners meet.
+            z: barContainer.z + 1
             hasFrame: !SettingsService.barEdgeMode
             isShellReady: root.isShellReady
             barHeight: Math.round(root.animatedBarHeight)
