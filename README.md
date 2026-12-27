@@ -9,7 +9,7 @@ Soft curves, subtle transitions and colors drawn from your wallpaper tie the des
 
 [Install](#quick-install) · [Gallery](#gallery) · [Documentation](#documentation) · [Discussions](https://github.com/t4lentles5/minflair/discussions)
 
-<img src="./assets/preview.webp" alt="Minflair desktop preview" />
+<img src="https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/preview.webp" alt="Minflair desktop preview" />
 
 </div>
 
@@ -255,19 +255,19 @@ Switch between Convex and Island from the Settings app.
 
 Control Center, Notifications, Music and Dashboard open along the top curve. Launcher, Clipboard and Wallpaper Selector open along the bottom.
 
-<img src="./assets/convex.png" alt="Convex Style Preview" />
+<img src="https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/convex.png" alt="Convex Style Preview" />
 
 ### Island
 
 Notifications, media playback and quick controls expand from the center of the floating bar.
 
-<img src="./assets/island.webp" alt="Island Style Preview" />
+<img src="https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/island.webp" alt="Island Style Preview" />
 
 ### Edge Style
 
 A minimalist bar with soft curves, centered along the top of the screen.
 
-<img src="./assets/edge.png" alt="Edge Style Preview" />
+<img src="https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/edge.png" alt="Edge Style Preview" />
 
 ### 🎮 Gaming Mode
 
@@ -275,7 +275,7 @@ A compact bar for gaming sessions with a gaming power profile. On Hyprland
 and Niri, the profile disables compositor effects and enables VRR on supported
 displays.
 
-<img src="./assets/gaming.webp" alt="Gaming Mode Preview" />
+<img src="https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/gaming.webp" alt="Gaming Mode Preview" />
 
 ### Desktop Applications
 
@@ -283,24 +283,24 @@ displays.
   <tr>
     <td align="center" width="50%">
       <b>Settings App</b><br />
-      <img src="./assets/settings.png" alt="Settings App" /><br />
+      <img src="https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/settings.png" alt="Settings App" /><br />
       Complete control over wallpapers, cropping, touchpad, and desktop effects.
     </td>
     <td align="center" width="50%">
       <b>Package Manager</b><br />
-      <img src="./assets/package-manager.png" alt="Package Manager" /><br />
+      <img src="https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/package-manager.png" alt="Package Manager" /><br />
       Searchable GUI store to inspect, install, and update Arch &amp; AUR packages.
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
       <b>Keybinds Cheat Sheet</b><br />
-      <img src="./assets/keybinds.png" alt="Keybinds Cheat Sheet" /><br />
+      <img src="https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/keybinds.png" alt="Keybinds Cheat Sheet" /><br />
       Interactive shortcut browser for Hyprland and Niri.
     </td>
     <td align="center" width="50%">
       <b>Pomodoro</b><br />
-      <img src="./assets/pomodoro.png" alt="Pomodoro Timer Preview" /><br />
+      <img src="https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/pomodoro.png" alt="Pomodoro Timer Preview" /><br />
       Focus timer with configurable cycles, notifications, sound cues, and daily session tracking.
     </td>
   </tr>
@@ -313,19 +313,19 @@ transitions, and real-time battery and system status. On Niri, swayidle manages
 idle locking. Minflair uses swaylock as a fallback when Quickshell cannot
 secure the session.
 
-<img src="./assets/lockscreen.png" alt="Lock Screen Preview" />
+<img src="https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/lockscreen.png" alt="Lock Screen Preview" />
 
 ### SDDM Login Screen
 
 The `minflair-sddm` login theme uses your active wallpaper and supports a profile picture.
 
-<img src="./assets/sddm.png" alt="SDDM Login Screen Preview" />
+<img src="https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/sddm.png" alt="SDDM Login Screen Preview" />
 
 ### On-Screen Display
 
 Centralized, minimal on-screen displays integrated natively into Quickshell IPC across Convex, Island and Edge. Delivers instant visual feedback for volume, microphone mute, display brightness, Caps/Num Lock keys, touchpad toggles, power notifications, and screen capture actions.
 
-<img src="./assets/osd.webp" alt="OSD Preview" />
+<img src="https://raw.githubusercontent.com/t4lentles5/minflair-assets/main/previews/osd.webp" alt="OSD Preview" />
 
 ### Shell Utilities
 
