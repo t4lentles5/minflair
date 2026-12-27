@@ -29,6 +29,10 @@ PanelWindow {
     readonly property QtObject activeHost: (SettingsService.barIslandMode && !root.isGameMode) ? barStrip : null
     readonly property bool needsFocus: (activeHost && activeHost.isOpen && activeHost.needsFocus)
 
+    readonly property bool canCacheBlur: isPill && !barStrip.isOccupied
+        && barStrip.height <= currentBarHeight
+
+    WlrLayershell.namespace: CompositorService.isHyprland ? "minflair-bar" : "quickshell"
     WlrLayershell.layer: CompositorService.isNiri && needsFocus ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: {
@@ -101,13 +105,10 @@ PanelWindow {
 
     }
 
-    // Attaching BackgroundEffect, even with a null region, overrides
-    // Hyprland's alpha-based layer rule. Only Niri needs explicit regions.
-    Binding {
-        target: CompositorService.isNiri ? root.BackgroundEffect : null
-        property: "blurRegion"
-        value: root.islandBlur
-    }
+    // An empty protocol region disables blur even on a mapped, transparent
+    // layer. Keep Niri's region independent of Hyprland preferences.
+    BackgroundEffect.blurRegion: CompositorService.isNiri
+        || (HyprlandService.shellBlurActive && root.isPill) ? root.islandBlur : null
 
     property Region islandBlur: Region {
         SurfaceBlurRegion {

@@ -24,11 +24,37 @@ Item {
     property int wpTransitionStep: 120
     property string wpResizeMode: "crop"
     property bool hyprBlur: false
+    // Keep existing per-surface choices until the user changes the master switch.
+    property bool hyprWindowBlur: false
+    property bool hyprShellBlur: false
+    property bool hyprPopupBlur: false
+    property bool customBlur: false
+    property bool powerSaverActive: false
+    readonly property bool effectsSuspended: powerSaverActive || DisplayProfileService.gameModeActive
+    readonly property bool shellBlurActive: CompositorService.isHyprland && hyprBlur && hyprShellBlur && !effectsSuspended
+    readonly property var blurProfiles: [
+        { text: "Performance", value: "performance", size: 3, passes: 1 },
+        { text: "Balanced", value: "balanced", size: 4, passes: 2 },
+        { text: "Quality", value: "quality", size: 6, passes: 4 },
+        { text: "Custom", value: "custom" }
+    ]
+    readonly property string blurProfile: customBlur ? "custom"
+        : (blurProfiles.find(p => p.size === hyprBlurSize && p.passes === hyprBlurPasses)?.value ?? "custom")
+
+    function selectBlurProfile(value) {
+        customBlur = value === "custom";
+        if (!customBlur) {
+            const profile = blurProfiles.find(p => p.value === value);
+            hyprBlurSize = profile.size;
+            hyprBlurPasses = profile.passes;
+        }
+    }
+
     property int hyprRounding: Constants.size3Xl
     property int hyprActiveOpacity: 100
     property int hyprInactiveOpacity: 100
-    property int hyprBlurSize: 6
-    property int hyprBlurPasses: 4
+    property int hyprBlurSize: 4
+    property int hyprBlurPasses: 2
     property int hyprGapsIn: 4
     property int hyprGapsOut: 8
     property int hyprBorderSize: 0
@@ -60,17 +86,27 @@ Item {
     }
 
     function checkFullscreen() {
-        if (!CompositorService.isHyprland)
-            return ;
+        if (!CompositorService.isHyprland || !CompositorService.focusedWorkspaceHasFullscreen) {
+            isTrueFullscreen = false;
+            return;
+        }
 
-        if (checkFullscreenProc.running)
-            checkFullscreenProc.running = false;
+        // Only distinguish maximized from true fullscreen when Convex needs it.
+        Qt.callLater(queryFullscreen);
+    }
 
+    function queryFullscreen() {
+        if (!CompositorService.focusedWorkspaceHasFullscreen)
+            return;
+        if (checkFullscreenProc.running) {
+            checkFullscreenProc.refreshPending = true;
+            return;
+        }
         checkFullscreenProc.running = true;
     }
 
     function applyHyprlandSettings() {
-        if (!hyprPrefsLoaded || isSyncing || DisplayProfileService.gameModeActive)
+        if (!hyprPrefsLoaded || isSyncing || effectsSuspended)
             return ;
 
         applySettingsTimer.restart();
@@ -80,25 +116,21 @@ Item {
         if (!CompositorService.isHyprland)
             return ;
 
-        animationsProc.running = false;
+        const wasSuspended = powerSaverActive;
+        powerSaverActive = enabled;
+        if (DisplayProfileService.gameModeActive)
+            return;
+
+        // Temporary overrides must never replace the saved blur preferences.
         if (enabled) {
-            let jsonArgs = {
-                "animations": {
-                    "enabled": false
-                },
-                "decoration": {
-                    "blur": {
-                        "enabled": false
-                    },
-                    "shadow": {
-                        "enabled": false
-                    }
-                }
-            };
-            animationsProc.command = ["python3", Quickshell.shellDir + "/Core/Services/scripts/update_hypr_prefs.py", JSON.stringify(jsonArgs)];
+            animationsProc.command = ["hyprctl", "eval", "hl.config({ animations = { enabled = false }, decoration = { blur = { enabled = false }, shadow = { enabled = false } } })"];
+            animationsProc.running = false;
             animationsProc.running = true;
-        } else {
-            applyHyprlandSettings();
+        } else if (wasSuspended) {
+            // A no-op preference write would leave the runtime override active.
+            animationsProc.running = false;
+            animationsProc.command = ["hyprctl", "reload"];
+            animationsProc.running = true;
         }
     }
 
@@ -142,9 +174,7 @@ Item {
                     "enabled": enableAnimations
                 }
             };
-            patchUserPrefsProc.command = ["python3", Quickshell.shellDir + "/Core/Services/scripts/update_hypr_prefs.py", JSON.stringify(jsonArgs)];
-            patchUserPrefsProc.running = false;
-            patchUserPrefsProc.running = true;
+            patchUserPrefsProc.save(jsonArgs);
         }
     }
     onAnimationSpeedFactorChanged: {
@@ -209,10 +239,15 @@ Item {
         }
     }
     onHyprBlurChanged: {
-        if (hyprPrefsLoaded && !isSyncing)
-            applyHyprlandSettings();
+        if (isSyncing || !hyprPrefsLoaded)
+            return;
 
+        hyprWindowBlur = hyprBlur;
+        hyprShellBlur = hyprBlur;
+        hyprPopupBlur = hyprBlur;
+        applyHyprlandSettings();
     }
+    onCustomBlurChanged: applyHyprlandSettings()
     onHyprRoundingChanged: {
         if (hyprPrefsLoaded && !isSyncing)
             applyHyprlandSettings();
@@ -334,7 +369,7 @@ Item {
         interval: 50
         repeat: false
         onTriggered: {
-            if (!hyprPrefsLoaded || isSyncing)
+            if (!hyprPrefsLoaded || isSyncing || effectsSuspended)
                 return ;
 
             let ao = (hyprActiveOpacity / 100).toFixed(2);
@@ -342,6 +377,11 @@ Item {
             let jsonArgs = {
                 "animations": {
                     "enabled": enableAnimations
+                },
+                "minflair": {
+                    "window": hyprWindowBlur,
+                    "shell": hyprShellBlur,
+                    "custom": customBlur
                 },
                 "general": {
                     "gaps_in": hyprGapsIn,
@@ -354,6 +394,7 @@ Item {
                     "inactive_opacity": parseFloat(io),
                     "blur": {
                         "enabled": hyprBlur,
+                        "popups": hyprPopupBlur,
                         "size": hyprBlurSize,
                         "passes": hyprBlurPasses
                     },
@@ -364,9 +405,7 @@ Item {
                     }
                 }
             };
-            patchUserPrefsProc.command = ["python3", Quickshell.shellDir + "/Core/Services/scripts/update_hypr_prefs.py", JSON.stringify(jsonArgs)];
-            patchUserPrefsProc.running = false;
-            patchUserPrefsProc.running = true;
+            patchUserPrefsProc.save(jsonArgs);
         }
     }
 
@@ -402,9 +441,7 @@ Item {
                     "no_warps": cursorNoWarps
                 }
             };
-            patchUserPrefsProc.command = ["python3", Quickshell.shellDir + "/Core/Services/scripts/update_hypr_prefs.py", JSON.stringify(jsonArgs)];
-            patchUserPrefsProc.running = false;
-            patchUserPrefsProc.running = true;
+            patchUserPrefsProc.save(jsonArgs);
         }
     }
 
@@ -435,22 +472,52 @@ Item {
 
     Process {
         id: patchUserPrefsProc
+
+        // Finish an in-flight write. Coalesce subsequent edits by section.
+        property var pending: null
+
+        function save(changes) {
+            if (running) {
+                pending = Object.assign({}, pending, changes);
+                return;
+            }
+            command = ["python3", Quickshell.shellDir + "/Core/Services/scripts/update_hypr_prefs.py", JSON.stringify(changes)];
+            running = true;
+        }
+
+        onExited: code => {
+            if (code !== 0)
+                console.warn("Could not save Hyprland preferences", code);
+            if (pending) {
+                const changes = pending;
+                pending = null;
+                save(changes);
+            }
+        }
     }
 
     Process {
         id: checkFullscreenProc
 
-        command: ["sh", "-c", "hyprctl activewindow -j 2>/dev/null | jq -r '(.fullscreen == 2) // false' 2>/dev/null"]
-
-        stdout: SplitParser {
-            onRead: (data) => {
-                if (!data)
-                    return ;
-
-                hyprlandService.isTrueFullscreen = (data.trim() === "true");
+        property bool refreshPending: false
+        command: ["hyprctl", "activewindow", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (checkFullscreenProc.refreshPending || !CompositorService.focusedWorkspaceHasFullscreen)
+                    return;
+                try {
+                    hyprlandService.isTrueFullscreen = JSON.parse(text).fullscreen === 2;
+                } catch (error) {
+                    hyprlandService.isTrueFullscreen = false;
+                }
             }
         }
-
+        onExited: {
+            if (refreshPending) {
+                refreshPending = false;
+                hyprlandService.checkFullscreen();
+            }
+        }
     }
 
     Timer {
@@ -461,11 +528,17 @@ Item {
         onTriggered: {
             if (DisplayProfileService.gameModeActive)
                 DisplayProfileService.applyGameMode(true);
+            else if (powerSaverActive)
+                setPowerSaverMode(true);
 
         }
     }
 
     Connections {
+        function onFocusedWorkspaceHasFullscreenChanged() {
+            hyprlandService.checkFullscreen();
+        }
+
         function onHyprlandEvent(event) {
             if (event.name === "activelayout") {
                 activeLayoutProc.running = true;
@@ -479,7 +552,7 @@ Item {
             } else if (event.name === "configreloaded") {
                 if (SettingsService.settingsLoaded)
                     startupApplyTimer.restart();
-                if (DisplayProfileService.gameModeActive)
+                if (effectsSuspended)
                     reapplyGameModeTimer.restart();
                 else
                     hyprlandService.reloadHyprPrefs();
@@ -577,22 +650,23 @@ Item {
         id: readHyprPrefsProc
 
         command: ["python3", Quickshell.shellDir + "/Core/Services/scripts/read_hypr_prefs.py"]
-        onExited: (code) => {
-            hyprlandService.isSyncing = false;
-            hyprlandService.hyprPrefsLoaded = true;
-        }
-
         stdout: SplitParser {
             onRead: (data) => {
                 if (data && data.trim() !== "") {
-                    if (DisplayProfileService.gameModeActive)
+                    if (effectsSuspended || applySettingsTimer.running || patchUserPrefsProc.running)
                         return ;
 
                     try {
                         let prefs = JSON.parse(data.trim());
+                        if (prefs["decoration:blur:enabled"] === undefined)
+                            return;
                         hyprlandService.isSyncing = true;
-                        if (prefs["decoration:blur:enabled"] !== undefined)
-                            hyprBlur = prefs["decoration:blur:enabled"];
+                        hyprlandService.hyprPrefsLoaded = true;
+                        hyprBlur = !!prefs["decoration:blur:enabled"];
+                        hyprWindowBlur = prefs.window ?? true;
+                        hyprShellBlur = prefs.shell ?? true;
+                        hyprPopupBlur = !!prefs["decoration:blur:popups"];
+                        customBlur = prefs.custom ?? false;
 
                         if (prefs["decoration:rounding"] !== undefined)
                             hyprRounding = prefs["decoration:rounding"];
@@ -665,6 +739,8 @@ Item {
 
                     } catch (e) {
                         console.error("Error parsing hypr prefs: " + e);
+                    } finally {
+                        hyprlandService.isSyncing = false;
                     }
                 }
             }

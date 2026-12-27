@@ -34,6 +34,12 @@ PanelWindow {
         ? AppState.isFocusWidget(convexPanels.drawerWidget)
         : AppState.isFocusWidgetOpen && convexPanels.hasAnyDrawerOpen)
 
+    readonly property bool canCacheBlur: desktopActive && SettingsService.barConvexMode
+        && !convexPanels.hasAnyPanelOpen && !convexPanels.isConvexCenterOpen
+        && !!barContainer.activeItem && !barContainer.activeItem.isOccupied
+        && barContainer.height <= barHeight
+
+    WlrLayershell.namespace: CompositorService.isHyprland ? "minflair-bar" : "quickshell"
     WlrLayershell.layer: CompositorService.isNiri && needsFocus ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: {
@@ -214,28 +220,26 @@ PanelWindow {
 
     }
 
-    // Attaching BackgroundEffect, even with a null region, overrides
-    // Hyprland's alpha-based layer rule. Only Niri needs explicit regions.
-    Binding {
-        target: CompositorService.isNiri ? root.BackgroundEffect : null
-        property: "blurRegion"
-        value: root.convexBlur
-    }
+    // An empty protocol region disables blur even on a mapped, transparent
+    // layer. Keep Niri's region independent of Hyprland preferences.
+    BackgroundEffect.blurRegion: CompositorService.isNiri
+        || (HyprlandService.shellBlurActive && root.desktopActive) ? root.convexBlur : null
 
     property Region convexBlur: Region {
-        readonly property var barShape: barContainer.activeItem?.blurShape
+        readonly property bool tracking: CompositorService.isNiri || (HyprlandService.shellBlurActive && root.desktopActive)
+        readonly property var barShape: tracking ? barContainer.activeItem?.blurShape : null
         readonly property bool barVisible: root.desktopActive && !!barShape
             && Theme.bg.a > 0 && barContainer.opacity >= Constants.blurFadeThreshold
 
         EdgeBarRegion {
             bar: barContainer
-            shown: root.desktopActive && SettingsService.barEdgeMode && barContainer.visible && Theme.bg.a > 0
+            shown: convexBlur.tracking && root.desktopActive && SettingsService.barEdgeMode && barContainer.visible && Theme.bg.a > 0
         }
 
         // The frame is a rounded cutout. Subtract it before adding the panels.
         Region {
             id: frameBlur
-            readonly property bool shown: root.desktopActive && Theme.bg.a > 0 && shellFrameContainer.opacity >= Constants.blurFadeThreshold
+            readonly property bool shown: convexBlur.tracking && root.desktopActive && Theme.bg.a > 0 && shellFrameContainer.opacity >= Constants.blurFadeThreshold
             readonly property real bezel: shellFrameContainer.bezelSize * shellFrameContainer.fsTransitionProg
             readonly property real offset: shellFrameContainer.expandOffset
             y: shellFrameContainer.y
@@ -279,13 +283,13 @@ PanelWindow {
             bottomRightRadius: bottomLeftRadius
         }
         SidebarBlurRegion {
-            panel: convexPanels.leftBlurItem
+            panel: convexBlur.tracking ? convexPanels.leftBlurItem : null
         }
         SidebarBlurRegion {
-            panel: convexPanels.rightBlurItem
+            panel: convexBlur.tracking ? convexPanels.rightBlurItem : null
         }
         SurfaceBlurRegion {
-            surfaceItem: convexPanels.bottomBlurItem
+            surfaceItem: convexBlur.tracking ? convexPanels.bottomBlurItem : null
             cornerRadius: surfaceItem?.cornerRadius ?? 0
         }
     }

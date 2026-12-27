@@ -813,6 +813,21 @@ pub(crate) fn copy_enabled_paths(
                     "cp",
                     &strs(["-a", source_string.as_str(), config_string.as_str()]),
                 )?;
+                if relative == "config/hypr" {
+                    let status =
+                        Command::new("python3")
+                            .arg(ctx.root.join(
+                                "config/quickshell/Core/Services/scripts/update_hypr_prefs.py",
+                            ))
+                            .arg("--restore-blur")
+                            .arg(ctx.backup_dir.join("config/hypr/userprefs.lua"))
+                            .arg(config_dir.join("hypr/userprefs.lua"))
+                            .status()
+                            .context("could not restore Hyprland blur preferences")?;
+                    if !status.success() {
+                        bail!("could not restore Hyprland blur preferences: {status}");
+                    }
+                }
             }
         } else if relative.starts_with("home/") {
             if ctx.dry_run {

@@ -6,6 +6,75 @@ sys.dont_write_bytecode = True
 import json
 import os
 import re
+from pathlib import Path
+
+PREFS = (
+    Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    / "hypr/userprefs.lua"
+)
+FLAGS = {
+    "window": "MinflairWindowBlur",
+    "shell": "MinflairShellBlur",
+    "custom": "MinflairCustomBlur",
+}
+
+
+def read_flags(content):
+    flags = {}
+    for key, name in FLAGS.items():
+        match = re.search(rf"^{name}\s*=\s*(true|false)\b", content, re.M)
+        if match:
+            flags[key] = match[1] == "true"
+    return flags
+
+
+def write_flags(content, flags):
+    for key, name in FLAGS.items():
+        if key not in flags:
+            continue
+        line = f"{name} = {str(bool(flags[key])).lower()}"
+        content, count = re.subn(
+            rf"^{name}\s*=\s*(true|false)\b", line, content, flags=re.M
+        )
+        if not count:
+            content = line + "\n" + content
+    return content
+
+
+def restore_blur(backup, destination):
+    # Migrate only literal blur preferences from Minflair's Lua table.
+    # Never execute code from a previous installation.
+    if not backup.is_file():
+        return
+    previous = backup.read_text()
+    block = re.search(r"^\s*blur\s*=\s*\{([^{}]*)\}", previous, re.M)
+    if not block:
+        return
+    options = {}
+    for key, value in re.findall(
+        r"^\s*(\w+)\s*=\s*(true|false|-?\d+(?:\.\d+)?)\s*,", block[1], re.M
+    ):
+        if key in {
+            "enabled",
+            "size",
+            "passes",
+            "popups",
+            "input_methods",
+            "special",
+            "new_optimizations",
+            "ignore_opacity",
+            "xray",
+            "noise",
+            "contrast",
+            "brightness",
+            "vibrancy",
+            "vibrancy_darkness",
+            "popups_ignorealpha",
+        }:
+            options[key] = json.loads(value)
+    if "enabled" in options:
+        content = update_lua(destination.read_text(), {"decoration": {"blur": options}})
+        destination.write_text(write_flags(content, read_flags(previous)))
 
 
 def update_lua(content, updates):
@@ -137,22 +206,23 @@ def main():
     if len(sys.argv) < 2:
         return
 
+    if len(sys.argv) == 4 and sys.argv[1] == "--restore-blur":
+        restore_blur(Path(sys.argv[2]), Path(sys.argv[3]))
+        return
+
     try:
         updates = json.loads(sys.argv[1])
     except json.JSONDecodeError:
         return
 
-    prefs_path = os.path.expanduser("~/.config/hypr/userprefs.lua")
-    if not os.path.exists(prefs_path):
+    if not PREFS.is_file():
         return
 
-    with open(prefs_path, "r") as f:
-        content = f.read()
-
-    new_content = update_lua(content, updates)
-
-    with open(prefs_path, "w") as f:
-        f.write(new_content)
+    content = PREFS.read_text()
+    flags = updates.pop("minflair", {})
+    new_content = write_flags(update_lua(content, updates), flags)
+    if content != new_content:
+        PREFS.write_text(new_content)
 
 
 if __name__ == "__main__":
