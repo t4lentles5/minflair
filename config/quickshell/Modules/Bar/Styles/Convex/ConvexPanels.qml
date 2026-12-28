@@ -26,7 +26,7 @@ Item {
     readonly property string drawerWidget: bottomDrawer.activeWidgetId
     readonly property bool hasAnyDrawerOpen: bottomDrawer && (bottomDrawer.isOpen || bottomDrawer._visible)
     readonly property bool hasAnyPanelOpen: hasAnyDrawerOpen || hasAnySidebarOpen
-    readonly property bool isConvexCenterOpen: SettingsService.barConvexMode && (AppState.isWidgetOpen("music") || AppState.isWidgetOpen("calendar"))
+    readonly property bool isConvexCenterOpen: root.enabled && SettingsService.barConvexMode && (AppState.isWidgetOpen("music") || AppState.isWidgetOpen("calendar"))
 
     anchors.fill: parent
 
@@ -44,6 +44,7 @@ Item {
         id: sidebarDashboard
 
         anchors.fill: parent
+        enabled: root.enabled
         isOpen: root.enabled && AppState.isWidgetOpen("dashboard")
     }
 
@@ -72,6 +73,7 @@ Item {
         id: rightHost
 
         anchors.fill: parent
+        enabled: root.enabled
         notificationService: root.notificationService
     }
 
@@ -79,6 +81,7 @@ Item {
     ConvexBottomHost {
         id: bottomDrawer
 
+        enabled: root.enabled
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: root.bezelSize

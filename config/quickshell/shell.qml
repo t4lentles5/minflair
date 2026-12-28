@@ -15,6 +15,38 @@ ShellRoot {
 
     readonly property bool isGaming: DisplayProfileService.gameModeActive
     readonly property bool isConvex: SettingsService.barStyle === "convex"
+    // The primary (first) screen always has a bar. Other screens keep their
+    // surfaces mapped but deactivated unless Secondary Screen Bar is enabled.
+    // Every enabled bar shares the minflair-bar layer rule, so the blur cache
+    // may only stay on when all enabled bars can cache (disabled screens are
+    // ignored).
+    property var barCacheStateByScreen: ({})
+    readonly property bool allEnabledBarsCanCacheBlur: {
+        let hasEnabledBar = false;
+        for (const screenName in barCacheStateByScreen) {
+            const state = barCacheStateByScreen[screenName];
+            if (!state || !state.enabled)
+                continue;
+
+            hasEnabledBar = true;
+            if (!state.canCache)
+                return false;
+        }
+        return hasEnabledBar;
+    }
+
+    function setBarCacheState(screenName, enabled, canCache) {
+        const current = barCacheStateByScreen[screenName];
+        if (current && current.enabled === enabled && current.canCache === canCache)
+            return ;
+
+        const next = Object.assign({}, barCacheStateByScreen);
+        if (enabled === undefined)
+            delete next[screenName];
+        else
+            next[screenName] = { enabled: enabled, canCache: canCache };
+        barCacheStateByScreen = next;
+    }
 
     PwObjectTracker {
         objects: [Pipewire.defaultAudioSource, Pipewire.defaultAudioSink]
@@ -69,107 +101,154 @@ ShellRoot {
         id: globalNotificationService
     }
 
-    PanelWindow {
-        id: barSurface
+    // One complete set of bar surfaces per monitor. Surfaces stay mapped and
+    // deactivate themselves through masks/exclusion zones so toggling the
+    // secondary bar or switching bar styles never tears down layer windows.
+    Component {
+        id: barScreenComp
 
-        readonly property int barHeight: BarStyleConfig.barHeight(SettingsService.barStyle)
-        readonly property int barMarginTop: BarStyleConfig.barMarginTop(SettingsService.barStyle)
-        readonly property int barMarginSide: BarStyleConfig.barMarginSide(SettingsService.barStyle)
+        Item {
+            id: barScreen
 
-        WlrLayershell.layer: WlrLayer.Top
-        // Game Mode has its own bar and exclusive zone. This metrics-only
-        // surface must not reserve space on top of the gaming bar.
-        WlrLayershell.exclusionMode: root.isGaming ? ExclusionMode.Ignore : ExclusionMode.Auto
-        color: "transparent"
-        focusable: false
-        implicitHeight: !SettingsService.settingsLoaded ? 0 : (barMarginTop + barHeight)
-        visible: SettingsService.settingsLoaded
+            required property var modelData
+            readonly property string screenName: modelData && modelData.name ? modelData.name : ""
+            // Compare screen names so a hotplug that reorders Quickshell.screens
+            // does not depend on object identity.
+            readonly property bool isPrimary: modelData && Quickshell.screens.length > 0 && modelData.name === Quickshell.screens[0].name
+            readonly property bool barEnabled: barScreen.isPrimary || SettingsService.barShowSecondary
+            readonly property bool canCacheBlur: convexDesktop.canCacheBlur || islandSurface.canCacheBlur
+            readonly property bool panelsEnabled: barScreen.isPrimary
 
-        anchors {
-            top: true
-            left: true
-            right: true
-        }
+            function syncBarCacheState() {
+                root.setBarCacheState(barScreen.screenName, barScreen.barEnabled, barScreen.canCacheBlur);
+            }
 
-        mask: Region {
-        }
+            Component.onCompleted: syncBarCacheState()
+            Component.onDestruction: root.setBarCacheState(barScreen.screenName, undefined)
+            onBarEnabledChanged: syncBarCacheState()
+            onCanCacheBlurChanged: syncBarCacheState()
 
-    }
+            PanelWindow {
+                id: barSurface
 
-    PanelWindow {
-        id: gamingBarSurface
+                readonly property bool barEnabled: barScreen.barEnabled
+                readonly property int barHeight: BarStyleConfig.barHeight(SettingsService.barStyle)
+                readonly property int barMarginTop: BarStyleConfig.barMarginTop(SettingsService.barStyle)
+                readonly property int barMarginSide: BarStyleConfig.barMarginSide(SettingsService.barStyle)
 
-        WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.exclusiveZone: root.isGaming ? Constants.gamingBarHeight : 0
-        color: "transparent"
-        focusable: false
-        implicitHeight: Constants.gamingBarHeight
-        visible: SettingsService.settingsLoaded
+                screen: barScreen.modelData
+                WlrLayershell.layer: WlrLayer.Top
+                // Game Mode has its own bar and exclusive zone. This metrics-only
+                // surface must not reserve space on top of the gaming bar.
+                WlrLayershell.exclusionMode: (!barSurface.barEnabled || root.isGaming) ? ExclusionMode.Ignore : ExclusionMode.Auto
+                color: "transparent"
+                focusable: false
+                implicitHeight: (!SettingsService.settingsLoaded || !barSurface.barEnabled) ? 0 : (barMarginTop + barHeight)
+                visible: SettingsService.settingsLoaded
 
-        anchors {
-            top: true
-            left: true
-            right: true
-        }
+                anchors {
+                    top: true
+                    left: true
+                    right: true
+                }
 
-        Rectangle {
-            anchors.fill: parent
-            color: Theme.bg
-            visible: root.isGaming
-            enabled: root.isGaming
+                mask: Region {
+                }
 
-            GamingBar {
-                anchors.fill: parent
+            }
+
+            PanelWindow {
+                id: gamingBarSurface
+
+                readonly property bool barEnabled: barScreen.barEnabled
+
+                screen: barScreen.modelData
+                WlrLayershell.layer: WlrLayer.Top
+                WlrLayershell.exclusiveZone: (gamingBarSurface.barEnabled && root.isGaming) ? Constants.gamingBarHeight : 0
+                color: "transparent"
+                focusable: false
+                implicitHeight: Constants.gamingBarHeight
+                visible: SettingsService.settingsLoaded
+
+                anchors {
+                    top: true
+                    left: true
+                    right: true
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: Theme.bg
+                    visible: gamingBarSurface.barEnabled && root.isGaming
+                    enabled: gamingBarSurface.barEnabled && root.isGaming
+
+                    GamingBar {
+                        anchors.fill: parent
+                        notificationService: globalNotificationService
+                    }
+
+                }
+
+                mask: Region {
+                    Region {
+                        x: 0
+                        y: 0
+                        width: (gamingBarSurface.barEnabled && root.isGaming) ? gamingBarSurface.width : 0
+                        height: (gamingBarSurface.barEnabled && root.isGaming) ? Constants.gamingBarHeight : 0
+                    }
+
+                }
+
+            }
+
+            // Both bar windows stay mapped while the shell runs. WlrLayershell destroys
+            // its backing window when it becomes invisible, and Quickshell/Qt can crash
+            // while tearing that window down, so style switches must not hide them.
+            // Each window deactivates itself through its mask/content instead.
+            BarOverlayWindow {
+                id: islandSurface
+
                 notificationService: globalNotificationService
+                barSurface: barSurface
+                barEnabled: barScreen.barEnabled
+                panelsEnabled: barScreen.panelsEnabled
+                slideProgress: AppState.barSlideProgress
+                visible: SettingsService.settingsLoaded
+                screen: barScreen.modelData
+            }
+
+            ConvexDesktop {
+                id: convexDesktop
+
+                slideProgress: AppState.barSlideProgress
+                notificationService: globalNotificationService
+                visible: SettingsService.settingsLoaded
+                screen: barScreen.modelData
+                barEnabled: barScreen.barEnabled
+                panelsEnabled: barScreen.panelsEnabled
+            }
+
+            GamingOverlay {
+                notificationService: globalNotificationService
+                screen: barScreen.modelData
+                panelsEnabled: barScreen.panelsEnabled
             }
 
         }
 
-        mask: Region {
-            Region {
-                x: 0
-                y: 0
-                width: root.isGaming ? gamingBarSurface.width : 0
-                height: root.isGaming ? Constants.gamingBarHeight : 0
-            }
-
-        }
-
     }
 
-    // Both bar windows stay mapped while the shell runs. WlrLayershell destroys
-    // its backing window when it becomes invisible, and Quickshell/Qt can crash
-    // while tearing that window down, so style switches must not hide them.
-    // Each window deactivates itself through its mask/content instead.
-    BarOverlayWindow {
-        id: islandSurface
-
-        notificationService: globalNotificationService
-        barSurface: barSurface
-        slideProgress: AppState.barSlideProgress
-        visible: SettingsService.settingsLoaded
+    Variants {
+        model: SettingsService.settingsLoaded ? Quickshell.screens : []
+        delegate: barScreenComp
     }
 
-    ConvexDesktop {
-        id: convexDesktopSurface
-
-        slideProgress: AppState.barSlideProgress
-        notificationService: globalNotificationService
-        visible: SettingsService.settingsLoaded
-    }
-
-    // Both bar surfaces share one layer rule. Follow the panel's complete
+    // Both bar surfaces share one layer rule. Follow every panel's complete
     // lifetime, including its closing animation, without per-frame IPC.
     Binding {
         target: CompositorService.isHyprland ? CompositorService.backend : null
         property: "cacheBarBlur"
-        value: HyprlandService.shellBlurActive && HyprlandService.blurProfile === "quality" && (convexDesktopSurface.canCacheBlur || islandSurface.canCacheBlur)
-    }
-
-    GamingOverlay {
-        id: gamingOverlaySurface
-
-        notificationService: globalNotificationService
+        value: HyprlandService.shellBlurActive && HyprlandService.blurProfile === "quality" && root.allEnabledBarsCanCacheBlur
     }
 
     ShellModules {

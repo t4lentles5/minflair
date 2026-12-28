@@ -6,6 +6,7 @@ BaseNotifLayer {
 
     required property int flareW
 
+    panelsEnabled: root.panelsEnabled
     flareW: root.flareW
     lockScope: "convex"
     isConvex: true

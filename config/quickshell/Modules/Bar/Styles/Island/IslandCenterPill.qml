@@ -16,10 +16,10 @@ IslandBackground {
     // A reversal must keep the same content transform at the same progress.
     readonly property bool closingFade: islandBar.isRemoving && islandBar.effectivePanel !== "dashboard"
     readonly property bool isTarget: islandBar.activeIslandTarget === "center" && (islandBar.isOpen || islandBar.isRemoving)
-    readonly property bool hasActiveNotifications: notifLayer.hasActiveNotifications
-    readonly property bool isRemovingNotif: notifLayer.isRemovingNotif
+    readonly property bool hasActiveNotifications: islandBar.panelsEnabled && notifLayer.hasActiveNotifications
+    readonly property bool isRemovingNotif: islandBar.panelsEnabled && notifLayer.isRemovingNotif
     property real notifProgress: (hasActiveNotifications && !isRemovingNotif) ? 1 : 0
-    readonly property bool hasActiveOsd: OsdService.isOpen && !hasActiveNotifications && openProgress === 0
+    readonly property bool hasActiveOsd: islandBar.panelsEnabled && OsdService.isOpen && !hasActiveNotifications && openProgress === 0
     property real osdProgress: hasActiveOsd ? 1 : 0
     readonly property real dynamicOsdW: {
         if (OsdService.showProgress)
@@ -121,6 +121,7 @@ IslandBackground {
         id: notifLayer
 
         notificationService: root.notificationService
+        panelsEnabled: islandBar.panelsEnabled
         isHostPanel: islandBar.isHostPanel
         openProgress: root.openProgress
         notifProgress: root.notifProgress

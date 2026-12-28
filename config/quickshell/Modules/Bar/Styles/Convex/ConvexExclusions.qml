@@ -8,6 +8,8 @@ Item {
     id: root
 
     property bool hasFullscreen: false
+    // Keep the inner exclusive-zone surfaces on the same output as the host bar.
+    property var hostScreen: null
     property int barHeight: Constants.size4Xl
     property int bezelSize: Constants.sizeXs
     property bool isExiting: false
@@ -20,6 +22,7 @@ Item {
 
         id: bottomExclusion
 
+        screen: root.hostScreen
         anchors.bottom: true
         anchors.left: true
         anchors.right: true
@@ -37,6 +40,7 @@ Item {
     PanelWindow {
         id: leftExclusion
 
+        screen: root.hostScreen
         anchors.top: true
         anchors.bottom: true
         anchors.left: true
@@ -54,6 +58,7 @@ Item {
     PanelWindow {
         id: rightExclusion
 
+        screen: root.hostScreen
         anchors.top: true
         anchors.bottom: true
         anchors.right: true

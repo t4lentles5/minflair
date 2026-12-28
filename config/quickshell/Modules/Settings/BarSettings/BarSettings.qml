@@ -53,6 +53,14 @@ AppContainer {
             bindProperty: "barShowMeters"
         }
 
+        SettingToggle {
+            label: "Secondary Screen Bar"
+            description: "Also show the bar on non-primary monitors"
+            visible: Quickshell.screens.length > 1
+            bindTarget: SettingsService
+            bindProperty: "barShowSecondary"
+        }
+
     }
 
     // ISLAND MODE WIDGETS

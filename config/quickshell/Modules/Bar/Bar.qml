@@ -13,6 +13,8 @@ Item {
     // When false the active style is not instantiated, letting a host window
     // stay mapped without building a bar it will not display.
     property bool styleEnabled: true
+    // Secondary-screen bars render only the bar, never hosted panels/overlays.
+    property bool panelsEnabled: true
     readonly property bool isCurrentIsland: activeBarStyle === "island"
     readonly property bool isCurrentConvex: activeBarStyle === "convex"
     // Use unified interface exposed by IBarStyle implementation
@@ -83,6 +85,7 @@ Item {
         IslandBar {
             notificationService: mainBar.notificationService
             mainPanelWidget: mainBar.mainPanelWidget
+            panelsEnabled: mainBar.panelsEnabled
         }
 
     }
@@ -93,6 +96,7 @@ Item {
         ConvexBar {
             notificationService: mainBar.notificationService
             mainPanelWidget: mainBar.mainPanelWidget
+            panelsEnabled: mainBar.panelsEnabled
         }
 
     }

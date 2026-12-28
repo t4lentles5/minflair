@@ -12,6 +12,9 @@ Item {
 
     property var notificationService: null
     property QtObject mainBar: null
+    // Secondary-screen bars stay idle: no center widget expansion, notifications,
+    // OSD, or global AppState writes from non-host surfaces.
+    property bool panelsEnabled: true
     property real extraPadding: Constants.size3Xl
     property bool enableShadow: true
     // Flare & padding specifications matching Convex notch
@@ -21,11 +24,11 @@ Item {
     readonly property int totalHorizPadding: (flareW + contentPadding) * 2
     readonly property int totalVertPadding: contentPadding * 2
     // State & mode flags
-    readonly property bool hasActiveNotifications: notifLayer.hasActiveNotifications
+    readonly property bool hasActiveNotifications: root.panelsEnabled && notifLayer.hasActiveNotifications
     property real notifProgress: (hasActiveNotifications && !notifLayer.isRemovingNotif) ? 1 : 0
-    readonly property bool hasActiveOsd: OsdService.isOpen && !hasActiveNotifications && !isOpen
+    readonly property bool hasActiveOsd: root.panelsEnabled && OsdService.isOpen && !hasActiveNotifications && !isOpen
     property real osdProgress: hasActiveOsd ? 1 : 0
-    readonly property bool isCenterExpanded: SettingsService.barConvexMode && (AppState.isWidgetOpen("music") || AppState.isWidgetOpen("calendar"))
+    readonly property bool isCenterExpanded: root.panelsEnabled && SettingsService.barConvexMode && (AppState.isWidgetOpen("music") || AppState.isWidgetOpen("calendar"))
     readonly property string activeContentType: AppState.isWidgetOpen("music") ? "music" : (AppState.isWidgetOpen("calendar") ? "calendar" : "")
     property bool isOpen: false
     property bool isClosing: false
@@ -71,6 +74,9 @@ Item {
     readonly property real currentRadius: Math.round(Constants.sizeLg + (Constants.size3Xl - Constants.sizeLg) * openProgress)
 
     function syncDimensions() {
+        if (!root.panelsEnabled)
+            return ;
+
         if (width > 0)
             AppState.barConvexWidth = width;
 
@@ -87,7 +93,7 @@ Item {
 
     // Music Open / Close handlers
     function openCenter() {
-        if (isOpen)
+        if (!root.panelsEnabled || isOpen)
             return ;
 
         isOpen = true;
@@ -101,7 +107,7 @@ Item {
     }
 
     function closeCenter() {
-        if (isClosing)
+        if (!root.panelsEnabled || isClosing)
             return ;
 
         isClosing = true;
@@ -115,6 +121,9 @@ Item {
     function finishClosingCenter() {
         if (isClosing) {
             isClosing = false;
+            if (!root.panelsEnabled)
+                return ;
+
             AppState.isConvexOpen = false;
             if (AppState.isWidgetOpen("music"))
                 AppState.closeWidget("music");
@@ -122,6 +131,18 @@ Item {
             if (AppState.isWidgetOpen("calendar"))
                 AppState.closeWidget("calendar");
 
+        }
+    }
+    onPanelsEnabledChanged: {
+        if (!panelsEnabled) {
+            if (isOpen || isClosing)
+                AppState.isConvexOpen = false;
+
+            isClosing = false;
+            isOpen = false;
+            openProgress = 0;
+        } else if (isCenterExpanded) {
+            root.openCenter();
         }
     }
 
@@ -181,6 +202,7 @@ Item {
         id: notifLayer
 
         notificationService: root.notificationService
+        panelsEnabled: root.panelsEnabled
         flareW: root.flareW
         isExpandedOpen: root.isOpen
         openProgress: root.openProgress
