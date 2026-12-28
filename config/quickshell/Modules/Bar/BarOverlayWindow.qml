@@ -14,6 +14,7 @@ PanelWindow {
     required property var notificationService
     required property PanelWindow barSurface
     required property real slideProgress
+    required property bool barEnabled
     readonly property string activeBarStyle: SettingsService.barStyle
     readonly property real currentBarMarginTop: barSurface.barMarginTop
     readonly property real currentBarMarginSide: barSurface.barMarginSide
@@ -25,8 +26,8 @@ PanelWindow {
     readonly property bool hasFrame: styleData.hasFrame
     readonly property bool hasExpandableHost: styleData.hasExpandableHost && !root.isGameMode
     readonly property bool usesFloatingPopups: styleData.usesFloatingPopups
-    readonly property bool isPill: styleData.isPill && !root.isGameMode
-    readonly property QtObject activeHost: (SettingsService.barIslandMode && !root.isGameMode) ? barStrip : null
+    readonly property bool isPill: root.barEnabled && styleData.isPill && !root.isGameMode
+    readonly property QtObject activeHost: (root.barEnabled && SettingsService.barIslandMode && !root.isGameMode) ? barStrip : null
     readonly property bool needsFocus: (activeHost && activeHost.isOpen && activeHost.needsFocus)
 
     readonly property bool canCacheBlur: isPill && !barStrip.isOccupied

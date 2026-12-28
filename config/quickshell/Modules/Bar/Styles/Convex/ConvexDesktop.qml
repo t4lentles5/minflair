@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.Core
@@ -16,21 +17,29 @@ PanelWindow {
     required property real slideProgress
     property bool isShellReady: false
     property string activeBarStyle: "convex"
+    // Lets the shell deactivate this surface on screens without a bar.
+    property bool barEnabled: true
+    // Secondary-screen bars render the bar only. Panels/drawers are hosted by
+    // the primary screen so global AppState widgets do not appear twice.
+    property bool panelsEnabled: true
     // The cached settings are read asynchronously, so barStyle still holds its
     // "convex" default for the first frames. Require settingsLoaded so the
     // convex surface (content and mask) never flashes before the saved style
     // is known.
-    readonly property bool desktopActive: SettingsService.settingsLoaded && SettingsService.usesBottomDrawer && !DisplayProfileService.gameModeActive
+    readonly property bool desktopActive: SettingsService.settingsLoaded && root.barEnabled && SettingsService.usesBottomDrawer && !DisplayProfileService.gameModeActive
     readonly property bool isExiting: !desktopActive
     property int barHeight: BarStyleConfig.barHeight("convex")
     property real animatedBarHeight: barHeight
     readonly property int bezelSize: SettingsService.barEdgeMode ? 0 : Constants.sizeXs
     // Niri places true fullscreen above the top layer. Let it decide when
     // to cover the frame because windowed fullscreen shares the Wayland flag.
+    // On Hyprland only the focused monitor can host the true-fullscreen window,
+    // so other screens keep their bars.
     property bool hasFullscreen: CompositorService.isHyprland
+        && !!root.screen && Hyprland.focusedMonitor?.name === root.screen.name
         && CompositorService.focusedWorkspaceHasFullscreen && HyprlandService.isTrueFullscreen
     property real fsTransitionProg: hasFullscreen ? 0 : 1
-    readonly property bool needsFocus: root.desktopActive && (SettingsService.barEdgeMode
+    readonly property bool needsFocus: root.panelsEnabled && root.desktopActive && (SettingsService.barEdgeMode
         ? AppState.isFocusWidget(convexPanels.drawerWidget)
         : AppState.isFocusWidgetOpen && convexPanels.hasAnyDrawerOpen)
 
@@ -110,6 +119,7 @@ PanelWindow {
 
     ConvexExclusions {
         hasFullscreen: root.hasFullscreen
+        hostScreen: root.screen
         barHeight: root.barHeight
         bezelSize: Constants.sizeXs
         isExiting: root.isExiting
@@ -128,7 +138,7 @@ PanelWindow {
         ConvexPanels {
             id: convexPanels
 
-            enabled: root.desktopActive
+            enabled: root.panelsEnabled && root.desktopActive
             z: 1
             anchors.fill: parent
             barHeight: root.barHeight
@@ -140,7 +150,7 @@ PanelWindow {
             id: feedback
             anchors.fill: parent
             z: 5
-            active: root.desktopActive && SettingsService.barEdgeMode
+            active: root.panelsEnabled && root.desktopActive && SettingsService.barEdgeMode
             sourceComponent: EdgeFeedback {
                 notificationService: root.notificationService
             }

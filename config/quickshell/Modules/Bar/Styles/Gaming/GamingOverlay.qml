@@ -21,12 +21,15 @@ PanelWindow {
     id: root
 
     required property var notificationService
+    // Global widget overlays are hosted by the primary screen only; secondary
+    // screens still get the gaming bar itself from gamingBarSurface.
+    property bool panelsEnabled: true
     readonly property int barHeight: Constants.gamingBarHeight
     readonly property int widgetOffset: barHeight + 8
     readonly property int edgeSpacing: 8
     // The window stays mapped and only activates its content in Game Mode, so
     // entering/leaving the profile never destroys the layer surface.
-    readonly property bool isActive: DisplayProfileService.gameModeActive
+    readonly property bool isActive: root.panelsEnabled && DisplayProfileService.gameModeActive
     readonly property bool isControlCenter: root.isActive && AppState.isWidgetOpen("controlCenter")
     readonly property bool isNotificationsCenter: root.isActive && AppState.isWidgetOpen("notificationsCenter")
     readonly property bool isDashboard: root.isActive && AppState.isWidgetOpen("dashboard")

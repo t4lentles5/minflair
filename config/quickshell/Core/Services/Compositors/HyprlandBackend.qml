@@ -36,12 +36,24 @@ Item {
         return Array.from(byId.values());
     }
 
-    // The existing Hyprland bar displays global workspace numbers on every output.
+    function monitorForOutput(output) {
+        if (!output)
+            return null;
+
+        return Hyprland.monitors.values.find(monitor => monitor && monitor.name === output) ?? null;
+    }
+
+    // Every screen displays the global workspace numbers, but highlights the
+    // workspace that is active on that output.
     function workspacesForOutput(output) {
         return workspaces;
     }
 
     function activeWorkspaceForOutput(output) {
+        const monitor = monitorForOutput(output);
+        if (monitor?.activeWorkspace)
+            return monitor.activeWorkspace.id;
+
         return Hyprland.focusedWorkspace?.id ?? 1;
     }
 

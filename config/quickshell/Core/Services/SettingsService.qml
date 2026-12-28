@@ -56,6 +56,7 @@ Item {
     property int cursorSize: Constants.size2Xl
     property bool barShowApp: true
     property bool barShowMeters: true
+    property bool barShowSecondary: false
     property string barStyle: "convex"
     property bool barIslandMode: barStyle === "island"
     readonly property bool barEdgeMode: barStyle === "edge"
@@ -273,6 +274,11 @@ Item {
             saveSettings();
 
     }
+    onBarShowSecondaryChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
     onBarStyleChanged: {
         if (settingsLoaded)
             saveSettings();
@@ -401,6 +407,7 @@ Item {
                 "cursorSize": settingsService.cursorSize,
                 "barShowApp": barShowApp,
                 "barShowMeters": barShowMeters,
+                "barShowSecondary": barShowSecondary,
                 "barStyle": settingsService.barStyle,
                 "islandRightMode": settingsService.islandRightMode,
                 "islandShowWorkspaces": settingsService.islandShowWorkspaces,
@@ -614,6 +621,9 @@ fi"];
 
                         if (prefs.barShowMeters !== undefined)
                             barShowMeters = prefs.barShowMeters;
+
+                        if (prefs.barShowSecondary !== undefined)
+                            barShowSecondary = prefs.barShowSecondary === true;
 
                         if (prefs.barStyle !== undefined) {
                             if (["island", "edge"].includes(prefs.barStyle))
