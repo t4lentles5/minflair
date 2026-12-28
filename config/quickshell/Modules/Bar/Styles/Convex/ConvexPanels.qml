@@ -44,6 +44,7 @@ Item {
         id: sidebarDashboard
 
         anchors.fill: parent
+        enabled: root.enabled
         isOpen: root.enabled && AppState.isWidgetOpen("dashboard")
     }
 
@@ -72,6 +73,7 @@ Item {
         id: rightHost
 
         anchors.fill: parent
+        enabled: root.enabled
         notificationService: root.notificationService
     }
 
@@ -79,6 +81,7 @@ Item {
     ConvexBottomHost {
         id: bottomDrawer
 
+        enabled: root.enabled
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: root.bezelSize

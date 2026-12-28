@@ -27,6 +27,13 @@ Item {
         return backend?.activeWorkspaceForOutput(output) ?? null;
     }
 
+    function workspaceHasFullscreenForOutput(output) {
+        if (!backend || typeof backend.workspaceHasFullscreenForOutput !== "function")
+            return false;
+
+        return backend.workspaceHasFullscreenForOutput(output);
+    }
+
     function focusWorkspace(id) {
         backend?.focusWorkspace(id);
     }

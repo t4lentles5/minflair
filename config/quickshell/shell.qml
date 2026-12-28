@@ -17,25 +17,35 @@ ShellRoot {
     readonly property bool isConvex: SettingsService.barStyle === "convex"
     // The primary (first) screen always has a bar. Other screens keep their
     // surfaces mapped but deactivated unless Secondary Screen Bar is enabled.
-    property var barCacheBlurByScreen: ({})
-    readonly property bool anyBarCanCacheBlur: {
-        for (const screenName in barCacheBlurByScreen) {
-            if (barCacheBlurByScreen[screenName] === true)
-                return true;
+    // Every enabled bar shares the minflair-bar layer rule, so the blur cache
+    // may only stay on when all enabled bars can cache (disabled screens are
+    // ignored).
+    property var barCacheStateByScreen: ({})
+    readonly property bool allEnabledBarsCanCacheBlur: {
+        let hasEnabledBar = false;
+        for (const screenName in barCacheStateByScreen) {
+            const state = barCacheStateByScreen[screenName];
+            if (!state || !state.enabled)
+                continue;
+
+            hasEnabledBar = true;
+            if (!state.canCache)
+                return false;
         }
-        return false;
+        return hasEnabledBar;
     }
 
-    function setBarCacheBlur(screenName, canCache) {
-        if (barCacheBlurByScreen[screenName] === canCache)
+    function setBarCacheState(screenName, enabled, canCache) {
+        const current = barCacheStateByScreen[screenName];
+        if (current && current.enabled === enabled && current.canCache === canCache)
             return ;
 
-        const next = Object.assign({}, barCacheBlurByScreen);
-        if (canCache === undefined)
+        const next = Object.assign({}, barCacheStateByScreen);
+        if (enabled === undefined)
             delete next[screenName];
         else
-            next[screenName] = canCache;
-        barCacheBlurByScreen = next;
+            next[screenName] = { enabled: enabled, canCache: canCache };
+        barCacheStateByScreen = next;
     }
 
     PwObjectTracker {
@@ -102,13 +112,21 @@ ShellRoot {
 
             required property var modelData
             readonly property string screenName: modelData && modelData.name ? modelData.name : ""
-            readonly property bool isPrimary: modelData === Quickshell.screens[0]
+            // Compare screen names so a hotplug that reorders Quickshell.screens
+            // does not depend on object identity.
+            readonly property bool isPrimary: modelData && Quickshell.screens.length > 0 && modelData.name === Quickshell.screens[0].name
             readonly property bool barEnabled: barScreen.isPrimary || SettingsService.barShowSecondary
             readonly property bool canCacheBlur: convexDesktop.canCacheBlur || islandSurface.canCacheBlur
+            readonly property bool panelsEnabled: barScreen.isPrimary
 
-            Component.onCompleted: root.setBarCacheBlur(barScreen.screenName, barScreen.canCacheBlur)
-            Component.onDestruction: root.setBarCacheBlur(barScreen.screenName, undefined)
-            onCanCacheBlurChanged: root.setBarCacheBlur(barScreen.screenName, barScreen.canCacheBlur)
+            function syncBarCacheState() {
+                root.setBarCacheState(barScreen.screenName, barScreen.barEnabled, barScreen.canCacheBlur);
+            }
+
+            Component.onCompleted: syncBarCacheState()
+            Component.onDestruction: root.setBarCacheState(barScreen.screenName, undefined)
+            onBarEnabledChanged: syncBarCacheState()
+            onCanCacheBlurChanged: syncBarCacheState()
 
             PanelWindow {
                 id: barSurface
@@ -193,6 +211,7 @@ ShellRoot {
                 notificationService: globalNotificationService
                 barSurface: barSurface
                 barEnabled: barScreen.barEnabled
+                panelsEnabled: barScreen.panelsEnabled
                 slideProgress: AppState.barSlideProgress
                 visible: SettingsService.settingsLoaded
                 screen: barScreen.modelData
@@ -206,13 +225,13 @@ ShellRoot {
                 visible: SettingsService.settingsLoaded
                 screen: barScreen.modelData
                 barEnabled: barScreen.barEnabled
-                panelsEnabled: barScreen.isPrimary
+                panelsEnabled: barScreen.panelsEnabled
             }
 
             GamingOverlay {
                 notificationService: globalNotificationService
                 screen: barScreen.modelData
-                panelsEnabled: barScreen.isPrimary
+                panelsEnabled: barScreen.panelsEnabled
             }
 
         }
@@ -229,7 +248,7 @@ ShellRoot {
     Binding {
         target: CompositorService.isHyprland ? CompositorService.backend : null
         property: "cacheBarBlur"
-        value: HyprlandService.shellBlurActive && HyprlandService.blurProfile === "quality" && root.anyBarCanCacheBlur
+        value: HyprlandService.shellBlurActive && HyprlandService.blurProfile === "quality" && root.allEnabledBarsCanCacheBlur
     }
 
     ShellModules {

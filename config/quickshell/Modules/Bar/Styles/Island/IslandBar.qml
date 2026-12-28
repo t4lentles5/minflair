@@ -12,10 +12,13 @@ Item {
     readonly property alias rightBlurItem: rightPill
     required property var notificationService
     property var mainPanelWidget: null
+    // Secondary-screen bars render only the bar itself: no hosted panel/open
+    // state, notification/OSD takeover, or global AppState writes.
+    property bool panelsEnabled: true
     readonly property string currentPanel: AppState.activeWidget
-    readonly property bool isHostPanel: SettingsService.barIslandMode && (currentPanel === "dashboard" || currentPanel === "controlCenter" || currentPanel === "notificationsCenter" || currentPanel === "music" || currentPanel === "calendar" || currentPanel === "launcher" || currentPanel === "clipboard" || currentPanel === "wallpaper" || currentPanel === "powerMenu" || currentPanel.startsWith("systemTray_"))
+    readonly property bool isHostPanel: islandBar.panelsEnabled && SettingsService.barIslandMode && (currentPanel === "dashboard" || currentPanel === "controlCenter" || currentPanel === "notificationsCenter" || currentPanel === "music" || currentPanel === "calendar" || currentPanel === "launcher" || currentPanel === "clipboard" || currentPanel === "wallpaper" || currentPanel === "powerMenu" || currentPanel.startsWith("systemTray_"))
     property string activePanelName: ""
-    readonly property string effectivePanel: (AppState.activeWidget !== "" && islandBar.isHostPanel) ? AppState.activeWidget : activePanelName
+    readonly property string effectivePanel: (islandBar.panelsEnabled && AppState.activeWidget !== "" && islandBar.isHostPanel) ? AppState.activeWidget : activePanelName
     property bool isOpen: false
     readonly property Item activePill: activeIslandTarget === "left" ? leftPill : activeIslandTarget === "right" ? rightPill : centerPill
     readonly property real bounceProgress: activePill.openProgress
@@ -86,6 +89,9 @@ Item {
     }
 
     function syncDimensions() {
+        if (!islandBar.panelsEnabled)
+            return ;
+
         if (idleWidth > 0) {
             AppState.barIslandWidth = idleWidth;
             AppState.barIslandHeight = idleHeight;
@@ -122,6 +128,9 @@ Item {
     }
 
     function updateContent(newPanel) {
+        if (!islandBar.panelsEnabled)
+            return ;
+
         if (!SettingsService.barIslandMode) {
             closeImmediately();
             return ;
@@ -176,28 +185,36 @@ Item {
             currentIslandTarget = "";
             activePanelName = "";
             AppState.isIslandOpen = false;
-            if (AppState.activeWidget === effectivePanel || isHostPanel)
+            if (islandBar.panelsEnabled && (AppState.activeWidget === effectivePanel || isHostPanel))
                 AppState.activeWidget = "";
 
-            if (hasActiveNotifications && !centerPill.isRemovingNotif)
+            if (islandBar.panelsEnabled && hasActiveNotifications && !centerPill.isRemovingNotif)
                 centerPill.restartDisplayTimer();
 
         }
     }
 
     function closeImmediately() {
+        const wasOpen = isRemoving || isOpen;
         isRemoving = false;
-        AppState.islandClosing = false;
         isOpen = false;
         currentIslandTarget = "";
         leftPill.openProgress = 0;
         centerPill.openProgress = 0;
         rightPill.openProgress = 0;
         activePanelName = "";
+        if (!islandBar.panelsEnabled && !wasOpen)
+            return ;
+
+        AppState.islandClosing = false;
         AppState.isIslandOpen = false;
-        if (SettingsService.barIslandMode && isHostPanel)
+        if (SettingsService.barIslandMode && (isHostPanel || wasOpen))
             AppState.activeWidget = "";
 
+    }
+    onPanelsEnabledChanged: {
+        if (!panelsEnabled)
+            closeImmediately();
     }
 
     Keys.forwardTo: {
@@ -218,7 +235,7 @@ Item {
     onIdleHeightChanged: syncDimensions()
     Component.onCompleted: syncDimensions()
     onHasActiveNotificationsChanged: {
-        if (SettingsService.barIslandMode) {
+        if (islandBar.panelsEnabled && SettingsService.barIslandMode) {
             let active = hasActiveNotifications && !centerPill.isRemovingNotif;
             AppState.hasActiveNotification = active;
             AppState.activeNotificationWidth = active ? centerPill.notifW : 0;
@@ -254,7 +271,7 @@ Item {
 
     Connections {
         function onActiveWidgetChanged() {
-            if (SettingsService.barIslandMode)
+            if (islandBar.panelsEnabled && SettingsService.barIslandMode)
                 updateContent(AppState.activeWidget);
 
         }
@@ -264,6 +281,9 @@ Item {
 
     Connections {
         function onBarIslandModeChanged() {
+            if (!islandBar.panelsEnabled)
+                return ;
+
             if (!SettingsService.barIslandMode)
                 closeImmediately();
             else
@@ -271,7 +291,7 @@ Item {
         }
 
         function onIslandShowTrayChanged() {
-            if (!SettingsService.islandShowTray && AppState.activeWidget.startsWith("systemTray_"))
+            if (islandBar.panelsEnabled && !SettingsService.islandShowTray && AppState.activeWidget.startsWith("systemTray_"))
                 AppState.closeWidget(AppState.activeWidget);
 
         }

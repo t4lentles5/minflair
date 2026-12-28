@@ -31,7 +31,7 @@ Item {
         readonly property string owner: host.islandBar.activePanelName === panelName && host.islandBar.currentIslandTarget !== ""
             ? host.islandBar.currentIslandTarget : host.islandBar.getTargetPill(panelName)
 
-        active: owner === host.pill
+        active: host.islandBar.panelsEnabled && owner === host.pill
         asynchronous: true
         visible: showing
         sourceComponent: host.islandComponents.getComponent(panelName)
@@ -56,7 +56,7 @@ Item {
         id: transient
 
         anchors.fill: parent
-        active: host.panel !== "" && host.current === transient
+        active: host.islandBar.panelsEnabled && host.panel !== "" && host.current === transient
         sourceComponent: active ? host.islandComponents.getComponent(host.panel) : null
         onLoaded: {
             if (host.islandBar.needsFocus)

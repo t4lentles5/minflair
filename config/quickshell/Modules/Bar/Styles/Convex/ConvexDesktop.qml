@@ -33,11 +33,12 @@ PanelWindow {
     readonly property int bezelSize: SettingsService.barEdgeMode ? 0 : Constants.sizeXs
     // Niri places true fullscreen above the top layer. Let it decide when
     // to cover the frame because windowed fullscreen shares the Wayland flag.
-    // On Hyprland only the focused monitor can host the true-fullscreen window,
-    // so other screens keep their bars.
-    property bool hasFullscreen: CompositorService.isHyprland
-        && !!root.screen && Hyprland.focusedMonitor?.name === root.screen.name
-        && CompositorService.focusedWorkspaceHasFullscreen && HyprlandService.isTrueFullscreen
+    // On Hyprland, track fullscreen per output so a true-fullscreen window on
+    // any monitor hides only that monitor's bar, independent of focus.
+    readonly property string outputName: root.screen && root.screen.name ? root.screen.name : ""
+    property bool hasFullscreen: CompositorService.isHyprland && root.outputName !== ""
+        && CompositorService.workspaceHasFullscreenForOutput(root.outputName)
+        && HyprlandService.isTrueFullscreenOnOutput(root.outputName)
     property real fsTransitionProg: hasFullscreen ? 0 : 1
     readonly property bool needsFocus: root.panelsEnabled && root.desktopActive && (SettingsService.barEdgeMode
         ? AppState.isFocusWidget(convexPanels.drawerWidget)
@@ -72,7 +73,7 @@ PanelWindow {
         }
 
         function onBarStyleChanged() {
-            if (SettingsService.settingsLoaded && (root.activeBarStyle === "edge" || SettingsService.barEdgeMode))
+            if (root.panelsEnabled && SettingsService.settingsLoaded && (root.activeBarStyle === "edge" || SettingsService.barEdgeMode))
                 AppState.closeAllWidgets();
             root.activeBarStyle = SettingsService.barStyle;
         }
@@ -86,7 +87,7 @@ PanelWindow {
         property string previousDrawer: ""
         command: ["sh", "-c", "pidof slurp"]
         onExited: (exitCode) => {
-            if (exitCode !== 0) {
+            if (exitCode !== 0 && root.panelsEnabled) {
                 if (SettingsService.barEdgeMode) {
                     // Focus may already have moved to the capture toolbar or a new drawer.
                     if (root.needsFocus && previousDrawer === convexPanels.drawerWidget)
@@ -194,6 +195,9 @@ PanelWindow {
                 onLoaded: {
                     if (item) {
                         item.notificationService = root.notificationService;
+                        item.panelsEnabled = Qt.binding(() => {
+                            return root.panelsEnabled;
+                        });
                         item.mainPanelWidget = Qt.binding(() => {
                             return convexPanels.dashboardWidget;
                         });
@@ -346,7 +350,7 @@ PanelWindow {
 
         // Active Panels Overlay (Full Screen for Clicks/Focus)
         Region {
-            property bool isActive: root.desktopActive && (convexPanels.hasAnyPanelOpen || convexPanels.isConvexCenterOpen)
+            property bool isActive: root.panelsEnabled && root.desktopActive && (convexPanels.hasAnyPanelOpen || convexPanels.isConvexCenterOpen)
 
             x: 0
             y: 0
@@ -356,7 +360,7 @@ PanelWindow {
 
         // Convex Center Notch Expanded Region
         Region {
-            readonly property bool isConvexExpanded: root.activeBarStyle === "convex" && barContainer.activeItem && (barContainer.activeItem.centerHeight > root.barHeight)
+            readonly property bool isConvexExpanded: root.panelsEnabled && root.activeBarStyle === "convex" && barContainer.activeItem && (barContainer.activeItem.centerHeight > root.barHeight)
             readonly property real cX: (root.activeBarStyle === "convex" && barContainer.activeItem) ? (barContainer.activeItem.centerX || 0) : 0
             readonly property real cW: (root.activeBarStyle === "convex" && barContainer.activeItem) ? (barContainer.activeItem.centerWidth || 0) : 0
             readonly property real cH: (root.activeBarStyle === "convex" && barContainer.activeItem) ? (barContainer.activeItem.centerHeight || 0) : 0

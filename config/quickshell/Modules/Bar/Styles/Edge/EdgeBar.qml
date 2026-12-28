@@ -10,6 +10,7 @@ ConvexDrawerShape {
     property var mainPanelWidget: null
     property var controlCenterWidget: null
     property var notificationsCenterWidget: null
+    property bool panelsEnabled: true
     readonly property string activeBarStyle: "edge"
     readonly property int centerHeight: Constants.size4Xl
     readonly property var blurShape: null

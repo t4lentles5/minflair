@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import qs.Core
 import qs.Core.Services
@@ -75,6 +76,9 @@ Item {
     property bool hyprPrefsLoaded: false
     property bool isSyncing: false
     property bool isTrueFullscreen: false
+    // Output names that currently show a true-fullscreen (mode 2) window on
+    // their active workspace. Replaced as a whole to notify bindings.
+    property var trueFullscreenOutputs: ({})
 
     function reloadHyprPrefs() {
         if (!CompositorService.isHyprland)
@@ -85,19 +89,38 @@ Item {
 
     }
 
+    function isTrueFullscreenOnOutput(output) {
+        return !!output && hyprlandService.trueFullscreenOutputs[output] === true;
+    }
+
+    function anyOutputHasWorkspaceFullscreen() {
+        const monitors = Hyprland.monitors?.values ?? [];
+        return monitors.some(monitor => monitor?.activeWorkspace?.hasFullscreen === true);
+    }
+
+    function clearFullscreenOutputs() {
+        if (Object.keys(hyprlandService.trueFullscreenOutputs).length > 0)
+            hyprlandService.trueFullscreenOutputs = ({});
+
+        hyprlandService.isTrueFullscreen = false;
+    }
+
     function checkFullscreen() {
-        if (!CompositorService.isHyprland || !CompositorService.focusedWorkspaceHasFullscreen) {
-            isTrueFullscreen = false;
+        if (!CompositorService.isHyprland || !anyOutputHasWorkspaceFullscreen()) {
+            clearFullscreenOutputs();
             return;
         }
 
-        // Only distinguish maximized from true fullscreen when Convex needs it.
-        Qt.callLater(queryFullscreen);
+        // Workspace flags only distinguish "some fullscreen"; query clients to
+        // separate windowed/maximized fullscreen from true fullscreen per output.
+        fullscreenQueryTimer.restart();
     }
 
     function queryFullscreen() {
-        if (!CompositorService.focusedWorkspaceHasFullscreen)
+        if (!CompositorService.isHyprland || !anyOutputHasWorkspaceFullscreen()) {
+            clearFullscreenOutputs();
             return;
+        }
         if (checkFullscreenProc.running) {
             checkFullscreenProc.refreshPending = true;
             return;
@@ -496,20 +519,50 @@ Item {
         }
     }
 
+    Timer {
+        id: fullscreenQueryTimer
+
+        interval: 50
+        repeat: false
+        onTriggered: hyprlandService.queryFullscreen()
+    }
+
     Process {
         id: checkFullscreenProc
 
         property bool refreshPending: false
-        command: ["hyprctl", "activewindow", "-j"]
+        command: ["hyprctl", "clients", "-j"]
         stdout: StdioCollector {
             onStreamFinished: {
-                if (checkFullscreenProc.refreshPending || !CompositorService.focusedWorkspaceHasFullscreen)
+                if (checkFullscreenProc.refreshPending)
                     return;
+
+                const outputs = {};
                 try {
-                    hyprlandService.isTrueFullscreen = JSON.parse(text).fullscreen === 2;
+                    const clients = JSON.parse(text);
+                    const monitors = Hyprland.monitors?.values ?? [];
+                    for (const client of clients) {
+                        if (!client || client.fullscreen !== 2)
+                            continue;
+
+                        const monitor = monitors.find(item => item && item.id === client.monitor);
+                        if (!monitor || !monitor.name)
+                            continue;
+
+                        const workspaceId = client.workspace ? client.workspace.id : undefined;
+                        const activeWorkspaceId = monitor.activeWorkspace ? monitor.activeWorkspace.id : undefined;
+                        if (workspaceId !== undefined && activeWorkspaceId !== undefined && workspaceId !== activeWorkspaceId)
+                            continue;
+
+                        outputs[monitor.name] = true;
+                    }
                 } catch (error) {
-                    hyprlandService.isTrueFullscreen = false;
+                    console.warn("Could not read fullscreen outputs from Hyprland", error);
                 }
+
+                hyprlandService.trueFullscreenOutputs = outputs;
+                const focusedMonitor = Hyprland.focusedMonitor;
+                hyprlandService.isTrueFullscreen = !!(focusedMonitor && focusedMonitor.name && outputs[focusedMonitor.name] === true);
             }
         }
         onExited: {
@@ -542,12 +595,7 @@ Item {
         function onHyprlandEvent(event) {
             if (event.name === "activelayout") {
                 activeLayoutProc.running = true;
-            } else if (event.name === "fullscreen") {
-                if (event.data === "0")
-                    hyprlandService.isTrueFullscreen = false;
-                else
-                    hyprlandService.checkFullscreen();
-            } else if (event.name === "activewindow" || event.name === "activewindowv2" || event.name === "workspace" || event.name === "workspacev2") {
+            } else if (event.name === "fullscreen" || event.name === "activewindow" || event.name === "activewindowv2" || event.name === "workspace" || event.name === "workspacev2" || event.name === "focusedmon" || event.name === "openwindow" || event.name === "closewindow" || event.name === "movewindow" || event.name === "movewindowv2" || event.name === "monitoradded" || event.name === "monitorremoved" || event.name === "activespecial") {
                 hyprlandService.checkFullscreen();
             } else if (event.name === "configreloaded") {
                 if (SettingsService.settingsLoaded)

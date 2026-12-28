@@ -57,6 +57,12 @@ Item {
         return Hyprland.focusedWorkspace?.id ?? 1;
     }
 
+    // Per-output fullscreen state (not the globally focused monitor).
+    function workspaceHasFullscreenForOutput(output) {
+        const monitor = monitorForOutput(output);
+        return !!(monitor?.activeWorkspace?.hasFullscreen);
+    }
+
     function focusWorkspace(id) {
         Hyprland.dispatch("hl.dsp.focus({workspace=" + id + "})");
     }

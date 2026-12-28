@@ -9,15 +9,17 @@ Item {
     property string lockScope: "bar"
     property bool isExpandedOpen: false
     property bool isConvex: false
+    // Only the host screen runs notification timers/locks and dismissal.
+    property bool panelsEnabled: true
     property int flareW: 0
     property real openProgress: 0
     property bool isRemovingNotif: false
     property real dragOffset: 0
-    readonly property bool isHovered: (notifHoverHandler.hovered || notifMouseArea.containsMouse) && root.notifProgress > 0 && root.openProgress === 0
+    readonly property bool isHovered: root.panelsEnabled && (notifHoverHandler.hovered || notifMouseArea.containsMouse) && root.notifProgress > 0 && root.openProgress === 0
     property bool effectiveHover: false
-    readonly property var currentNotifItem: (notificationService && notificationService.activeList && notificationService.activeList.count > 0) ? notificationService.activeList.get(0) : null
+    readonly property var currentNotifItem: (root.panelsEnabled && notificationService && notificationService.activeList && notificationService.activeList.count > 0) ? notificationService.activeList.get(0) : null
     readonly property var currentNotifData: currentNotifItem ? currentNotifItem.notifData : null
-    readonly property bool hasActiveNotifications: currentNotifData !== null
+    readonly property bool hasActiveNotifications: root.panelsEnabled && currentNotifData !== null
     property real notifProgress: 0
     readonly property real notifW: 380 + (flareW * 2)
     readonly property real notifH: {
@@ -34,7 +36,7 @@ Item {
     property real remainingTimeRatio: 1
 
     function pruneActiveNotifications() {
-        if (_isPruning || !notificationService || !notificationService.activeList)
+        if (!root.panelsEnabled || _isPruning || !notificationService || !notificationService.activeList)
             return ;
 
         _isPruning = true;
@@ -49,6 +51,9 @@ Item {
     }
 
     function dismissActiveNotifications() {
+        if (!root.panelsEnabled)
+            return ;
+
         if (notificationService && notificationService.activeList) {
             while (notificationService.activeList.count > 0) {
                 let item = notificationService.activeList.get(0);
@@ -67,6 +72,9 @@ Item {
     }
 
     function closeNotification() {
+        if (!root.panelsEnabled)
+            return ;
+
         let d = (activeSlot === "A" ? notifDataA : notifDataB) || currentNotifData;
         if (root.isRemovingNotif || !currentNotifData || root.effectiveHover || root.isHovered || (d && d.isLocked))
             return ;
@@ -90,9 +98,19 @@ Item {
     }
 
     function restartDisplayTimer() {
-        if (!root.isHovered)
+        if (root.panelsEnabled && !root.isHovered)
             displayTimer.restart();
 
+    }
+    onPanelsEnabledChanged: {
+        if (!panelsEnabled) {
+            displayTimer.stop();
+            unhoverDebounceTimer.stop();
+            removalFallbackTimer.stop();
+            effectiveHover = false;
+            isRemovingNotif = false;
+            dragOffset = 0;
+        }
     }
 
     onIsRemovingNotifChanged: {
@@ -115,6 +133,10 @@ Item {
         }
     }
     onCurrentNotifDataChanged: {
+        if (!root.panelsEnabled) {
+            displayTimer.stop();
+            return ;
+        }
         Qt.callLater(pruneActiveNotifications);
         if (currentNotifData) {
             root.isRemovingNotif = false;

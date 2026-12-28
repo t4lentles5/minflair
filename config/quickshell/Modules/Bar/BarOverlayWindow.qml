@@ -15,6 +15,8 @@ PanelWindow {
     required property PanelWindow barSurface
     required property real slideProgress
     required property bool barEnabled
+    // Panels/drawers and notifications are hosted by the primary screen only.
+    property bool panelsEnabled: true
     readonly property string activeBarStyle: SettingsService.barStyle
     readonly property real currentBarMarginTop: barSurface.barMarginTop
     readonly property real currentBarMarginSide: barSurface.barMarginSide
@@ -27,7 +29,7 @@ PanelWindow {
     readonly property bool hasExpandableHost: styleData.hasExpandableHost && !root.isGameMode
     readonly property bool usesFloatingPopups: styleData.usesFloatingPopups
     readonly property bool isPill: root.barEnabled && styleData.isPill && !root.isGameMode
-    readonly property QtObject activeHost: (root.barEnabled && SettingsService.barIslandMode && !root.isGameMode) ? barStrip : null
+    readonly property QtObject activeHost: (root.barEnabled && root.panelsEnabled && SettingsService.barIslandMode && !root.isGameMode) ? barStrip : null
     readonly property bool needsFocus: (activeHost && activeHost.isOpen && activeHost.needsFocus)
 
     readonly property bool canCacheBlur: isPill && !barStrip.isOccupied
@@ -94,6 +96,7 @@ PanelWindow {
             activeBarStyle: root.activeBarStyle
             styleEnabled: root.isPill
             visible: root.isPill
+            panelsEnabled: root.panelsEnabled
             z: (root.activeHost === barStrip && root.activeHost.isOpen) ? 30 : (root.activeHost === barStrip ? 5 : 1)
             notificationService: root.notificationService
             mainPanelWidget: null
