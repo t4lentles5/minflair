@@ -6,6 +6,8 @@ Item {
 
     property bool cacheBarBlur: false
     onCacheBarBlurChanged: syncBarBlur()
+    // A rule enabled by the previous shell instance survives a QML reload.
+    Component.onCompleted: syncBarBlur()
 
     function syncBarBlur() {
         if (!Hyprland.usingLua)
@@ -76,8 +78,7 @@ Item {
         target: Hyprland
 
         function onUsingLuaChanged() {
-            if (cacheBarBlur)
-                syncBarBlur();
+            syncBarBlur();
         }
 
         function onRawEvent(event) {

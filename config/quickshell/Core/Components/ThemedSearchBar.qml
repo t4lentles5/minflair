@@ -34,29 +34,12 @@ FocusScope {
         id: bgRect
 
         anchors.fill: parent
-        color: root.backgroundColor
+        color: searchInput.activeFocus ? Theme.bg : root.backgroundColor
         radius: root.backgroundRadius
 
         Behavior on color {
             ColorAnimation {
                 duration: Constants.animFast
-            }
-
-        }
-
-    }
-
-    // Fade the focused surface separately to avoid interpolating opaque and tinted RGB values.
-    Rectangle {
-        anchors.fill: bgRect
-        radius: bgRect.radius
-        color: Theme.opaqueBg
-        opacity: searchInput.activeFocus ? 1 : 0
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Constants.animFast
-                easing.type: Easing.OutCubic
             }
 
         }

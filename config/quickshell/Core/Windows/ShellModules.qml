@@ -97,6 +97,7 @@ Item {
                 bottomOffset: SettingsService.barConvexMode && !DisplayProfileService.gameModeActive ? Constants.sizeLg : Constants.sizeXs
                 contentPadding: 0
                 windowRadius: toolbar.outerRadius
+                popupBlurItem: toolbar.timerBackground
                 enableShadow: true
                 initialFocusItem: toolbar.initialFocusItem
                 preferredWidth: toolbar.implicitWidth

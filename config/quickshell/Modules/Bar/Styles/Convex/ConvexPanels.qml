@@ -14,7 +14,7 @@ Item {
 
     readonly property Item leftBlurItem: calendar.item?._visible ? calendar.item.blurItem : sidebarDashboard.blurItem
     readonly property alias rightBlurItem: rightHost.blurItem
-    readonly property alias bottomBlurItem: bottomDrawer.blurItem
+    readonly property alias bottomHost: bottomDrawer
     required property int barHeight
     required property int bezelSize
     required property var notificationService

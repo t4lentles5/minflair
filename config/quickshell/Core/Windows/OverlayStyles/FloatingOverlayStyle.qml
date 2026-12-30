@@ -1,7 +1,6 @@
 import QtQuick
 import qs.Core
 import qs.Core.Components
-import qs.Core.Services
 
 Item {
     id: root
@@ -36,35 +35,27 @@ Item {
         y: positionAtBottom ? Math.round(closedY + (targetY - closedY) * bounceProgress) : Math.round(targetY + (1 - bounceProgress) * 20)
         scale: positionAtBottom ? 1 : (0.96 + 0.04 * bounceProgress)
 
-        ThemedShadow {
-            anchors.fill: floatingBg
-            radius: floatingBg.radius
-            active: (widget ? widget.enableShadow : true) && CompositorService.shellShadow
-            opacity: 1
-        }
-
-        Rectangle {
+        ShadowedBackground {
             id: floatingBg
 
             anchors.fill: parent
-            radius: Math.round(windowRadius)
-            color: root.backgroundColor
+            radius: Math.round(root.windowRadius)
+            backgroundColor: root.backgroundColor
+            enableShadow: root.widget ? root.widget.enableShadow : true
+        }
+
+        // Keep controls outside the translucent background layer.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+        }
+
+        Item {
+            id: contentLayoutContainer
+
+            anchors.fill: parent
+            anchors.margins: root.contentPadding
             clip: true
-
-            // Catch clicks on empty panel space behind the controls.
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.AllButtons
-            }
-
-            Item {
-                id: contentLayoutContainer
-
-                anchors.fill: parent
-                anchors.margins: contentPadding
-                clip: contentPadding > 0
-            }
-
         }
 
     }

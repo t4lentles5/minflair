@@ -20,7 +20,8 @@ ShellRoot {
     // Every enabled bar shares the minflair-bar layer rule, so the blur cache
     // may only stay on when all enabled bars can cache (disabled screens are
     // ignored).
-    property var barCacheStateByScreen: ({})
+    property var barCacheStateByScreen: ({
+    })
     readonly property bool allEnabledBarsCanCacheBlur: {
         let hasEnabledBar = false;
         for (const screenName in barCacheStateByScreen) {
@@ -31,6 +32,7 @@ ShellRoot {
             hasEnabledBar = true;
             if (!state.canCache)
                 return false;
+
         }
         return hasEnabledBar;
     }
@@ -40,11 +42,15 @@ ShellRoot {
         if (current && current.enabled === enabled && current.canCache === canCache)
             return ;
 
-        const next = Object.assign({}, barCacheStateByScreen);
+        const next = Object.assign({
+        }, barCacheStateByScreen);
         if (enabled === undefined)
             delete next[screenName];
         else
-            next[screenName] = { enabled: enabled, canCache: canCache };
+            next[screenName] = {
+            "enabled": enabled,
+            "canCache": canCache
+        };
         barCacheStateByScreen = next;
     }
 
@@ -248,7 +254,8 @@ ShellRoot {
     Binding {
         target: CompositorService.isHyprland ? CompositorService.backend : null
         property: "cacheBarBlur"
-        value: HyprlandService.shellBlurActive && HyprlandService.blurProfile === "quality" && root.allEnabledBarsCanCacheBlur
+        // Translucent bars need the same live backdrop as their expanded panels.
+        value: Theme.bg.a === 1 && HyprlandService.shellBlurActive && HyprlandService.blurProfile === "quality" && root.allEnabledBarsCanCacheBlur
     }
 
     ShellModules {

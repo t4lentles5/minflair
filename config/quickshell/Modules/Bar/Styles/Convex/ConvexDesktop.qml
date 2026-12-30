@@ -296,15 +296,48 @@ PanelWindow {
             bottomLeftRadius: convexBlur.barShape?.centerBottomRadius ?? 0
             bottomRightRadius: bottomLeftRadius
         }
+        FlareRegion {
+            width: convexBlur.barVisible ? convexBlur.barShape.flareWidth : 0
+            height: convexBlur.barShape?.flareHeight ?? 0
+            y: barContainer.y + (convexBlur.barShape?.topBezel ?? 0)
+            left: false
+            x: (convexBlur.barShape?.leftW ?? 0) - width
+        }
+        FlareRegion {
+            width: convexBlur.barVisible ? convexBlur.barShape.flareWidth : 0
+            height: convexBlur.barShape?.flareHeight ?? 0
+            y: barContainer.y + (convexBlur.barShape?.topBezel ?? 0)
+            left: true
+            x: convexBlur.barShape?.centerX ?? 0
+        }
+        FlareRegion {
+            width: convexBlur.barVisible ? convexBlur.barShape.flareWidth : 0
+            height: convexBlur.barShape?.flareHeight ?? 0
+            y: barContainer.y + (convexBlur.barShape?.topBezel ?? 0)
+            left: false
+            x: (convexBlur.barShape?.centerX ?? 0) + (convexBlur.barShape?.centerW ?? 0) - width
+        }
+        FlareRegion {
+            width: convexBlur.barVisible ? convexBlur.barShape.flareWidth : 0
+            height: convexBlur.barShape?.flareHeight ?? 0
+            y: barContainer.y + (convexBlur.barShape?.topBezel ?? 0)
+            left: true
+            x: root.width - (convexBlur.barShape?.rightW ?? 0)
+        }
         SidebarBlurRegion {
             panel: convexBlur.tracking ? convexPanels.leftBlurItem : null
         }
         SidebarBlurRegion {
             panel: convexBlur.tracking ? convexPanels.rightBlurItem : null
         }
-        SurfaceBlurRegion {
-            surfaceItem: convexBlur.tracking ? convexPanels.bottomBlurItem : null
-            cornerRadius: surfaceItem?.cornerRadius ?? 0
+        DrawerRegion {
+            drawer: convexBlur.tracking ? convexPanels.bottomHost.blurItem : null
+            shown: !!drawer?.visible && drawer.color.a > 0
+            bottom: true
+            offsetX: convexPanels.bottomHost.x
+            offsetY: convexPanels.bottomHost.y
+            flare: Math.round(drawer?.rx ?? 0)
+            arcHeight: Math.round(drawer?.ry ?? 0)
         }
     }
 

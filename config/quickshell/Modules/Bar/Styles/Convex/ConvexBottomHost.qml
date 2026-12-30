@@ -15,7 +15,7 @@ import qs.Modules.WallpaperSelector
 Item {
     id: root
 
-    readonly property alias blurItem: blurInterior
+    readonly property alias blurItem: bg
     property int edge: Qt.BottomEdge
     readonly property bool isBottom: true
     readonly property string activeWidgetId: {
@@ -224,7 +224,6 @@ Item {
             id: blurInterior
 
             readonly property bool compressed: bg.ry < bg.rx
-            readonly property real cornerRadius: compressed ? 0 : Math.ceil(bg.rx)
 
             x: Math.ceil(bg.rx)
             y: compressed ? Math.ceil(bg.ry) : 0

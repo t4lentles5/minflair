@@ -13,6 +13,7 @@ Item {
     readonly property bool counting: controller.phase === "countdown"
     readonly property bool pendingPhoto: controller.pendingPhoto
     readonly property alias controllerRef: controller
+    readonly property alias timerBackground: toolbar.timerBackground
 
     function cancel() {
         controller.cancel();

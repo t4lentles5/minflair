@@ -212,10 +212,16 @@ PanelWindow {
     BackgroundEffect.blurRegion: CompositorService.isNiri
         || (HyprlandService.shellBlurActive && root.visible) ? root.panelBlur : null
 
+    property Item popupBlurItem: null
     property Region panelBlur: SurfaceBlurRegion {
         surfaceItem: styleLoader.item?.container ?? null
         cornerRadius: styleLoader.item?.blurRadius ?? 0
         backgroundColor: root.isFloating ? root.backgroundColor : Theme.bg
+
+        SurfaceBlurRegion {
+            surfaceItem: root.popupBlurItem
+            cornerRadius: surfaceItem?.radius ?? 0
+        }
     }
 
     mask: Region {

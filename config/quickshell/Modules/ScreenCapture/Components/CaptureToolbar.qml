@@ -10,6 +10,7 @@ Row {
     required property CaptureController controller
     readonly property var delays: [0, 3, 5, 10]
     readonly property bool popupVisible: timer.popupVisible
+    readonly property alias timerBackground: timer.popupBackground
 
     function activateExtra() {
         if (controller.video)
@@ -76,6 +77,7 @@ Row {
 
         squareCorners: bar.squareCorners
         compact: true
+        inlinePopup: true
         leadingIcon: "clock"
         comboWidth: Constants.size5Xl * 2
         width: comboWidth

@@ -20,6 +20,8 @@ SettingRowTemplate {
     })
     property bool squareCorners: false
     property bool compact: false
+    property bool inlinePopup: false
+    readonly property Item popupBackground: popupVisible ? internalCombo.popup.background : null
     property string leadingIcon: ""
     readonly property bool popupVisible: internalCombo.popup.visible
     property bool searchable: false
@@ -211,6 +213,8 @@ SettingRowTemplate {
         }
 
         popup: Popup {
+            // Hyprland can blur a separate popup surface, but not an in-window overlay.
+            popupType: !root.inlinePopup && CompositorService.isHyprland && HyprlandService.hyprBlur && HyprlandService.hyprPopupBlur && !HyprlandService.effectsSuspended && Theme.bg.a < 1 ? Popup.Window : Popup.Item
             width: root.compact ? Math.max(internalCombo.width, Constants.size5Xl * 3) : internalCombo.width
             y: root.compact ? -height - Constants.sizeXs : 0
             dim: false
