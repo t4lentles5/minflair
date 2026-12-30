@@ -17,7 +17,8 @@ Item {
     property int dotSpacing: Constants.size2Xs
     readonly property bool circles: !DisplayProfileService.gameModeActive && SettingsService.workspaceStyle !== "dots"
     readonly property bool useKanji: circles && SettingsService.workspaceStyle === "kanji" && !!SettingsService.workspaceKanjiFont
-    readonly property int dotHeight: circles ? Constants.barIndicatorHeight : Constants.sizeXs - Constants.size3Xs
+    readonly property int smallDotHeight: Constants.sizeXs - Constants.size3Xs
+    readonly property int dotHeight: circles ? Constants.barIndicatorHeight : smallDotHeight
     readonly property int activePillWidth: compact ? Constants.sizeLg + Constants.size3Xs : Constants.size2Xl
     readonly property bool usesNumberedWorkspaces: CompositorService.isHyprland
     readonly property string outputName: QsWindow.window?.screen?.name ?? ""
@@ -33,8 +34,25 @@ Item {
     readonly property int slotCount: usesNumberedWorkspaces ? visibleWorkspaceCount : workspaces.length
     readonly property int visibleWorkspaceCount: Math.min(SettingsService.numberOfWorkspaces, Math.max(Math.max(activeWsId, maxOccupiedWsId) + 1, 5))
 
-    function workspaceLabel(position) {
-        if (!useKanji || position > 99)
+    property real animatedPadding: horizontalPadding
+    property real circleProgress: circles ? 1 : 0
+    readonly property real indicatorHeight: smallDotHeight + (Constants.barIndicatorHeight - smallDotHeight) * circleProgress
+
+    Behavior on animatedPadding {
+        NumberAnimation {
+            duration: Constants.animFast
+            easing.type: Easing.InOutSine
+        }
+    }
+    Behavior on circleProgress {
+        NumberAnimation {
+            duration: Constants.animFast
+            easing.type: Easing.InOutSine
+        }
+    }
+
+    function kanjiLabel(position) {
+        if (position > 99)
             return String(position);
 
         const digits = "〇一二三四五六七八九";
@@ -65,7 +83,7 @@ Item {
     Layout.preferredHeight: customHeight
     Layout.preferredWidth: implicitWidth
     Layout.alignment: Qt.AlignVCenter
-    implicitWidth: Math.round(hLayout.implicitWidth + 2 * horizontalPadding)
+    implicitWidth: Math.round(hLayout.implicitWidth + 2 * animatedPadding)
     width: implicitWidth
 
     Rectangle {
@@ -74,7 +92,7 @@ Item {
         anchors.fill: parent
         color: root.bgColor
         radius: DisplayProfileService.gameModeActive ? 0 : height / 2
-        visible: root.bgColor.a > 0
+        visible: color.a > 0
 
         Behavior on color {
             ColorAnimation {
@@ -120,36 +138,66 @@ Item {
 
                 visible: isVisibleSlot
                 opacity: isVisibleSlot ? 1 : 0
-                height: root.dotHeight
-                width: isActive && !root.circles ? root.activePillWidth : root.dotHeight
+                height: root.indicatorHeight
+                property real pillWidth: isActive ? root.activePillWidth : root.smallDotHeight
+                width: pillWidth + (Constants.barIndicatorHeight - pillWidth) * root.circleProgress
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: wsSlot.pillWidth
+                    height: root.smallDotHeight
+                    radius: DisplayProfileService.gameModeActive ? 0 : height / 2
+                    color: wsSlot.isActive ? Theme.accent : wsSlot.hasWindows ? Theme.fg : Theme.muted
+                    opacity: 1 - root.circleProgress
+                    visible: opacity > 0
+                    scale: dotItem.scale
+
+                    Behavior on color {
+                        ColorAnimation { duration: Constants.animNormal }
+                    }
+                }
 
                 Rectangle {
                     id: dotItem
 
                     anchors.centerIn: parent
-                    height: root.dotHeight
-                    width: parent.width
-                    radius: DisplayProfileService.gameModeActive ? 0 : height / 2
-                    color: {
-                        if (!root.circles)
-                            return wsSlot.isActive ? Theme.accent : wsSlot.hasWindows ? Theme.fg : Theme.muted;
-                        return wsSlot.isHovered ? Theme.bgHover : wsSlot.isActive ? Theme.bgAccent : Theme.bgSecondary;
-                    }
+                    height: root.indicatorHeight
+                    width: height
+                    radius: height / 2
+                    color: wsSlot.isHovered ? Theme.bgHover : wsSlot.isActive ? Theme.bgAccent : Theme.bgSecondary
+                    opacity: root.circleProgress
+                    visible: opacity > 0
                     scale: mouseAreaH.pressed ? Constants.controlPressedScale : 1
 
-                    ThemedText {
-                        visible: root.circles
-                        anchors.centerIn: parent
-                        width: parent.width - Constants.size2Xs
-                        height: parent.height
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        text: root.workspaceLabel(wsSlot.position)
-                        color: wsSlot.ink
-                        font.family: root.useKanji ? SettingsService.workspaceKanjiFont : Constants.fontFamily
-                        font.weight: Font.DemiBold
-                        fontSizeMode: Text.Fit
-                        minimumPixelSize: Constants.sizeXs
+                    Repeater {
+                        model: 2
+
+                        ThemedText {
+                            required property int index
+                            readonly property bool kanji: index === 1
+
+                            anchors.centerIn: parent
+                            width: Constants.barIndicatorHeight - Constants.size2Xs
+                            height: Constants.barIndicatorHeight
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            text: kanji ? root.kanjiLabel(wsSlot.position) : String(wsSlot.position)
+                            color: wsSlot.ink
+                            font.family: kanji && SettingsService.workspaceKanjiFont ? SettingsService.workspaceKanjiFont : Constants.fontFamily
+                            font.weight: wsSlot.isActive ? Font.Bold : Font.DemiBold
+                            fontSizeMode: Text.Fit
+                            minimumPixelSize: Constants.sizeXs
+                            property real labelOpacity: root.circles && kanji === root.useKanji ? 1 : 0
+                            visible: opacity > 0
+                            opacity: labelOpacity * root.circleProgress
+
+                            Behavior on labelOpacity {
+                                NumberAnimation {
+                                    duration: Constants.animFast
+                                    easing.type: Easing.InOutSine
+                                }
+                            }
+                        }
                     }
 
                     Behavior on color {
@@ -184,12 +232,11 @@ Item {
                     }
                 }
 
-                Behavior on width {
+                Behavior on pillWidth {
                     NumberAnimation {
                         duration: Constants.animNormal
                         easing.type: Easing.InOutSine
                     }
-
                 }
 
                 Behavior on opacity {
