@@ -125,18 +125,17 @@ Item {
 
             ParallelAnimation {
                 ParallelAnimation {
-                    NumberAnimation {
+                    ScaleAnimator {
                         target: mainStarShape
-                        property: "scale"
                         to: 1
                         duration: Math.round(900 * root.durationFactor)
                         easing.type: Easing.OutBack
                         easing.overshoot: 1.2
                     }
 
-                    NumberAnimation {
+                    RotationAnimator {
                         target: mainStarShape
-                        property: "rotation"
+                        from: -360
                         to: 0
                         duration: Math.round(900 * root.durationFactor)
                         easing.type: Easing.OutBack
@@ -151,18 +150,17 @@ Item {
                     }
 
                     ParallelAnimation {
-                        NumberAnimation {
+                        ScaleAnimator {
                             target: xStarShape
-                            property: "scale"
                             to: 1
                             duration: Math.round(900 * root.durationFactor)
                             easing.type: Easing.OutBack
                             easing.overshoot: 1.2
                         }
 
-                        NumberAnimation {
+                        RotationAnimator {
                             target: xStarShape
-                            property: "rotation"
+                            from: -315
                             to: 45
                             duration: Math.round(900 * root.durationFactor)
                             easing.type: Easing.OutBack
@@ -188,9 +186,8 @@ Item {
             }
 
             ParallelAnimation {
-                NumberAnimation {
+                RotationAnimator {
                     target: mainStarShape
-                    property: "rotation"
                     from: 0
                     to: 90
                     duration: Math.round(400 * root.durationFactor) * 3
@@ -198,9 +195,8 @@ Item {
                     easing.overshoot: 1.2
                 }
 
-                NumberAnimation {
+                RotationAnimator {
                     target: xStarShape
-                    property: "rotation"
                     from: 45
                     to: -45
                     duration: Math.round(400 * root.durationFactor) * 3
