@@ -47,6 +47,10 @@ Item {
     property real hyprScale: 1
     property bool clock24h: true
     property bool clockSeconds: false
+    property var desktopClockAppearance: ({})
+    property bool desktopClockEnabled: false
+    property var desktopClockPositions: ({
+    })
     property bool clockShowDate: true
     property string cursorTheme: "Bibata-Modern-Classic"
     property real niriShellAnimationSpeed: 1
@@ -71,6 +75,36 @@ Item {
     property string workspaceKanjiFont: ""
     property int numberOfWorkspaces: 10
     property string lastLoginAvatar: ""
+
+    function loadDesktopClock(prefs) {
+        const saved = prefs.desktopClockAppearance ?? {};
+        const layout = prefs.desktopClockLayout ?? prefs.desktopClockStyle;
+        if (!layout) {
+            desktopClockAppearance = saved;
+            return;
+        }
+
+        // Flatten the previous layout settings and preserve the active clock's colors.
+        const active = prefs.desktopClockLayout ? saved : saved[layout] ?? {};
+        const vertical = layout === "Vertical";
+        const colors = Object.assign({}, active.textColors);
+        for (const part of ["hours", "minutes", "date", "period"]) {
+            if (!colors[part] || colors[part] === "auto")
+                colors[part] = vertical && part === "date" ? "accent"
+                    : vertical && part === "period" ? "accentComplementary" : "fg";
+        }
+        colors.weekday = colors.date;
+        colors.year = colors.date;
+        colors.seconds = colors.minutes;
+        desktopClockAppearance = {
+            family: active.family ?? "",
+            showBackground: active.showBackground ?? (layout !== "Minimal"),
+            textColors: colors,
+            fontScale: active.fontScale ?? (active.timeSize ? active.timeSize / Constants.size4Xl : 1),
+            radius: saved[layout]?.radius ?? Constants.size2Xl,
+            dateAbove: vertical
+        };
+    }
 
     function saveSettings() {
         saveTimer.restart();
@@ -161,7 +195,7 @@ Item {
     }
     onEnabledKbLayoutsChanged: {
         if (!settingsLoaded)
-            return;
+            return ;
 
         HyprlandService.ensureEnabledLayout();
         saveSettings();
@@ -243,6 +277,20 @@ Item {
 
     }
     onClockSecondsChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onDesktopClockAppearanceChanged: {
+        if (settingsLoaded)
+            saveSettings();
+    }
+    onDesktopClockEnabledChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onDesktopClockPositionsChanged: {
         if (settingsLoaded)
             saveSettings();
 
@@ -402,6 +450,9 @@ Item {
                 "hyprScale": settingsService.hyprScale,
                 "clock24h": settingsService.clock24h,
                 "clockSeconds": settingsService.clockSeconds,
+                "desktopClockAppearance": settingsService.desktopClockAppearance,
+                "desktopClockEnabled": settingsService.desktopClockEnabled,
+                "desktopClockPositions": settingsService.desktopClockPositions,
                 "clockShowDate": settingsService.clockShowDate,
                 "cursorTheme": settingsService.cursorTheme,
                 "cursorSize": settingsService.cursorSize,
@@ -604,6 +655,10 @@ fi"];
                         if (prefs.clockSeconds !== undefined)
                             settingsService.clockSeconds = prefs.clockSeconds;
 
+                        settingsService.loadDesktopClock(prefs);
+                        settingsService.desktopClockEnabled = prefs.desktopClockEnabled === true;
+                        settingsService.desktopClockPositions = prefs.desktopClockPositions || {
+                        };
                         if (prefs.clockShowDate !== undefined)
                             settingsService.clockShowDate = prefs.clockShowDate;
 

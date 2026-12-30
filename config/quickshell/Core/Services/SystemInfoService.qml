@@ -10,6 +10,8 @@ Item {
     property int performanceInterval: 2000
     property string powerProfile: "balanced"
     property bool hasPerformanceProfile: true
+    property bool previewClockSeconds: false
+    readonly property bool desktopClockSeconds: SettingsService.desktopClockEnabled && SettingsService.desktopClockAppearance.showSeconds === true && !DisplayProfileService.gameModeActive
     property date currentTime: systemClock.date
     // Share one clock. Only the seconds label needs every tick.
     readonly property double minuteStart: Math.floor(currentTime.getTime() / 60000) * 60000
@@ -102,7 +104,7 @@ Item {
     SystemClock {
         id: systemClock
 
-        precision: SettingsService.clockSeconds ? SystemClock.Seconds : SystemClock.Minutes
+        precision: SettingsService.clockSeconds || systemInfoService.desktopClockSeconds || systemInfoService.previewClockSeconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 
     Process {

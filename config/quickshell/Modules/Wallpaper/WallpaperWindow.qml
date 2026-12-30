@@ -51,4 +51,22 @@ PanelWindow {
                 || SystemInfoService.powerProfile === "power-saver"
         }
     }
+
+    // Compositor blur needs a separate surface above the wallpaper and below applications.
+    LazyLoader {
+        active: SettingsService.desktopClockEnabled && !root.lockHost && !DisplayProfileService.gameModeActive
+
+        DesktopWidgetWindow {
+            screen: root.screen
+            WlrLayershell.layer: WlrLayer.Bottom
+            focusable: false
+            mask: Region {}
+            clockItem: clock
+
+            DesktopClock {
+                id: clock
+                output: root.screen?.name ?? ""
+            }
+        }
+    }
 }
