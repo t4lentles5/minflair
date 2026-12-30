@@ -2,7 +2,8 @@
 
 MODE="${1:-full}"
 
-if [[ "$MODE" == region ]]; then
+selected_region=""
+if [[ "$MODE" == region || ("$MODE" == ocr && $# -ge 2) ]]; then
   [[ "$2" =~ ^-?[0-9]+,-?[0-9]+[[:space:]][1-9][0-9]*x[1-9][0-9]*$ ]] || exit 1
   selected_region="$2"
 fi
@@ -15,6 +16,26 @@ play_sound() {
     elif command -v pw-play &>/dev/null; then
       pw-play "$sound" >/dev/null 2>&1 &
     fi
+  fi
+}
+
+run_ocr() {
+  local geom="$selected_region" result
+  if [[ -z "$geom" ]]; then
+    geom=$(slurp -d) || return 0
+    [[ -n "$geom" ]] || return 0
+    sleep 0.2
+  fi
+
+  if result=$(
+    set -o pipefail
+    grim -g "$geom" - | tesseract stdin stdout -l eng+spa
+  ) &&
+    [[ -n "$result" ]] && printf '%s\n' "$result" | wl-copy --type 'text/plain;charset=utf-8'; then
+    play_sound
+    qs ipc call osd showMessage "OCR" "Copied" "ocr" 2>/dev/null || true
+  else
+    qs ipc call osd showMessage "OCR" "No text copied" "ocr" 2>/dev/null || true
   fi
 }
 
@@ -40,7 +61,7 @@ if [[ -n "${NIRI_SOCKET:-}" ]]; then
   geometry=()
   case "$MODE" in
   region) geometry=(-g "$selected_region") ;;
-  area | select | area_3s | 3s | area_delay | ocr | clipboard)
+  area | select | area_3s | 3s | area_delay | clipboard)
     geom=$(slurp -d) || exit 0
     [[ -n "$geom" ]] || exit 0
     sleep 0.2
@@ -48,16 +69,9 @@ if [[ -n "${NIRI_SOCKET:-}" ]]; then
     ;;
   esac
 
-  set -o pipefail
   case "$MODE" in
   ocr)
-    if result=$(grim "${geometry[@]}" - | tesseract stdin stdout -l eng+spa) &&
-      [[ -n "$result" ]] && printf '%s\n' "$result" | wl-copy --type 'text/plain;charset=utf-8'; then
-      play_sound
-      qs ipc call osd showMessage "OCR" "Copied" "ocr" 2>/dev/null || true
-    else
-      qs ipc call osd showMessage "OCR" "No text copied" "ocr" 2>/dev/null || true
-    fi
+    run_ocr
     ;;
   clipboard)
     grim "${geometry[@]}" - | wl-copy --type image/png || exit 1
@@ -95,7 +109,7 @@ FILENAME="$DIR/Shot-${TIMESTAMP}.png"
 mkdir -p "$DIR"
 
 # Ensure any dangling slurp instance is terminated
-pkill -x slurp 2>/dev/null
+[[ -n "$selected_region" ]] || pkill -x slurp 2>/dev/null
 
 copy_and_notify() {
   if [ -f "$FILENAME" ]; then
@@ -216,18 +230,7 @@ case "$MODE" in
   ;;
 
 "ocr")
-  geom=$(slurp -d 2>/dev/null)
-  if [ -n "$geom" ]; then
-    sleep 0.2
-    temp_ocr="/tmp/ocr_temp_${TIMESTAMP}.png"
-    grim -g "$geom" "$temp_ocr" 2>/dev/null
-    if [ -f "$temp_ocr" ]; then
-      tesseract "$temp_ocr" stdout -l eng+spa 2>/dev/null | wl-copy
-      qs ipc call osd showMessage "OCR" "Copied" "ocr" 2>/dev/null || true
-      rm -f "$temp_ocr"
-      play_sound
-    fi
-  fi
+  run_ocr
   ;;
 
 *)

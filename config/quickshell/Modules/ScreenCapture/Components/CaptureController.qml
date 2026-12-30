@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import qs.Core.Services
 
 Item {
@@ -67,9 +66,6 @@ Item {
 
         countdown.stop();
         settle.stop();
-        if (selector.running)
-            selector.running = false;
-
     }
 
     function execute(ocr = false) {
@@ -81,20 +77,15 @@ Item {
             dismiss();
             return ;
         }
-        if (ocr) {
-            phase = "dispatch";
-            settle.ocr = true;
-            settle.start();
-        } else if (target === "area") {
+        settle.ocr = ocr;
+        if (ocr || target === "area")
             phase = "selecting";
-            settle.start();
-        } else {
+        else
             beginDelay();
-        }
     }
 
     function beginDelay() {
-        remaining = delaySeconds;
+        remaining = settle.ocr ? 0 : delaySeconds;
         phase = remaining ? "countdown" : "dispatch";
         if (remaining)
             countdown.start();
@@ -102,23 +93,13 @@ Item {
             settle.start();
     }
 
-    Process {
-        id: selector
+    Variants {
+        model: root.phase === "selecting" ? Quickshell.screens : []
 
-        // slurp reads predefined regions from stdin when it receives a pipe.
-        command: ["sh", "-c", "exec slurp -d -f '%x,%y %wx%h' </dev/null"]
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (root.phase !== "selecting")
-                    return ;
-
-                const region = text.trim();
-                if (!/^-?\d+,-?\d+ [1-9]\d*x[1-9]\d*$/.test(region)) {
-                    root.dismiss();
-                    return ;
-                }
-                root.geometry = region;
+        delegate: AreaSelector {
+            onCancelled: root.dismiss()
+            onSelected: (geometry) => {
+                root.geometry = geometry;
                 root.beginDelay();
             }
         }
@@ -147,10 +128,6 @@ Item {
 
         interval: 100
         onTriggered: {
-            if (root.phase === "selecting") {
-                selector.running = true;
-                return ;
-            }
             if (root.phase !== "dispatch" || root.busy) {
                 root.dismiss();
                 return ;
@@ -164,10 +141,10 @@ Item {
                 RecorderService.toggle(args);
             } else {
                 const args = ["bash", Quickshell.shellDir + "/Modules/ScreenCapture/scripts/screenshot.sh"];
-                if (region && !ocr)
-                    args.push("region", root.geometry);
+                if (ocr || region)
+                    args.push(ocr ? "ocr" : "region", root.geometry);
                 else
-                    args.push(ocr ? "ocr" : root.target);
+                    args.push(root.target);
                 Quickshell.execDetached(args);
             }
             root.dismiss();

@@ -37,6 +37,8 @@ QtObject {
     // Shared control geometry and interaction states.
     readonly property int connectionListMinHeight: size4Xl * 2
     readonly property int hairline: 1
+    readonly property real captureDimOpacity: 0.28
+    readonly property real captureGuideOpacity: 0.5
     readonly property int captionSize: 11
     readonly property real sectionLetterSpacing: 0.8
     readonly property real blurFadeThreshold: 0.45
