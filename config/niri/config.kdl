@@ -497,6 +497,7 @@ binds {
     Mod+D repeat=false hotkey-overlay-title="Open the Minflair Launcher" { spawn "qs" "ipc" "call" "widgets" "toggle" "launcher"; }
     Ctrl+Alt+V repeat=false hotkey-overlay-title="Open Clipboard History" { spawn "qs" "ipc" "call" "widgets" "toggle" "clipboard"; }
     Ctrl+Alt+W repeat=false hotkey-overlay-title="Open the Wallpaper Selector" { spawn "qs" "ipc" "call" "widgets" "toggle" "wallpaper"; }
+    Mod+Shift+W repeat=false hotkey-overlay-title="Edit Desktop Widgets" { spawn "qs" "ipc" "call" "widgets" "editDesktop"; }
     Super+Alt+L repeat=false hotkey-overlay-title="Lock the Screen" { spawn-sh r#"exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/Scripts/system/lock-session.sh""#; }
     Ctrl+Alt+X repeat=false hotkey-overlay-title="Open the Power Menu" { spawn "qs" "ipc" "call" "widgets" "toggle" "powerMenu"; }
     Mod+Shift+S repeat=false hotkey-overlay-title="Open the Capture Menu" { spawn "qs" "ipc" "call" "widgets" "toggle" "screenshot"; }
