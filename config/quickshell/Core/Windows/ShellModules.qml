@@ -21,6 +21,20 @@ Item {
 
     required property NotificationService notificationService
 
+    LazyLoader {
+        id: desktopEditorLoader
+
+        property bool keepAlive: false
+
+        active: AppState.editingDesktop || keepAlive
+
+        DesktopEditor {
+            Component.onCompleted: desktopEditorLoader.keepAlive = true
+            onFullyClosed: desktopEditorLoader.keepAlive = false
+        }
+
+    }
+
     // Bar & media sockets
     WidgetLoader {
         widgetId: "dashboard"

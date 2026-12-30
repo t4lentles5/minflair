@@ -10,6 +10,7 @@ Item {
 
     id: appState
 
+    property bool editingDesktop: false
     property string activeWidget: ""
     property string lastCaptureTarget: "full"
     property var activeWidgetsList: []
@@ -53,6 +54,12 @@ Item {
 
     signal toggleWidget(string widgetId)
     signal openWidget(string widgetId)
+
+    function editDesktop() {
+        if (!DisplayProfileService.gameModeActive && SettingsService.settingsLoaded)
+            editingDesktop = true;
+
+    }
 
     function switchBarStyle(style) {
         if (style === selectedBarStyle)
@@ -356,6 +363,16 @@ Item {
     }
     onOpenWidget: (widgetId) => {
         openWidgetInternal(widgetId);
+    }
+
+    Connections {
+        function onGameModeActiveChanged() {
+            if (DisplayProfileService.gameModeActive)
+                appState.editingDesktop = false;
+
+        }
+
+        target: DisplayProfileService
     }
 
     SequentialAnimation {

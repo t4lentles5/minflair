@@ -71,6 +71,13 @@ ShellRoot {
             AppState.closeWidget(widgetId);
         }
 
+        function editDesktop() {
+            if (AppState.editingDesktop)
+                AppState.editingDesktop = false;
+            else
+                AppState.editDesktop();
+        }
+
         target: "widgets"
     }
 

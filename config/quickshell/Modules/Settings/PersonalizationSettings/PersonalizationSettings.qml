@@ -193,6 +193,26 @@ AppContainer {
 
     AppGroup {
         sentenceCaseTitle: true
+        title: "Desktop Widgets"
+        icon: "clock"
+
+        SettingToggle {
+            label: "Desktop Clock"
+            description: "Show the clock and date on each screen outside Game Mode."
+            bindTarget: SettingsService
+            bindProperty: "desktopClockEnabled"
+        }
+
+        ThemedButton {
+            text: "Edit Desktop"
+            disabled: DisplayProfileService.gameModeActive
+            onClicked: AppState.editDesktop()
+        }
+
+    }
+
+    AppGroup {
+        sentenceCaseTitle: true
         title: "Fonts"
         icon: "font"
 
