@@ -6,6 +6,13 @@ pragma Singleton
 QtObject {
     id: root
 
+    readonly property int barCenterReserve: Constants.size5Xl * 3
+    readonly property int barMetersMinWidth: 1152
+    readonly property int barAppMinWidth: 960
+    readonly property int barAppMaxWidth: Constants.size5Xl * 2
+    readonly property int barTrayWidth: Constants.size5Xl * 3
+    readonly property int barMediaWidth: Constants.sizeXl + Constants.sizeXs + Constants.sizeMd
+    readonly property int edgeBarRadius: Constants.size4Xl / 2
     property var _styles: ({
         "convex": {
             "hasFrame": true,

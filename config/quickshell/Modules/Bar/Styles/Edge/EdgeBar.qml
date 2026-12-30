@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Core
+import qs.Modules.Bar
 import qs.Modules.Bar.Components
 import qs.Modules.Bar.Styles.Convex
 
@@ -16,7 +17,7 @@ ConvexDrawerShape {
     readonly property var blurShape: null
 
     edge: Qt.TopEdge
-    cornerRadius: Constants.edgeBarRadius
+    cornerRadius: BarStyleConfig.edgeBarRadius
 
     BarLeftSection {
         id: leftSection

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.Core
+import qs.Modules.Bar
 
 // Follow the top drawer's rounded body and both concave joins.
 Region {
@@ -8,7 +9,7 @@ Region {
 
     required property Item bar
     required property bool shown
-    readonly property int flare: Constants.edgeBarRadius
+    readonly property int flare: BarStyleConfig.edgeBarRadius
     readonly property int arcHeight: Math.round(bar.activeItem?.ry ?? 0)
 
     y: bar.y

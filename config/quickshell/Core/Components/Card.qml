@@ -39,7 +39,7 @@ Rectangle {
     }
     color: root.backgroundColor
     radius: root.cardRadius
-    scale: enabled && interactionPressed ? Constants.cardPressedScale : 1
+    scale: enabled && interactionPressed ? 0.985 : 1
 
     Item {
         id: innerContainer

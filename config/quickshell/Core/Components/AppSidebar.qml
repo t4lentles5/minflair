@@ -17,9 +17,9 @@ Rectangle {
         navigation.contentY = 0;
     }
 
-    Layout.preferredWidth: Constants.appSidebarWidth
-    Layout.minimumWidth: Constants.appSidebarWidth
-    Layout.maximumWidth: Constants.appSidebarWidth
+    Layout.preferredWidth: PanelMetrics.appSidebarWidth
+    Layout.minimumWidth: PanelMetrics.appSidebarWidth
+    Layout.maximumWidth: PanelMetrics.appSidebarWidth
     Layout.fillHeight: true
     color: Theme.bgTertiary
 

@@ -42,7 +42,7 @@ Item {
     // A sleeping or disconnected monitor may never present another frame.
     Timer {
         id: frameTimeout
-        interval: Constants.lockFrameTimeout
+        interval: 100
         onTriggered: lockManager.locked = false
     }
 

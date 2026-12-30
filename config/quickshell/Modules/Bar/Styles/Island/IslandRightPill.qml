@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.Core
 import qs.Core.Components
 import qs.Core.Services
+import qs.Modules.Bar
 import qs.Modules.Bar.Components
 
 IslandBackground {
@@ -20,7 +21,7 @@ IslandBackground {
     readonly property bool isMusicActive: showMedia && MprisService.isPlaying
     readonly property bool showTray: SettingsService.islandShowTray && trayGroup.available
     readonly property real artSize: Constants.sizeXl
-    readonly property real mediaW: isMusicActive ? Constants.barMediaWidth : artSize
+    readonly property real mediaW: isMusicActive ? BarStyleConfig.barMediaWidth : artSize
     readonly property real sidePadding: Constants.sizeXs
     readonly property real targetIdleW: sidePadding * 2 + mediaW + (showTray ? islandBar.idleSpacing + trayGroup.implicitWidth : 0) + (meters.active ? islandBar.idleSpacing + meters.implicitWidth : 0)
     property real smoothIdleW: targetIdleW
@@ -69,7 +70,7 @@ IslandBackground {
             Loader {
                 id: meters
 
-                active: SettingsService.barShowMeters && !islandBar.singlePill && islandBar.width >= Constants.barMetersMinWidth
+                active: SettingsService.barShowMeters && !islandBar.singlePill && islandBar.width >= BarStyleConfig.barMetersMinWidth
                 visible: active
 
                 sourceComponent: BarMeters {
@@ -91,7 +92,7 @@ IslandBackground {
             TrayCapsule {
                 id: trayGroup
 
-                maximumWidth: Constants.barAppMaxWidth
+                maximumWidth: BarStyleConfig.barAppMaxWidth
                 visible: root.showTray
             }
 

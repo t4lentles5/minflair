@@ -31,7 +31,7 @@ Rectangle {
         anchors.centerIn: parent
         icon: "tune"
         iconColor: root.isActive ? Theme.opaqueBg : Theme.fg
-        iconSize: DisplayProfileService.gameModeActive ? Constants.sizeLg : Constants.barPaddedIconSize
+        iconSize: DisplayProfileService.gameModeActive ? Constants.sizeLg : Constants.paddedIconSize
         flat: true
 
         Behavior on iconColor {

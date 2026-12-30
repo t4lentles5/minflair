@@ -17,8 +17,8 @@ AppContainer {
         readonly property bool gaming: DisplayProfileService.gameModeActive
         readonly property size frame: gaming ? ProfileService.gamingFrame : ProfileService.verticalFrame
         readonly property bool measured: frame.width > 0 && (gaming || ProfileService.verticalStyle === SettingsService.barStyle)
-        readonly property int defaultWidth: gaming ? Constants.profileCardWidth : Constants.dashboardColumnWidth + (SettingsService.barConvexMode ? Constants.sizeXs : 0)
-        property size cardSize: Qt.size(Constants.dashboardColumnWidth, Constants.profileBannerHeight)
+        readonly property int defaultWidth: gaming ? PanelMetrics.profileCardWidth : PanelMetrics.dashboardColumnWidth + (SettingsService.barConvexMode ? Constants.sizeXs : 0)
+        property size cardSize: Qt.size(PanelMetrics.dashboardColumnWidth, PanelMetrics.profileBannerHeight)
         readonly property real factor: Math.min(1, width / card.width)
 
         Layout.fillWidth: true
@@ -43,7 +43,7 @@ AppContainer {
         // Keep the decoder size stable while another tab changes the bar style.
         Binding on cardSize {
             when: preview.visible
-            value: preview.measured ? preview.frame : Qt.size(preview.defaultWidth, Constants.profileBannerHeight)
+            value: preview.measured ? preview.frame : Qt.size(preview.defaultWidth, PanelMetrics.profileBannerHeight)
             restoreMode: Binding.RestoreNone
         }
 
@@ -94,7 +94,7 @@ AppContainer {
             Item {
                 ProfileAvatar {
                     x: Constants.sizeLg * parent.width / card.width
-                    width: Constants.profileAvatarSize * parent.width / card.width
+                    width: PanelMetrics.profileAvatarSize * parent.width / card.width
                     y: parent.height - height / 2
                 }
 

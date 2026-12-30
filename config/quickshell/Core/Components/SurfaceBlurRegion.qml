@@ -10,6 +10,6 @@ Region {
     property real cornerRadius: 0
 
     // Only gate the fade, so translucent themes keep their blur.
-    item: surfaceItem && surfaceItem.visible && backgroundColor.a > 0 && surfaceItem.opacity >= Constants.blurFadeThreshold ? surfaceItem : null
+    item: surfaceItem && surfaceItem.visible && backgroundColor.a > 0 && surfaceItem.opacity >= PanelMetrics.blurFadeThreshold ? surfaceItem : null
     radius: Math.round(cornerRadius)
 }

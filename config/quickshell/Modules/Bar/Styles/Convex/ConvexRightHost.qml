@@ -147,14 +147,14 @@ Item {
         // Exact original dimensions per widget
         contentWidth: {
             if (root.displayedWidgetId === "controlCenter")
-                return controls.item?.implicitWidth || Constants.controlCenterWidth;
+                return controls.item?.implicitWidth || PanelMetrics.controlCenterWidth;
 
             if (root.displayedWidgetId === "notificationsCenter")
                 return notifications.item?.implicitWidth || 400;
 
             if (root.displayedWidgetId.startsWith("systemTray_"))
                 return SettingsService.barEdgeMode
-                    ? Math.max(Constants.appSidebarWidth, Math.min(Constants.edgeTrayMaxWidth, tray.item?.implicitWidth ?? 0))
+                    ? Math.max(PanelMetrics.appSidebarWidth, Math.min(340, tray.item?.implicitWidth ?? 0))
                     : 300;
 
             return 500;
@@ -164,11 +164,11 @@ Item {
                 return controls.item?.implicitHeight || 600;
 
             if (root.displayedWidgetId === "notificationsCenter")
-                return Constants.notificationCenterHeight;
+                return PanelMetrics.notificationCenterHeight;
 
             if (root.displayedWidgetId.startsWith("systemTray_"))
                 return SettingsService.barEdgeMode
-                    ? Math.max(Constants.edgeTrayMinHeight, Math.min(Constants.edgeTrayMaxHeight, tray.item?.implicitHeight ?? 0))
+                    ? Math.max(120, Math.min(380, tray.item?.implicitHeight ?? 0))
                     : 340;
 
             return 600;

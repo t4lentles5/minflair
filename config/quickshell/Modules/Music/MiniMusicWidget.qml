@@ -47,7 +47,7 @@ Item {
 
                     anchors.fill: parent
                     source: MprisService.activePlayer ? (MprisService.activePlayer.trackArtUrl || "") : ""
-                    sourceSize: Constants.musicCoverSourceSize
+                    sourceSize: MprisService.musicCoverSourceSize
                     fillMode: Image.PreserveAspectCrop
                     autoTransform: true
                     mipmap: true

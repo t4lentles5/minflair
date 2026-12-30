@@ -7,6 +7,7 @@ import qs.Core.Components
 Card {
     id: depsRoot
 
+    required property int specsWidth
     property var parsedInfo: ({
     })
     readonly property var requiredPackages: packages("Depends On")
@@ -163,7 +164,7 @@ Card {
                         ThemedText {
                             text: optionalRow.modelData.name
                             textFormat: Text.PlainText
-                            Layout.preferredWidth: Constants.packageSpecsWidth / 2
+                            Layout.preferredWidth: depsRoot.specsWidth / 2
                             wrapMode: Text.Wrap
                         }
 

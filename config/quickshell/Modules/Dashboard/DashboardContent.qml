@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.Core
+import qs.Core.Components
 import qs.Core.Services
 
 GridLayout {
@@ -23,7 +24,7 @@ GridLayout {
     columns: isVertical ? 1 : 2
     rowSpacing: Constants.panelCardSpacing
     columnSpacing: Constants.panelCardSpacing
-    implicitWidth: isVertical ? Constants.dashboardColumnWidth : header.implicitWidth + github.implicitWidth + columnSpacing
+    implicitWidth: isVertical ? PanelMetrics.dashboardColumnWidth : header.implicitWidth + github.implicitWidth + columnSpacing
     implicitHeight: isVertical ? leftHeight + rowSpacing + activityColumn.implicitHeight : Math.max(leftHeight, activityColumn.implicitHeight)
 
     ColumnLayout {

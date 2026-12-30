@@ -15,7 +15,7 @@ ColumnLayout {
 
     Rectangle {
         Layout.alignment: Qt.AlignHCenter
-        Layout.preferredWidth: Math.min(root.width, Constants.cropStageHeight * root.ratio)
+        Layout.preferredWidth: Math.min(root.width, (Constants.cropEditorWidth / 2) * root.ratio)
         Layout.preferredHeight: width / root.ratio
         color: Theme.black
         clip: true

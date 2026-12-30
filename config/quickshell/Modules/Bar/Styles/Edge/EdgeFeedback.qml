@@ -75,7 +75,7 @@ Item {
 
             SliderTrack {
                 visible: OsdService.showProgress
-                Layout.preferredWidth: Constants.quickTileWidth
+                Layout.preferredWidth: PanelMetrics.quickTileWidth
                 position: OsdService.level
                 fillColor: OsdService.isMuted ? Theme.muted : Theme.accent
             }

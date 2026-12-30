@@ -4,6 +4,8 @@ import qs.Core
 Rectangle {
     id: root
 
+    readonly property int entryDuration: Math.round(700 * Constants.durationFactor)
+    readonly property color surfaceColor: Qt.alpha(Theme.opaqueBg, 0.68)
     readonly property alias wallpaperHost: background.wallpaperHost
     required property var controller
     property bool active: false
@@ -26,7 +28,7 @@ Rectangle {
 
     }
     Component.onCompleted: {
-        if (!Constants.lockEntryDuration)
+        if (!root.entryDuration)
             entryProgress = 1;
         else if (entryReady)
             entry.start();
@@ -63,14 +65,14 @@ Rectangle {
         property: "entryProgress"
         onStarted: entryFallback.stop()
         to: 1
-        duration: Constants.lockEntryDuration
+        duration: root.entryDuration
         easing.type: Easing.InOutSine
     }
 
     Timer {
         id: idle
 
-        interval: Constants.lockIdleDelay
+        interval: 12000
         onTriggered: {
             if (root.controller.authenticating) {
                 restart();
@@ -124,6 +126,7 @@ Rectangle {
         LockControls {
             id: controls
 
+            surfaceColor: root.surfaceColor
             z: 1
             anchors.fill: parent
             anchors.margins: Constants.size2Xl
@@ -139,6 +142,7 @@ Rectangle {
             ClockGroup {
                 id: clockGroup
 
+                inputWidth: auth.width
                 active: root.active
                 anchors.horizontalCenter: parent.horizontalCenter
             }
@@ -146,8 +150,9 @@ Rectangle {
             AuthBox {
                 id: auth
 
+                surfaceColor: root.surfaceColor
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Constants.lockInputWidth
+                width: Constants.size5Xl * 6
                 opacity: root.active ? 1 : 0
                 capsLockActive: root.controller.capsLockActive
                 authFailed: root.controller.authFailed

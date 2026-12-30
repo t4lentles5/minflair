@@ -60,7 +60,7 @@ Rectangle {
 
         anchors.centerIn: parent
         spacing: Constants.sizeXs
-        scale: root.enabled && !root.disabled && buttonMouse.containsMouse && !buttonMouse.pressed ? Constants.buttonContentHoverScale : 1
+        scale: root.enabled && !root.disabled && buttonMouse.containsMouse && !buttonMouse.pressed ? 1.025 : 1
 
         SvgIcon {
             visible: root.icon !== ""

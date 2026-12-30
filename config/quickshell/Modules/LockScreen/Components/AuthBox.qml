@@ -8,6 +8,7 @@ import qs.Core.Services
 ColumnLayout {
     id: root
 
+    required property color surfaceColor
     required property bool capsLockActive
     required property bool authFailed
     required property bool authenticating
@@ -52,7 +53,7 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: Math.max(Constants.size5Xl, submit.implicitHeight + Constants.sizeSm)
         radius: height / 2
-        color: Qt.alpha(Theme.opaqueBg, Constants.lockSurfaceOpacity)
+        color: root.surfaceColor
         border.width: Constants.hairline
         border.color: root.authFailed ? Theme.accentComplementary : Theme.border
 

@@ -7,7 +7,7 @@ import qs.Core.Services
 Item {
     id: root
 
-    property int coverHeight: Constants.profileBannerHeight
+    property int coverHeight: PanelMetrics.profileBannerHeight
     readonly property real bannerHeight: cover.height
     property bool editing: false
     property bool mediaEnabled: true
@@ -16,7 +16,7 @@ Item {
 
     signal imageClicked(string kind)
 
-    implicitWidth: Constants.profileCardWidth
+    implicitWidth: PanelMetrics.profileCardWidth
     implicitHeight: details.y + details.height
 
     HoverHandler {

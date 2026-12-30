@@ -7,6 +7,7 @@ import qs.Core.Components
 ColumnLayout {
     id: root
 
+    readonly property int actionHeight: Constants.size3Xl - Constants.size3Xs
     property string titleText: ""
     property string subtitleText: ""
     property string detailText: ""
@@ -49,7 +50,7 @@ ColumnLayout {
 
             Item {
                 Layout.fillWidth: true
-                implicitHeight: Constants.deviceRowHeight
+                implicitHeight: Constants.size5Xl + Constants.sizeSm
 
                 MouseArea {
                     anchors.fill: parent
@@ -231,7 +232,7 @@ ColumnLayout {
 
                         Rectangle {
                             Layout.fillWidth: true
-                            implicitHeight: Constants.deviceProgressHeight
+                            implicitHeight: 3
                             radius: Constants.size3Xs
                             color: Theme.bgSecondary
                             visible: modelData.progress !== undefined
@@ -269,7 +270,7 @@ ColumnLayout {
 
                         Rectangle {
                             implicitWidth: actionText.implicitWidth + Constants.sizeSm
-                            implicitHeight: Constants.deviceActionHeight
+                            implicitHeight: root.actionHeight
                             radius: Constants.sizeXs
                             color: actionHover.hovered ? Theme.bgSecondary : Theme.bgTertiary
                             border.width: Constants.hairline
@@ -321,7 +322,7 @@ ColumnLayout {
 
                 Rectangle {
                     implicitWidth: primaryLabel.implicitWidth + Constants.sizeLg
-                    implicitHeight: Constants.deviceActionHeight
+                    implicitHeight: root.actionHeight
                     radius: Constants.sizeXs
                     color: primaryHover.hovered ? Theme.bgSecondary : Theme.bgTertiary
                     border.width: Constants.hairline

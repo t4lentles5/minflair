@@ -30,7 +30,7 @@ Rectangle {
 
     Layout.fillWidth: true
     Layout.fillHeight: expanded
-    implicitHeight: expanded ? Math.max(listColumn.implicitHeight, Constants.connectionListMinHeight) : 0
+    implicitHeight: expanded ? Math.max(listColumn.implicitHeight, Constants.size4Xl * 2) : 0
     opacity: expanded ? 1 : 0
     visible: opacity > 0
     clip: true

@@ -23,7 +23,7 @@ Rectangle {
     Accessible.description: subtitle
     Layout.fillWidth: true
     implicitHeight: Math.max(Constants.size4Xl + 2 * Constants.sizeXs, labels.implicitHeight + 2 * Constants.sizeXs)
-    implicitWidth: Constants.quickTileWidth
+    implicitWidth: PanelMetrics.quickTileWidth
     radius: Constants.sizeSm
     color: highlighted ? Theme.bgSecondary : Theme.bgTertiary
     border.width: Constants.hairline

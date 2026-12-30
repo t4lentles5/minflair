@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs.Core
+import qs.Modules.Bar
 import qs.Core.Components
 import qs.Core.Services
 
@@ -33,7 +34,7 @@ RowLayout {
     ThemedText {
         text: root.shellTitle || root.entry?.name || root.appId.split(".").pop() || "Desktop"
         font.weight: Font.DemiBold
-        Layout.maximumWidth: root.shellTitle ? 2 * Constants.barAppMaxWidth : Constants.barAppMaxWidth
+        Layout.maximumWidth: root.shellTitle ? 2 * BarStyleConfig.barAppMaxWidth : BarStyleConfig.barAppMaxWidth
         elide: Text.ElideRight
     }
 }

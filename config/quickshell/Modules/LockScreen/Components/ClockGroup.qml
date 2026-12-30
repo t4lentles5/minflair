@@ -8,6 +8,7 @@ import qs.Modules.Bar.Components
 ColumnLayout {
     id: root
 
+    required property int inputWidth
     required property bool active
     readonly property real musicHeight: music.visible ? music.anchors.topMargin + music.height : 0
 
@@ -16,7 +17,7 @@ ColumnLayout {
     ThemedText {
         Layout.alignment: Qt.AlignHCenter
         text: SystemInfoService.clockTime
-        customSize: Constants.lockClockSize
+        customSize: Constants.size5Xl * 2 + Constants.sizeLg
         font.weight: Font.Light
     }
 
@@ -51,7 +52,7 @@ ColumnLayout {
             ThemedText {
                 id: track
 
-                Layout.maximumWidth: Constants.lockInputWidth - Constants.size3Xl
+                Layout.maximumWidth: root.inputWidth - Constants.size3Xl
                 text: MprisService.trackTitle
                 textFormat: Text.PlainText
                 maximumLineCount: 1

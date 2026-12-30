@@ -16,7 +16,7 @@ Rectangle {
     property QtObject mainBar: null
     property real sidePadding: Constants.size3Xl
     property real contentMargin: Constants.sizeLg
-    readonly property bool roomForMeters: (mainBar?.width ?? 0) >= Constants.barMetersMinWidth
+    readonly property bool roomForMeters: (mainBar?.width ?? 0) >= BarStyleConfig.barMetersMinWidth
     readonly property real targetWidth: contentRow.implicitWidth + root.sidePadding
 
     height: parent ? parent.height : implicitHeight
@@ -47,7 +47,7 @@ Rectangle {
         }
 
         TrayCapsule {
-            maximumWidth: root.roomForMeters ? Constants.barTrayWidth : Constants.size5Xl
+            maximumWidth: root.roomForMeters ? BarStyleConfig.barTrayWidth : Constants.size5Xl
             Layout.rightMargin: Constants.size2Xs
         }
 

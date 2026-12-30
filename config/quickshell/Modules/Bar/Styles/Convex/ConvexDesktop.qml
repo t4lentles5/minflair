@@ -179,7 +179,7 @@ PanelWindow {
             anchors.top: parent.top
             anchors.topMargin: -(1 - root.slideProgress) * (height + Constants.sizeXs)
             anchors.horizontalCenter: parent.horizontalCenter
-            width: SettingsService.barEdgeMode ? Math.round(parent.width * Constants.edgeBarWidthRatio) : parent.width
+            width: SettingsService.barEdgeMode ? Math.round(parent.width * 0.85) : parent.width
             height: (activeItem && (activeItem.centerHeight || 0) > root.barHeight) ? activeItem.centerHeight : root.barHeight
             transformOrigin: Item.Top
             opacity: root.fsTransitionProg
@@ -243,7 +243,7 @@ PanelWindow {
         readonly property bool tracking: CompositorService.isNiri || (HyprlandService.shellBlurActive && root.desktopActive)
         readonly property var barShape: tracking ? barContainer.activeItem?.blurShape : null
         readonly property bool barVisible: root.desktopActive && !!barShape
-            && Theme.bg.a > 0 && barContainer.opacity >= Constants.blurFadeThreshold
+            && Theme.bg.a > 0 && barContainer.opacity >= PanelMetrics.blurFadeThreshold
 
         EdgeBarRegion {
             bar: barContainer
@@ -253,7 +253,7 @@ PanelWindow {
         // The frame is a rounded cutout. Subtract it before adding the panels.
         Region {
             id: frameBlur
-            readonly property bool shown: convexBlur.tracking && root.desktopActive && Theme.bg.a > 0 && shellFrameContainer.opacity >= Constants.blurFadeThreshold
+            readonly property bool shown: convexBlur.tracking && root.desktopActive && Theme.bg.a > 0 && shellFrameContainer.opacity >= PanelMetrics.blurFadeThreshold
             readonly property real bezel: shellFrameContainer.bezelSize * shellFrameContainer.fsTransitionProg
             readonly property real offset: shellFrameContainer.expandOffset
             y: shellFrameContainer.y

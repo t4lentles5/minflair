@@ -2,12 +2,13 @@ import QtQuick
 import QtQuick.Layouts
 import qs.Core
 import qs.Core.Components
+import qs.Modules.Bar
 
 Rectangle {
     id: root
 
     property bool expanded: true
-    property int maximumWidth: Constants.barTrayWidth
+    property int maximumWidth: BarStyleConfig.barTrayWidth
     readonly property bool available: tray.shouldShow
     property real trayWidth: expanded ? tray.implicitWidth : 0
 

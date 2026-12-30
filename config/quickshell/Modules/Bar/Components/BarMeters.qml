@@ -74,7 +74,7 @@ Row {
             anchors.centerIn: parent
             icon: meter.glyph
             flat: true
-            iconSize: meter.audio || meter.glyph === "battery" ? Constants.barPaddedIconSize : Constants.sizeLg
+            iconSize: meter.audio || meter.glyph === "battery" ? Constants.paddedIconSize : Constants.sizeLg
         }
 
         MouseArea {

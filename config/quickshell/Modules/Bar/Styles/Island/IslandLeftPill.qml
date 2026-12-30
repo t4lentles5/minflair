@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.Core
 import qs.Core.Components
 import qs.Core.Services
+import qs.Modules.Bar
 import qs.Modules.Bar.Components
 
 IslandBackground {
@@ -87,7 +88,7 @@ IslandBackground {
 
                 Layout.alignment: Qt.AlignVCenter
                 compact: true
-                availableWidth: islandBar.width / 2 - Constants.barCenterReserve - root.logoGlyphW - (appLabel.visible ? appLabel.implicitWidth + islandBar.idleSpacing : 0)
+                availableWidth: islandBar.width / 2 - BarStyleConfig.barCenterReserve - root.logoGlyphW - (appLabel.visible ? appLabel.implicitWidth + islandBar.idleSpacing : 0)
                 containerPadding: 0
                 dotSpacing: islandBar.idleSpacing
                 visible: root.showWorkspaces
@@ -96,7 +97,7 @@ IslandBackground {
             ActiveApp {
                 id: appLabel
 
-                visible: SettingsService.barShowApp && !islandBar.singlePill && islandBar.width > Constants.barAppMinWidth
+                visible: SettingsService.barShowApp && !islandBar.singlePill && islandBar.width > BarStyleConfig.barAppMinWidth
             }
 
         }

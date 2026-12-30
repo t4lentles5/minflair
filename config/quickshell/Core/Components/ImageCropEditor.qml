@@ -66,7 +66,7 @@ Popup {
 
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(Constants.cropStageHeight, root.parent.height * 0.42)
+            Layout.preferredHeight: Math.min(Constants.cropEditorWidth / 2, root.parent.height * 0.42)
             color: Theme.bgSecondary
             clip: true
 

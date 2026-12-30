@@ -110,7 +110,7 @@ Item {
 
     }
     implicitWidth: 400
-    implicitHeight: Constants.notificationCenterHeight
+    implicitHeight: PanelMetrics.notificationCenterHeight
 
     ColumnLayout {
         anchors.fill: parent

@@ -148,7 +148,7 @@ Item {
                     enabled: root.acceptWheel && internalSlider.enabled
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                     onWheel: (event) => {
-                        let step = (root.to - root.from) / Constants.sliderWheelSteps;
+                        let step = (root.to - root.from) / 20;
                         if (root.stepSize > 0 && root.stepSize > step)
                             step = root.stepSize;
 
@@ -190,7 +190,7 @@ Item {
                     opacity: internalSlider.enabled && (internalSlider.pressed || sliderHover.hovered) ? 1 : 0
                     radius: height / 2
                     color: track.endColor
-                    scale: internalSlider.pressed ? Constants.sliderHandlePressedScale : (sliderHover.hovered ? Constants.sliderHandleHoverScale : 1)
+                    scale: internalSlider.pressed ? 1.15 : (sliderHover.hovered ? 1.08 : 1)
                     transformOrigin: Item.Center
 
                     Behavior on opacity {
@@ -228,7 +228,7 @@ Item {
                 color: (root.enabled && !root.isMuted) ? Theme.fg : Theme.muted
                 visible: root.showValue && !root.showHeaderValue
                 Layout.alignment: Qt.AlignVCenter
-                Layout.preferredWidth: Constants.sliderValueWidth
+                Layout.preferredWidth: 38
                 horizontalAlignment: Text.AlignRight
             }
 

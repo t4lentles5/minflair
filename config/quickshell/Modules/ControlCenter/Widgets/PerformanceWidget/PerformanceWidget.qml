@@ -62,7 +62,7 @@ Card {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         width: comboWidth
-        comboWidth: Constants.powerProfileWidth
+        comboWidth: 140
         model: root.profilesList
         Component.onCompleted: {
             for (let i = 0; i < root.profilesList.length; i++) {

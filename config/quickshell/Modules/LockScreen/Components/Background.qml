@@ -6,6 +6,8 @@ import qs.Core.Components
 Rectangle {
     id: root
 
+    readonly property color edgeColor: Qt.alpha(Theme.opaqueBg, 0.48)
+
     required property bool active
     required property real entryProgress
     required property real exitProgress
@@ -50,7 +52,7 @@ Rectangle {
         }
 
         readonly property real depth: (1 - root.entryProgress * (1 - root.focusProgress)) * (1 - root.exitProgress)
-        scale: 1 + (Constants.profileBannerHoverScale - 1) * depth
+        scale: 1 + 0.03 * depth
         layer.enabled: depth > 0
         layer.effect: MultiEffect {
             blurEnabled: true
@@ -63,9 +65,9 @@ Rectangle {
         anchors.fill: parent
         opacity: 1 - root.exitProgress
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.alpha(Theme.opaqueBg, Constants.lockEdgeOpacity) }
-            GradientStop { position: 0.5; color: Qt.alpha(Theme.opaqueBg, Constants.lockCenterOpacity) }
-            GradientStop { position: 1; color: Qt.alpha(Theme.opaqueBg, Constants.lockEdgeOpacity) }
+            GradientStop { position: 0; color: root.edgeColor }
+            GradientStop { position: 0.5; color: Qt.alpha(Theme.opaqueBg, 0.66) }
+            GradientStop { position: 1; color: root.edgeColor }
         }
     }
 }

@@ -9,6 +9,9 @@ pragma Singleton
 Item {
     id: root
 
+    // Keep both cover views on the same decoded image cache key.
+    readonly property size musicCoverSourceSize: Qt.size(256, 256)
+
     readonly property int positionInterval: 1000
     property var managedPlayers: []
     property var availablePlayers: []

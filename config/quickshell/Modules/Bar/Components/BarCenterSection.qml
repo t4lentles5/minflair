@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.Core
 import qs.Core.Components
 import qs.Core.Services
+import qs.Modules.Bar
 import qs.Modules.Bar.Components
 import qs.Modules.Bar.Styles.Island
 
@@ -52,7 +53,7 @@ AnimatedBarItem {
             id: slot2
 
             readonly property bool shouldShow: MprisService.hasTrack
-            readonly property real targetWidth: MprisService.isPlaying ? Constants.barMediaWidth : Constants.sizeXl
+            readonly property real targetWidth: MprisService.isPlaying ? BarStyleConfig.barMediaWidth : Constants.sizeXl
 
             visible: shouldShow
             showMedia: true

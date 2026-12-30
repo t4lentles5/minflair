@@ -13,7 +13,7 @@ Item {
 
     signal clicked()
 
-    implicitWidth: Constants.profileAvatarSize
+    implicitWidth: PanelMetrics.profileAvatarSize
     implicitHeight: width
 
     Rectangle {

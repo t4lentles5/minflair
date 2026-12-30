@@ -26,7 +26,7 @@ ColumnLayout {
     }
 
     spacing: Constants.panelCardSpacing
-    implicitWidth: Math.max(Constants.controlCenterWidth, quickSettings.implicitWidth)
+    implicitWidth: Math.max(PanelMetrics.controlCenterWidth, quickSettings.implicitWidth)
     Layout.fillWidth: true
     Layout.fillHeight: true
 

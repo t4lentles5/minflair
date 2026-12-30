@@ -20,7 +20,7 @@ Rectangle {
 
     Item {
         anchors.fill: parent
-        scale: !cover.editing && coverHover.hovered ? Constants.profileBannerHoverScale : 1
+        scale: !cover.editing && coverHover.hovered ? 1.03 : 1
 
         ProfileMedia {
             id: wallpaper

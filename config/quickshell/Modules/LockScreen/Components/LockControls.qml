@@ -8,14 +8,15 @@ import qs.Core.Services
 Item {
     id: root
 
+    required property color surfaceColor
     required property bool active
     property bool menuOpen: false
     property string pending: ""
 
     onActiveChanged: {
-        if (!active) {
+        if (!active)
             menuOpen = false;
-        }
+
     }
     onMenuOpenChanged: {
         pending = "";
@@ -37,7 +38,7 @@ Item {
         width: indicators.implicitWidth + Constants.sizeXs
         height: Math.max(Constants.size4Xl, indicators.implicitHeight + Constants.sizeXs)
         radius: height / 2
-        color: Qt.alpha(Theme.opaqueBg, Constants.lockSurfaceOpacity)
+        color: root.surfaceColor
         border.color: Theme.border
         border.width: Constants.hairline
 
@@ -92,7 +93,7 @@ Item {
     Timer {
         id: confirmation
 
-        interval: Constants.lockConfirmDelay
+        interval: 4000
         onTriggered: root.pending = ""
     }
 

@@ -6,6 +6,7 @@ import qs.Core
 PanelWindow {
     id: root
 
+    readonly property color dimColor: Qt.alpha(Theme.black, 0.28)
     required property ShellScreen modelData
 
     signal selected(string geometry)
@@ -55,13 +56,13 @@ PanelWindow {
         }
 
         Rectangle {
-            color: Qt.alpha(Theme.black, Constants.captureDimOpacity)
+            color: root.dimColor
             width: pointer.width
             height: pointer.pressed ? selection.y : pointer.height
         }
 
         Rectangle {
-            color: Qt.alpha(Theme.black, Constants.captureDimOpacity)
+            color: root.dimColor
             visible: pointer.pressed
             y: selection.y + selection.height
             width: pointer.width
@@ -69,7 +70,7 @@ PanelWindow {
         }
 
         Rectangle {
-            color: Qt.alpha(Theme.black, Constants.captureDimOpacity)
+            color: root.dimColor
             visible: pointer.pressed
             y: selection.y
             width: selection.x
@@ -77,7 +78,7 @@ PanelWindow {
         }
 
         Rectangle {
-            color: Qt.alpha(Theme.black, Constants.captureDimOpacity)
+            color: root.dimColor
             visible: pointer.pressed
             x: selection.x + selection.width
             y: selection.y
@@ -145,7 +146,7 @@ PanelWindow {
 
             width: vertical ? Constants.hairline : pointer.width
             height: vertical ? pointer.height : Constants.hairline
-            color: Qt.alpha(Theme.fg, Constants.captureGuideOpacity)
+            color: Qt.alpha(Theme.fg, 0.5)
         }
 
     }

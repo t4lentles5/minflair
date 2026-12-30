@@ -4,7 +4,7 @@ import qs.Modules.Bar
 
 BarButton {
     icon: "power"
-    iconSize: DisplayProfileService.gameModeActive ? Constants.sizeLg : Constants.barPaddedIconSize
+    iconSize: DisplayProfileService.gameModeActive ? Constants.sizeLg : Constants.paddedIconSize
     backgroundColor: AppState.isWidgetOpen(widgetId) ? Theme.accent : Theme.bgSecondary
     hoverBackgroundColor: AppState.isWidgetOpen(widgetId) ? Theme.accent : Theme.bgHover
     iconColor: AppState.isWidgetOpen(widgetId) ? Theme.opaqueBg : Theme.fg

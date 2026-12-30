@@ -8,6 +8,7 @@ import qs.Core.Components
 Rectangle {
     id: detailsOverlay
 
+    readonly property int specsWidth: 320
     property var managerRoot
     property string pkgName: managerRoot && managerRoot.currentDetailPkg ? managerRoot.currentDetailPkg.name : ""
     property string detailText: managerRoot ? managerRoot.currentDetailText : ""
@@ -201,6 +202,7 @@ Rectangle {
                         PackageDependenciesCard {
                             id: dependencies
 
+                            specsWidth: detailsOverlay.specsWidth
                             parsedInfo: detailsOverlay.parsedInfo
                         }
 
@@ -215,9 +217,9 @@ Rectangle {
 
                     // RIGHT COLUMN (Sidebar Specs & Links)
                     ColumnLayout {
-                        Layout.preferredWidth: Constants.packageSpecsWidth
+                        Layout.preferredWidth: detailsOverlay.specsWidth
                         Layout.fillWidth: !mainColumn.visible
-                        Layout.maximumWidth: mainColumn.visible ? Constants.packageSpecsWidth : Infinity
+                        Layout.maximumWidth: mainColumn.visible ? detailsOverlay.specsWidth : Infinity
                         Layout.alignment: Qt.AlignTop
                         spacing: Constants.sizeLg
 

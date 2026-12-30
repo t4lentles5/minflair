@@ -91,7 +91,7 @@ Item {
         from: 0
         to: 1
         duration: WallpaperManager.transitionDuration
-        easing.overshoot: Constants.wallpaperSpringOvershoot
+        easing.overshoot: 1.1
         easing.type: {
             switch (HyprlandService.wpTransitionEasing) {
             case "linear": return Easing.Linear;
@@ -122,7 +122,7 @@ Item {
             readonly property real travel: {
                 // The outgoing layer covers the offset edge of the slower backdrop.
                 if (mode === "parallax")
-                    return entering ? -remaining * Constants.wallpaperParallaxFactor : root.progress;
+                    return entering ? -remaining * 0.3 : root.progress;
                 // The old image recedes first, then accelerates off the screen.
                 if (cardForeground)
                     return root.progress * root.progress;
@@ -153,13 +153,13 @@ Item {
             }
             scale: {
                 if (cardForeground)
-                    return 1 - (1 - Constants.wallpaperCardsExitScale) * root.progress;
+                    return 1 - (1 - 0.68) * root.progress;
                 if (mode === "cards")
-                    return 1 + (Constants.wallpaperCardsBackdropScale - 1) * remaining;
+                    return 1 + (1.4 - 1) * remaining;
                 if (entering && mode === "zoom")
                     return 1 + (Constants.controlHoverScale - 1) * remaining;
                 if (!entering && mode === "zoom out")
-                    return 1 - (1 - Constants.wallpaperZoomOutScale) * root.progress;
+                    return 1 - (1 - 0.85) * root.progress;
                 return 1;
             }
             onReadyChanged: Qt.callLater(root.check)
@@ -206,7 +206,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 visible: layerItem.cardForeground
-                color: Qt.alpha(Theme.black, Constants.wallpaperCardsDim)
+                color: Qt.alpha(Theme.black, 0.24)
                 opacity: visible ? root.progress : 0
             }
         }
