@@ -39,6 +39,7 @@ DesktopWidgetWindow {
         motion.stop();
         if (opening) {
             // Reopening during the exit starts with the last saved settings.
+            picker.widgetsEnabled = SettingsService.desktopWidgetsEnabled;
             clockEnabled = SettingsService.desktopClockEnabled;
             draft = SettingsService.desktopClockPositions[screen?.name];
             appearance = SettingsService.desktopClockAppearance;
@@ -173,6 +174,7 @@ DesktopWidgetWindow {
 
         SettingsService.desktopCavaAppearance = cavaAppearance;
         SettingsService.desktopCavaEnabled = cavaEnabled;
+        SettingsService.desktopWidgetsEnabled = picker.widgetsEnabled;
         AppState.editingDesktop = false;
     }
 

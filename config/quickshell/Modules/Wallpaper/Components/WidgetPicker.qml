@@ -3,11 +3,13 @@ import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import qs.Core
 import qs.Core.Components
+import qs.Modules.Settings.Components
 
 Rectangle {
     id: root
 
     required property var entries
+    property bool widgetsEnabled: false
 
     signal picked(string key)
     signal removed(string key)
@@ -33,7 +35,6 @@ Rectangle {
 
         RowLayout {
             Layout.fillWidth: true
-            Layout.leftMargin: Constants.sizeXs
 
             ThemedText {
                 Layout.fillWidth: true
@@ -60,6 +61,13 @@ Rectangle {
                 onClicked: root.accepted()
             }
 
+        }
+
+        SettingToggle {
+            Layout.fillWidth: true
+            label: "Show widgets on desktop"
+            bindTarget: root
+            bindProperty: "widgetsEnabled"
         }
 
         ListView {

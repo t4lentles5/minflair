@@ -237,7 +237,7 @@ AppContainer {
 
         ThemedButton {
             text: "Edit Desktop"
-            disabled: !SettingsService.desktopWidgetsEnabled || DisplayProfileService.gameModeActive
+            disabled: DisplayProfileService.gameModeActive
             onClicked: AppState.editDesktop()
         }
 

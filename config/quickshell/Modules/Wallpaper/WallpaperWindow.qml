@@ -11,6 +11,9 @@ PanelWindow {
     id: root
 
     required property Item lockHost
+    readonly property string outputName: screen?.name ?? ""
+    readonly property bool widgetsEnabled: SettingsService.desktopWidgetsEnabled && !lockHost && !DisplayProfileService.gameModeActive
+    readonly property DesktopMusic musicWidget: musicLoader.item?.widget ?? null
     readonly property var monitor: CompositorService.isHyprland ? Hyprland.monitorFor(screen) : null
     readonly property bool poweredOff: monitor?.lastIpcObject?.dpmsStatus === false
     readonly property var activeWindow: ToplevelManager.activeToplevel
@@ -20,9 +23,12 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "minflair-wallpaper"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    focusable: false
+    focusable: musicWidget?.pickerOpen ?? false
     color: Qt.alpha(Theme.bg, 0)
-    mask: Region {}
+    mask: Region {
+        item: root.musicWidget?.pickerOpen ? root.contentItem : root.musicWidget?.visible ? root.musicWidget : null
+        radius: root.musicWidget?.pickerOpen ? 0 : (root.musicWidget?.radius ?? 0)
+    }
     anchors {
         top: true
         bottom: true
@@ -53,53 +59,54 @@ PanelWindow {
         }
     }
 
-    // Compositor blur needs a separate surface above the wallpaper and below applications.
-    LazyLoader {
-        active: SettingsService.desktopWidgetsEnabled
-            && (SettingsService.desktopClockEnabled || SettingsService.desktopMusicEnabled || SettingsService.desktopSystemEnabled || SettingsService.desktopCavaEnabled)
-            && !root.lockHost && !DisplayProfileService.gameModeActive
-
-        DesktopWidgetWindow {
-            id: desktopWindow
-
-            screen: root.screen
-            WlrLayershell.layer: WlrLayer.Bottom
-            focusable: music.pickerOpen
-            mask: Region {
-                item: music.pickerOpen ? desktopWindow.contentItem : music.visible ? music : null
-                radius: music.pickerOpen ? 0 : music.radius
+    // Composite widgets with the wallpaper so both share the same workspace effects.
+    // A full-size host lets each widget calculate its own size and position.
+    Loader {
+        anchors.fill: parent
+        active: root.widgetsEnabled && SettingsService.desktopCavaEnabled
+        sourceComponent: Item {
+            DesktopCava {
+                output: root.outputName
             }
-            clockItem: clock
-            musicItem: music
-            systemItem: systemMonitor
+        }
+    }
+
+    Loader {
+        id: musicLoader
+        anchors.fill: parent
+        active: root.widgetsEnabled && SettingsService.desktopMusicEnabled
+        sourceComponent: Item {
+            readonly property alias widget: music
 
             PanelFocusGrab {
-                panel: desktopWindow
+                panel: root
                 needsFocus: music.pickerOpen
                 onCleared: music.closePicker()
             }
 
-            DesktopCava {
-                visible: SettingsService.desktopCavaEnabled
-                output: root.screen?.name ?? ""
-            }
-
             DesktopMusic {
                 id: music
-                visible: SettingsService.desktopMusicEnabled
-                output: root.screen?.name ?? ""
+                output: root.outputName
             }
+        }
+    }
 
+    Loader {
+        anchors.fill: parent
+        active: root.widgetsEnabled && SettingsService.desktopSystemEnabled
+        sourceComponent: Item {
             DesktopSystem {
-                id: systemMonitor
-                visible: SettingsService.desktopSystemEnabled
-                output: root.screen?.name ?? ""
+                output: root.outputName
             }
+        }
+    }
 
+    Loader {
+        anchors.fill: parent
+        active: root.widgetsEnabled && SettingsService.desktopClockEnabled
+        sourceComponent: Item {
             DesktopClock {
-                id: clock
-                visible: SettingsService.desktopClockEnabled
-                output: root.screen?.name ?? ""
+                output: root.outputName
             }
         }
     }
