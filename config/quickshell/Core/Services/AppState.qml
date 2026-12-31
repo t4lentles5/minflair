@@ -56,7 +56,7 @@ Item {
     signal openWidget(string widgetId)
 
     function editDesktop() {
-        if (!DisplayProfileService.gameModeActive && SettingsService.settingsLoaded)
+        if (SettingsService.desktopWidgetsEnabled && !DisplayProfileService.gameModeActive && SettingsService.settingsLoaded)
             editingDesktop = true;
 
     }

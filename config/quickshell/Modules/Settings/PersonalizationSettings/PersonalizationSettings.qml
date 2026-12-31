@@ -197,15 +197,47 @@ AppContainer {
         icon: "clock"
 
         SettingToggle {
+            label: "Enable Desktop Widgets"
+            description: "Turning this off hides all widgets and keeps your selection."
+            bindTarget: SettingsService
+            bindProperty: "desktopWidgetsEnabled"
+        }
+
+        SettingToggle {
             label: "Desktop Clock"
-            description: "Show the clock and date on each screen outside Game Mode."
+            description: "Show the time and date."
+            enabled: SettingsService.desktopWidgetsEnabled
             bindTarget: SettingsService
             bindProperty: "desktopClockEnabled"
         }
 
+        SettingToggle {
+            label: "Music"
+            description: "Show the current track and playback controls."
+            enabled: SettingsService.desktopWidgetsEnabled
+            bindTarget: SettingsService
+            bindProperty: "desktopMusicEnabled"
+        }
+
+        SettingToggle {
+            label: "System Monitor"
+            description: "Show system resource usage."
+            enabled: SettingsService.desktopWidgetsEnabled
+            bindTarget: SettingsService
+            bindProperty: "desktopSystemEnabled"
+        }
+
+        SettingToggle {
+            label: "CAVA"
+            description: "Visualize audio playback."
+            enabled: SettingsService.desktopWidgetsEnabled
+            bindTarget: SettingsService
+            bindProperty: "desktopCavaEnabled"
+        }
+
         ThemedButton {
             text: "Edit Desktop"
-            disabled: DisplayProfileService.gameModeActive
+            disabled: !SettingsService.desktopWidgetsEnabled || DisplayProfileService.gameModeActive
             onClicked: AppState.editDesktop()
         }
 

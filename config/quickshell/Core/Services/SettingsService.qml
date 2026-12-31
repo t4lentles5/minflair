@@ -47,6 +47,7 @@ Item {
     property real hyprScale: 1
     property bool clock24h: true
     property bool clockSeconds: false
+    property bool desktopWidgetsEnabled: false
     property var desktopClockAppearance: ({})
     property bool desktopClockEnabled: false
     property var desktopClockPositions: ({
@@ -291,6 +292,10 @@ Item {
             saveSettings();
 
     }
+    onDesktopWidgetsEnabledChanged: {
+        if (settingsLoaded)
+            saveSettings();
+    }
     onDesktopClockAppearanceChanged: {
         if (settingsLoaded)
             saveSettings();
@@ -497,6 +502,7 @@ Item {
                 "hyprScale": settingsService.hyprScale,
                 "clock24h": settingsService.clock24h,
                 "clockSeconds": settingsService.clockSeconds,
+                "desktopWidgetsEnabled": settingsService.desktopWidgetsEnabled,
                 "desktopClockAppearance": settingsService.desktopClockAppearance,
                 "desktopClockEnabled": settingsService.desktopClockEnabled,
                 "desktopClockPositions": settingsService.desktopClockPositions,
@@ -710,6 +716,7 @@ fi"];
                         if (prefs.clockSeconds !== undefined)
                             settingsService.clockSeconds = prefs.clockSeconds;
 
+                        settingsService.desktopWidgetsEnabled = prefs.desktopWidgetsEnabled === true;
                         settingsService.loadDesktopClock(prefs);
                         settingsService.desktopMusicEnabled = prefs.desktopMusicEnabled === true;
                         settingsService.desktopMusicPositions = prefs.desktopMusicPositions ?? {};
