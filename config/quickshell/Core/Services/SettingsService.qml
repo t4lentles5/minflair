@@ -55,6 +55,8 @@ Item {
     property bool desktopMusicEnabled: false
     property var desktopMusicPositions: ({
     })
+    property var desktopCavaAppearance: ({})
+    property bool desktopCavaEnabled: false
     property bool clockShowDate: true
     property string cursorTheme: "Bibata-Modern-Classic"
     property real niriShellAnimationSpeed: 1
@@ -313,6 +315,15 @@ Item {
             saveSettings();
 
     }
+    onDesktopCavaAppearanceChanged: {
+        if (settingsLoaded)
+            saveSettings();
+    }
+    onDesktopCavaEnabledChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
     onClockShowDateChanged: {
         if (settingsLoaded)
             saveSettings();
@@ -474,6 +485,8 @@ Item {
                 "desktopMusicAppearance": settingsService.desktopMusicAppearance,
                 "desktopMusicEnabled": settingsService.desktopMusicEnabled,
                 "desktopMusicPositions": settingsService.desktopMusicPositions,
+                "desktopCavaAppearance": settingsService.desktopCavaAppearance,
+                "desktopCavaEnabled": settingsService.desktopCavaEnabled,
                 "clockShowDate": settingsService.clockShowDate,
                 "cursorTheme": settingsService.cursorTheme,
                 "cursorSize": settingsService.cursorSize,
@@ -680,6 +693,8 @@ fi"];
                         settingsService.desktopMusicEnabled = prefs.desktopMusicEnabled === true;
                         settingsService.desktopMusicPositions = prefs.desktopMusicPositions ?? {};
                         settingsService.desktopMusicAppearance = prefs.desktopMusicAppearance ?? {};
+                        settingsService.desktopCavaEnabled = prefs.desktopCavaEnabled === true;
+                        settingsService.desktopCavaAppearance = prefs.desktopCavaAppearance ?? {};
                         settingsService.desktopClockEnabled = prefs.desktopClockEnabled === true;
                         settingsService.desktopClockPositions = prefs.desktopClockPositions || {
                         };

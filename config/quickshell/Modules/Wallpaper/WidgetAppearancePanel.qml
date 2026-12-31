@@ -76,6 +76,7 @@ Rectangle {
         SettingToggle {
             id: backgroundToggle
 
+            visible: root.targetWidget !== null
             label: "Background"
             onToggled: (checked) => {
                 return root.edited("showBackground", checked);
@@ -84,18 +85,18 @@ Rectangle {
             Binding {
                 target: backgroundToggle
                 property: "checked"
-                value: root.targetWidget.showBackground
+                value: root.targetWidget?.showBackground ?? false
             }
 
         }
 
         SettingSpinBox {
-            visible: root.targetWidget.showBackground
+            visible: root.targetWidget?.showBackground ?? false
             label: "Corner radius"
             suffix: "px"
             from: 0
             to: 80
-            value: root.targetWidget.rounding
+            value: root.targetWidget?.rounding ?? 0
             defaultValue: value
             onMoved: (val) => {
                 return root.edited("radius", Math.round(val));
@@ -104,6 +105,7 @@ Rectangle {
 
         ThemedText {
             Layout.fillWidth: true
+            visible: root.targetWidget !== null
             text: "Drag the widget to move it or a corner to resize it. Hold Shift for free movement."
             wrapMode: Text.WordWrap
             opacity: Constants.secondaryTextOpacity

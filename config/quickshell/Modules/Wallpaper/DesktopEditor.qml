@@ -44,6 +44,8 @@ DesktopWidgetWindow {
             musicEnabled = SettingsService.desktopMusicEnabled;
             musicDraft = SettingsService.desktopMusicPositions[screen?.name];
             musicAppearance = SettingsService.desktopMusicAppearance;
+            cavaEnabled = SettingsService.desktopCavaEnabled;
+            cavaAppearance = SettingsService.desktopCavaAppearance;
             selected = null;
             canvas.forceActiveFocus();
         }
@@ -96,6 +98,8 @@ DesktopWidgetWindow {
     property bool musicEnabled: SettingsService.desktopMusicEnabled
     property var musicDraft: SettingsService.desktopMusicPositions[screen?.name]
     property var musicAppearance: SettingsService.desktopMusicAppearance
+    property bool cavaEnabled: SettingsService.desktopCavaEnabled
+    property var cavaAppearance: SettingsService.desktopCavaAppearance
     property Item selected: null
     readonly property bool dragging: clockDrag.pressed || musicDrag.pressed
     readonly property Item current: selected ?? clock
@@ -103,7 +107,7 @@ DesktopWidgetWindow {
     function setPosition(value) {
         if (selected === music)
             musicDraft = value;
-        else
+        else if (selected === clock)
             draft = value;
     }
 
@@ -121,6 +125,8 @@ DesktopWidgetWindow {
         next[key] = value;
         if (selected === music)
             musicAppearance = next;
+        else if (selected === cava)
+            cavaAppearance = next;
         else
             appearance = next;
     }
@@ -144,6 +150,9 @@ DesktopWidgetWindow {
         SettingsService.desktopMusicPositions = musicPositions;
         SettingsService.desktopMusicAppearance = musicAppearance;
         SettingsService.desktopMusicEnabled = musicEnabled;
+
+        SettingsService.desktopCavaAppearance = cavaAppearance;
+        SettingsService.desktopCavaEnabled = cavaEnabled;
         AppState.editingDesktop = false;
     }
 
@@ -209,11 +218,11 @@ DesktopWidgetWindow {
             if (event.key === Qt.Key_Escape) {
                 AppState.editingDesktop = false;
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                if (!root.clockEnabled && !root.musicEnabled && !SettingsService.desktopClockEnabled && !SettingsService.desktopMusicEnabled)
+                if (!root.clockEnabled && !root.musicEnabled && !root.cavaEnabled && !SettingsService.desktopClockEnabled && !SettingsService.desktopMusicEnabled && !SettingsService.desktopCavaEnabled)
                     picker.picked("clock");
                 else
                     root.save();
-            } else if (root.selected && !root.resizing) {
+            } else if (root.selected && root.selected !== cava && !root.resizing) {
                 const free = !!(event.modifiers & Qt.ShiftModifier);
                 const dx = Number(event.key === Qt.Key_Right) - Number(event.key === Qt.Key_Left);
                 const dy = Number(event.key === Qt.Key_Down) - Number(event.key === Qt.Key_Up);
@@ -244,7 +253,7 @@ DesktopWidgetWindow {
 
         Canvas {
             anchors.fill: parent
-            opacity: root.panelProgress * (root.clockEnabled || root.musicEnabled ? 1 : 0.35)
+            opacity: root.panelProgress * (root.clockEnabled || root.musicEnabled || root.cavaEnabled ? 1 : 0.35)
             // All selectable snap distances are multiples of the fixed dot spacing.
             readonly property int step: clock.margin
             readonly property int firstRow: clock.topInset % step || step
@@ -285,6 +294,21 @@ DesktopWidgetWindow {
             color: Theme.accent
         }
 
+        DesktopCava {
+            id: cava
+
+            output: root.screen?.name ?? ""
+            visible: root.cavaEnabled
+            appearance: root.cavaAppearance
+            preview: true
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.selected = cava
+            }
+        }
+
         DesktopClock {
             id: clock
 
@@ -312,7 +336,7 @@ DesktopWidgetWindow {
         }
 
         Repeater {
-            model: 4
+            model: root.selected === cava ? 0 : 4
 
             MouseArea {
                 id: handle
@@ -381,7 +405,8 @@ DesktopWidgetWindow {
 
             entries: [
                 { key: "clock", label: "Clock", icon: "clock", active: root.clockEnabled },
-                { key: "music", label: "Music", icon: "music", active: root.musicEnabled }
+                { key: "music", label: "Music", icon: "music", active: root.musicEnabled },
+                { key: "cava", label: "CAVA", icon: "volume", active: root.cavaEnabled }
             ]
             visible: !root.selected
             opacity: root.panelProgress
@@ -395,6 +420,9 @@ DesktopWidgetWindow {
                 } else if (key === "music") {
                     root.musicEnabled = true;
                     root.selected = music;
+                } else if (key === "cava") {
+                    root.cavaEnabled = true;
+                    root.selected = cava;
                 }
                 canvas.forceActiveFocus();
             }
@@ -403,6 +431,8 @@ DesktopWidgetWindow {
                     root.clockEnabled = false;
                 else if (key === "music")
                     root.musicEnabled = false;
+                else if (key === "cava")
+                    root.cavaEnabled = false;
             }
             onCanceled: AppState.editingDesktop = false
             onAccepted: root.save()
@@ -437,12 +467,21 @@ DesktopWidgetWindow {
             }
         }
 
+        Component {
+            id: cavaControls
+
+            CavaAppearancePanel {
+                targetCava: cava
+                onEdited: (key, value) => root.updateAppearance(key, value)
+            }
+        }
+
         WidgetAppearancePanel {
             id: options
 
-            title: root.selected === music ? "Music" : "Clock"
-            targetWidget: root.current
-            controls: root.selected === music ? musicControls : clockControls
+            title: root.selected === cava ? "CAVA" : root.selected === music ? "Music" : "Clock"
+            targetWidget: root.selected === cava ? null : root.selected === music ? music : clock
+            controls: root.selected === cava ? cavaControls : root.selected === music ? musicControls : clockControls
             visible: root.selected !== null && !root.dragging && !root.resizing
             opacity: root.panelProgress
             readonly property bool onRight: root.current.x + root.current.width / 2 < canvas.width / 2
@@ -458,7 +497,7 @@ DesktopWidgetWindow {
                 root.selected = null;
             }
             onRemoveWidget: {
-                picker.removed(root.selected === music ? "music" : "clock");
+                picker.removed(root.selected === cava ? "cava" : root.selected === music ? "music" : "clock");
                 canvas.forceActiveFocus();
                 root.selected = null;
             }
@@ -467,6 +506,8 @@ DesktopWidgetWindow {
                 root.setPosition(null);
                 if (root.selected === music)
                     root.musicAppearance = {};
+                else if (root.selected === cava)
+                    root.cavaAppearance = {};
                 else
                     root.appearance = {};
             }
