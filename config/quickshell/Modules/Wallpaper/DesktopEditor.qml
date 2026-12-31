@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import "Components"
 import Quickshell
 import Quickshell.Hyprland
@@ -16,6 +17,7 @@ DesktopWidgetWindow {
     clockItem: clock
     musicItem: music
     systemItem: systemMonitor
+    githubItem: github
 
     signal fullyClosed()
 
@@ -49,6 +51,9 @@ DesktopWidgetWindow {
             systemMonitorEnabled = SettingsService.desktopSystemEnabled;
             systemMonitorDraft = SettingsService.desktopSystemPositions[screen?.name];
             systemMonitorAppearance = SettingsService.desktopSystemAppearance;
+            githubEnabled = SettingsService.desktopGithubEnabled;
+            githubDraft = SettingsService.desktopGithubPositions[screen?.name];
+            githubAppearance = SettingsService.desktopGithubAppearance;
             cavaEnabled = SettingsService.desktopCavaEnabled;
             cavaAppearance = SettingsService.desktopCavaAppearance;
             selected = null;
@@ -106,10 +111,13 @@ DesktopWidgetWindow {
     property bool systemMonitorEnabled: SettingsService.desktopSystemEnabled
     property var systemMonitorDraft: SettingsService.desktopSystemPositions[screen?.name]
     property var systemMonitorAppearance: SettingsService.desktopSystemAppearance
+    property bool githubEnabled: SettingsService.desktopGithubEnabled
+    property var githubDraft: SettingsService.desktopGithubPositions[screen?.name]
+    property var githubAppearance: SettingsService.desktopGithubAppearance
     property bool cavaEnabled: SettingsService.desktopCavaEnabled
     property var cavaAppearance: SettingsService.desktopCavaAppearance
     property Item selected: null
-    readonly property bool dragging: clockDrag.pressed || musicDrag.pressed || systemMonitorDrag.pressed
+    readonly property bool dragging: clockDrag.pressed || musicDrag.pressed || systemMonitorDrag.pressed || githubDrag.pressed
     readonly property Item current: selected ?? clock
 
     function setPosition(value) {
@@ -117,6 +125,8 @@ DesktopWidgetWindow {
             musicDraft = value;
         else if (selected === systemMonitor)
             systemMonitorDraft = value;
+        else if (selected === github)
+            githubDraft = value;
         else if (selected === clock)
             draft = value;
     }
@@ -137,6 +147,8 @@ DesktopWidgetWindow {
             musicAppearance = next;
         else if (selected === systemMonitor)
             systemMonitorAppearance = next;
+        else if (selected === github)
+            githubAppearance = next;
         else if (selected === cava)
             cavaAppearance = next;
         else
@@ -171,6 +183,15 @@ DesktopWidgetWindow {
         SettingsService.desktopSystemPositions = systemMonitorPositions;
         SettingsService.desktopSystemAppearance = systemMonitorAppearance;
         SettingsService.desktopSystemEnabled = systemMonitorEnabled;
+
+        const githubPositions = Object.assign({}, SettingsService.desktopGithubPositions);
+        if (githubDraft)
+            githubPositions[github.output] = githubDraft;
+        else
+            delete githubPositions[github.output];
+        SettingsService.desktopGithubPositions = githubPositions;
+        SettingsService.desktopGithubAppearance = githubAppearance;
+        SettingsService.desktopGithubEnabled = githubEnabled;
 
         SettingsService.desktopCavaAppearance = cavaAppearance;
         SettingsService.desktopCavaEnabled = cavaEnabled;
@@ -240,7 +261,7 @@ DesktopWidgetWindow {
             if (event.key === Qt.Key_Escape) {
                 AppState.editingDesktop = false;
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                if (!root.clockEnabled && !root.musicEnabled && !root.systemMonitorEnabled && !SettingsService.desktopSystemEnabled && !root.cavaEnabled && !SettingsService.desktopClockEnabled && !SettingsService.desktopMusicEnabled && !SettingsService.desktopCavaEnabled)
+                if (!root.clockEnabled && !root.musicEnabled && !root.githubEnabled && !SettingsService.desktopGithubEnabled && !root.systemMonitorEnabled && !SettingsService.desktopSystemEnabled && !root.cavaEnabled && !SettingsService.desktopClockEnabled && !SettingsService.desktopMusicEnabled && !SettingsService.desktopCavaEnabled)
                     picker.picked("clock");
                 else
                     root.save();
@@ -275,7 +296,7 @@ DesktopWidgetWindow {
 
         Canvas {
             anchors.fill: parent
-            opacity: root.panelProgress * (root.clockEnabled || root.musicEnabled || root.systemMonitorEnabled || root.cavaEnabled ? 1 : 0.35)
+            opacity: root.panelProgress * (root.clockEnabled || root.musicEnabled || root.githubEnabled || root.systemMonitorEnabled || root.cavaEnabled ? 1 : 0.35)
             // All selectable snap distances are multiples of the fixed dot spacing.
             readonly property int step: clock.margin
             readonly property int firstRow: clock.topInset % step || step
@@ -370,6 +391,19 @@ DesktopWidgetWindow {
             WidgetDrag { id: systemMonitorDrag; editor: root }
         }
 
+        DesktopGithub {
+            id: github
+
+            output: root.screen?.name ?? ""
+            visible: root.githubEnabled
+            position: root.githubDraft
+            appearance: root.githubAppearance
+            border.width: root.selected === github ? 2 : 0
+            border.color: Theme.accent
+
+            WidgetDrag { id: githubDrag; editor: root }
+        }
+
         Repeater {
             model: root.selected === cava ? 0 : 4
 
@@ -442,6 +476,7 @@ DesktopWidgetWindow {
                 { key: "clock", label: "Clock", icon: "clock", active: root.clockEnabled },
                 { key: "music", label: "Music", icon: "music", active: root.musicEnabled },
                 { key: "systemMonitor", label: "System Monitor", icon: "cpu", active: root.systemMonitorEnabled },
+                { key: "github", label: "GitHub Contributions", icon: "github", active: root.githubEnabled },
                 { key: "cava", label: "CAVA", icon: "volume", active: root.cavaEnabled }
             ]
             visible: !root.selected
@@ -459,6 +494,9 @@ DesktopWidgetWindow {
                 } else if (key === "systemMonitor") {
                     root.systemMonitorEnabled = true;
                     root.selected = systemMonitor;
+                } else if (key === "github") {
+                    root.githubEnabled = true;
+                    root.selected = github;
                 } else if (key === "cava") {
                     root.cavaEnabled = true;
                     root.selected = cava;
@@ -472,6 +510,8 @@ DesktopWidgetWindow {
                     root.musicEnabled = false;
                 else if (key === "systemMonitor")
                     root.systemMonitorEnabled = false;
+                else if (key === "github")
+                    root.githubEnabled = false;
                 else if (key === "cava")
                     root.cavaEnabled = false;
             }
@@ -518,6 +558,89 @@ DesktopWidgetWindow {
         }
 
         Component {
+            id: githubControls
+
+            ColumnLayout {
+                spacing: Constants.sizeSm
+
+                RowLayout {
+                    spacing: Constants.sizeXs
+
+                    Repeater {
+                        model: ["Minimal", "Classic", "Detailed"]
+
+                        WidgetPreviewCard {
+                            id: preview
+
+                            required property string modelData
+
+                            text: modelData
+                            selected: github.style === modelData
+                            onClicked: root.updateAppearance("style", modelData)
+
+                            contentItem: Item {
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 3
+
+                                    Rectangle {
+                                        visible: preview.modelData === "Detailed"
+                                        width: 30
+                                        height: 3
+                                        radius: 1
+                                        color: Theme.fg
+                                    }
+
+                                    Grid {
+                                        columns: 10
+                                        spacing: 1
+
+                                        Repeater {
+                                            model: 40
+
+                                            Rectangle {
+                                                required property int index
+                                                width: 4
+                                                height: 4
+                                                radius: 1
+                                                color: index % 3 ? Theme.bgSelected : Theme.accent
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        visible: preview.modelData !== "Minimal"
+                                        anchors.right: parent.right
+                                        width: 18
+                                        height: 3
+                                        radius: 1
+                                        color: Theme.accent
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                ThemedSegmented {
+                    Layout.alignment: Qt.AlignHCenter
+                    model: [
+                        { label: "13 weeks", value: 13 },
+                        { label: "26 weeks", value: 26 },
+                        { label: "Full year", value: 0 }
+                    ]
+                    currentValue: github.weeks
+                    onActivated: value => {
+                        if (github.weeks === value)
+                            return;
+                        root.updateAppearance("weeks", value);
+                        root.githubDraft = Object.assign({}, root.githubDraft, { size: undefined });
+                    }
+                }
+            }
+        }
+
+        Component {
             id: cavaControls
 
             CavaAppearancePanel {
@@ -529,9 +652,9 @@ DesktopWidgetWindow {
         WidgetAppearancePanel {
             id: options
 
-            title: root.selected === cava ? "CAVA" : root.selected === systemMonitor ? "System Monitor" : root.selected === music ? "Music" : "Clock"
-            targetWidget: root.selected === cava ? null : root.selected === systemMonitor ? systemMonitor : root.selected === music ? music : clock
-            controls: root.selected === cava ? cavaControls : root.selected === systemMonitor ? systemControls : root.selected === music ? musicControls : clockControls
+            title: root.selected === cava ? "CAVA" : root.selected === github ? "GitHub Contributions" : root.selected === systemMonitor ? "System Monitor" : root.selected === music ? "Music" : "Clock"
+            targetWidget: root.selected === cava ? null : root.selected === github ? github : root.selected === systemMonitor ? systemMonitor : root.selected === music ? music : clock
+            controls: root.selected === cava ? cavaControls : root.selected === github ? githubControls : root.selected === systemMonitor ? systemControls : root.selected === music ? musicControls : clockControls
             visible: root.selected !== null && !root.dragging && !root.resizing
             opacity: root.panelProgress
             readonly property bool onRight: root.current.x + root.current.width / 2 < canvas.width / 2
@@ -547,7 +670,7 @@ DesktopWidgetWindow {
                 root.selected = null;
             }
             onRemoveWidget: {
-                picker.removed(root.selected === cava ? "cava" : root.selected === systemMonitor ? "systemMonitor" : root.selected === music ? "music" : "clock");
+                picker.removed(root.selected === cava ? "cava" : root.selected === github ? "github" : root.selected === systemMonitor ? "systemMonitor" : root.selected === music ? "music" : "clock");
                 canvas.forceActiveFocus();
                 root.selected = null;
             }
@@ -558,6 +681,8 @@ DesktopWidgetWindow {
                     root.musicAppearance = {};
                 else if (root.selected === systemMonitor)
                     root.systemMonitorAppearance = {};
+                else if (root.selected === github)
+                    root.githubAppearance = {};
                 else if (root.selected === cava)
                     root.cavaAppearance = {};
                 else

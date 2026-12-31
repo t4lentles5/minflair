@@ -103,6 +103,16 @@ PanelWindow {
 
     Loader {
         anchors.fill: parent
+        active: root.widgetsEnabled && SettingsService.desktopGithubEnabled
+        sourceComponent: Item {
+            DesktopGithub {
+                output: root.outputName
+            }
+        }
+    }
+
+    Loader {
+        anchors.fill: parent
         active: root.widgetsEnabled && SettingsService.desktopClockEnabled
         sourceComponent: Item {
             DesktopClock {

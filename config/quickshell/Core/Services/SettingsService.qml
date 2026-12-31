@@ -60,6 +60,10 @@ Item {
     property bool desktopSystemEnabled: false
     property var desktopSystemPositions: ({
     })
+    property var desktopGithubAppearance: ({})
+    property bool desktopGithubEnabled: false
+    property var desktopGithubPositions: ({
+    })
     property var desktopCavaAppearance: ({})
     property bool desktopCavaEnabled: false
     property bool clockShowDate: true
@@ -338,6 +342,20 @@ Item {
             saveSettings();
 
     }
+    onDesktopGithubAppearanceChanged: {
+        if (settingsLoaded)
+            saveSettings();
+    }
+    onDesktopGithubEnabledChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onDesktopGithubPositionsChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
     onDesktopCavaAppearanceChanged: {
         if (settingsLoaded)
             saveSettings();
@@ -512,6 +530,9 @@ Item {
                 "desktopSystemAppearance": settingsService.desktopSystemAppearance,
                 "desktopSystemEnabled": settingsService.desktopSystemEnabled,
                 "desktopSystemPositions": settingsService.desktopSystemPositions,
+                "desktopGithubAppearance": settingsService.desktopGithubAppearance,
+                "desktopGithubEnabled": settingsService.desktopGithubEnabled,
+                "desktopGithubPositions": settingsService.desktopGithubPositions,
                 "desktopCavaAppearance": settingsService.desktopCavaAppearance,
                 "desktopCavaEnabled": settingsService.desktopCavaEnabled,
                 "clockShowDate": settingsService.clockShowDate,
@@ -724,6 +745,9 @@ fi"];
                         settingsService.desktopSystemEnabled = prefs.desktopSystemEnabled === true;
                         settingsService.desktopSystemPositions = prefs.desktopSystemPositions ?? {};
                         settingsService.desktopSystemAppearance = prefs.desktopSystemAppearance ?? {};
+                        settingsService.desktopGithubEnabled = prefs.desktopGithubEnabled === true;
+                        settingsService.desktopGithubPositions = prefs.desktopGithubPositions ?? {};
+                        settingsService.desktopGithubAppearance = prefs.desktopGithubAppearance ?? {};
                         settingsService.desktopCavaEnabled = prefs.desktopCavaEnabled === true;
                         settingsService.desktopCavaAppearance = prefs.desktopCavaAppearance ?? {};
                         settingsService.desktopClockEnabled = prefs.desktopClockEnabled === true;

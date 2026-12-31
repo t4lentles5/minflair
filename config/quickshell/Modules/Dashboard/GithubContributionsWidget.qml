@@ -8,8 +8,10 @@ Item {
     id: root
 
     property var contributionData: GithubService.contributionData
-    readonly property int cellCount: root.contributionData.length > 0 ? root.contributionData.length : 364
-    readonly property int columnCount: Math.max(1, Math.ceil(cellCount / 7))
+    property int leadingDays: 0
+    property int placeholderDays: 364
+    readonly property int cellCount: root.contributionData.length > 0 ? root.contributionData.length : placeholderDays
+    readonly property int columnCount: Math.max(1, Math.ceil((leadingDays + cellCount) / 7))
     readonly property real cellSize: 11
     readonly property real cellSpacing: 3
     readonly property real gridContentWidth: columnCount * cellSize + Math.max(0, columnCount - 1) * cellSpacing
@@ -25,6 +27,21 @@ Item {
             sum += count;
         }
         return sum;
+    }
+
+    function levelColor(level) {
+        switch (level) {
+        case 1:
+            return Qt.alpha(Theme.accent, 0.35);
+        case 2:
+            return Qt.alpha(Theme.accent, 0.6);
+        case 3:
+            return Qt.alpha(Theme.accent, 0.85);
+        case 4:
+            return Theme.accent;
+        default:
+            return Qt.alpha(Theme.fg, 0.07);
+        }
     }
 
     function dayCount(day) {
@@ -84,7 +101,17 @@ Item {
             implicitHeight: root.gridContentHeight
 
             Repeater {
-                model: root.contributionData.length > 0 ? root.contributionData : 364
+                model: root.leadingDays
+
+                Item {
+                    implicitWidth: root.cellSize
+                    implicitHeight: root.cellSize
+                }
+
+            }
+
+            Repeater {
+                model: root.contributionData.length > 0 ? root.contributionData : root.placeholderDays
 
                 Rectangle {
                     id: cell
@@ -109,25 +136,7 @@ Item {
                     implicitWidth: root.cellSize
                     implicitHeight: root.cellSize
                     radius: Constants.size3Xs
-                    color: {
-                        if (root.contributionData.length === 0)
-                            return Qt.alpha(Theme.fg, 0.07);
-
-                        switch (level) {
-                        case 0:
-                            return Qt.alpha(Theme.fg, 0.07);
-                        case 1:
-                            return Qt.alpha(Theme.accent, 0.35);
-                        case 2:
-                            return Qt.alpha(Theme.accent, 0.6);
-                        case 3:
-                            return Qt.alpha(Theme.accent, 0.85);
-                        case 4:
-                            return Theme.accent;
-                        default:
-                            return Qt.alpha(Theme.fg, 0.07);
-                        }
-                    }
+                    color: root.levelColor(level)
 
                     HoverHandler {
                         id: hover

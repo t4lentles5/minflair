@@ -228,6 +228,14 @@ AppContainer {
         }
 
         SettingToggle {
+            label: "GitHub Contributions"
+            description: "Show the full GitHub contribution calendar."
+            enabled: SettingsService.desktopWidgetsEnabled
+            bindTarget: SettingsService
+            bindProperty: "desktopGithubEnabled"
+        }
+
+        SettingToggle {
             label: "CAVA"
             description: "Visualize audio playback."
             enabled: SettingsService.desktopWidgetsEnabled

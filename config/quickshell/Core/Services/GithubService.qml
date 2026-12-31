@@ -32,7 +32,7 @@ Item {
     property bool fetchPending: false
     readonly property int refreshInterval: 600000
     property double nextRefresh: 0
-    readonly property bool autoRefresh: username.trim() !== "" && !DisplayProfileService.gameModeActive && AppState.isWidgetOpen("dashboard")
+    readonly property bool autoRefresh: username.trim() !== "" && !DisplayProfileService.gameModeActive && (AppState.isWidgetOpen("dashboard") || (SettingsService.desktopWidgetsEnabled && SettingsService.desktopGithubEnabled))
 
     function scheduleRefresh() {
         refreshTimer.stop();
