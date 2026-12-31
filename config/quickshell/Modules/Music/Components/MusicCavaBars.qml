@@ -39,9 +39,9 @@ Item {
                     color: Qt.tint(Theme.muted, Qt.alpha(slot.playedColor, slot.fill))
 
                     Behavior on height {
-                        enabled: root.visible && Constants.durationFactor > 0
+                        enabled: !root.playing && root.visible && Constants.durationFactor > 0
                         NumberAnimation {
-                            duration: root.playing ? Constants.animUltraFast : Constants.animNormal
+                            duration: Constants.animNormal
                             easing.type: Easing.OutQuad
                         }
                     }

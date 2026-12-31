@@ -32,7 +32,7 @@ Row {
         }
         let count = end - start;
         let avg = count > 0 ? (sum / count) : 0;
-        return Math.round(maxVal * 0.7 + avg * 0.3);
+        return maxVal * 0.7 + avg * 0.3;
     }
 
     spacing: Constants.size3Xs
@@ -67,6 +67,8 @@ Row {
                 color: root.barColor
 
                 Behavior on height {
+                    enabled: !CavaService.isCavaActive
+
                     NumberAnimation {
                         duration: Constants.animUltraFast
                         easing.type: Easing.OutQuad
