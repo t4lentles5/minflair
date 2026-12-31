@@ -55,6 +55,10 @@ Item {
     property bool desktopMusicEnabled: false
     property var desktopMusicPositions: ({
     })
+    property var desktopSystemAppearance: ({})
+    property bool desktopSystemEnabled: false
+    property var desktopSystemPositions: ({
+    })
     property var desktopCavaAppearance: ({})
     property bool desktopCavaEnabled: false
     property bool clockShowDate: true
@@ -315,6 +319,20 @@ Item {
             saveSettings();
 
     }
+    onDesktopSystemAppearanceChanged: {
+        if (settingsLoaded)
+            saveSettings();
+    }
+    onDesktopSystemEnabledChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onDesktopSystemPositionsChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
     onDesktopCavaAppearanceChanged: {
         if (settingsLoaded)
             saveSettings();
@@ -485,6 +503,9 @@ Item {
                 "desktopMusicAppearance": settingsService.desktopMusicAppearance,
                 "desktopMusicEnabled": settingsService.desktopMusicEnabled,
                 "desktopMusicPositions": settingsService.desktopMusicPositions,
+                "desktopSystemAppearance": settingsService.desktopSystemAppearance,
+                "desktopSystemEnabled": settingsService.desktopSystemEnabled,
+                "desktopSystemPositions": settingsService.desktopSystemPositions,
                 "desktopCavaAppearance": settingsService.desktopCavaAppearance,
                 "desktopCavaEnabled": settingsService.desktopCavaEnabled,
                 "clockShowDate": settingsService.clockShowDate,
@@ -693,6 +714,9 @@ fi"];
                         settingsService.desktopMusicEnabled = prefs.desktopMusicEnabled === true;
                         settingsService.desktopMusicPositions = prefs.desktopMusicPositions ?? {};
                         settingsService.desktopMusicAppearance = prefs.desktopMusicAppearance ?? {};
+                        settingsService.desktopSystemEnabled = prefs.desktopSystemEnabled === true;
+                        settingsService.desktopSystemPositions = prefs.desktopSystemPositions ?? {};
+                        settingsService.desktopSystemAppearance = prefs.desktopSystemAppearance ?? {};
                         settingsService.desktopCavaEnabled = prefs.desktopCavaEnabled === true;
                         settingsService.desktopCavaAppearance = prefs.desktopCavaAppearance ?? {};
                         settingsService.desktopClockEnabled = prefs.desktopClockEnabled === true;

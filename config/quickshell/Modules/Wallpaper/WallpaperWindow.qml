@@ -55,7 +55,7 @@ PanelWindow {
 
     // Compositor blur needs a separate surface above the wallpaper and below applications.
     LazyLoader {
-        active: (SettingsService.desktopClockEnabled || SettingsService.desktopMusicEnabled || SettingsService.desktopCavaEnabled)
+        active: (SettingsService.desktopClockEnabled || SettingsService.desktopMusicEnabled || SettingsService.desktopSystemEnabled || SettingsService.desktopCavaEnabled)
             && !root.lockHost && !DisplayProfileService.gameModeActive
 
         DesktopWidgetWindow {
@@ -70,6 +70,7 @@ PanelWindow {
             }
             clockItem: clock
             musicItem: music
+            systemItem: systemMonitor
 
             PanelFocusGrab {
                 panel: desktopWindow
@@ -85,6 +86,12 @@ PanelWindow {
             DesktopMusic {
                 id: music
                 visible: SettingsService.desktopMusicEnabled
+                output: root.screen?.name ?? ""
+            }
+
+            DesktopSystem {
+                id: systemMonitor
+                visible: SettingsService.desktopSystemEnabled
                 output: root.screen?.name ?? ""
             }
 

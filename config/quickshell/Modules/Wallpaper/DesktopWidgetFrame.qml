@@ -49,7 +49,10 @@ Rectangle {
     x: coordinate(margin + (position?.x ?? 0.05) * travelX, columns, position?.free)
     y: coordinate(topInset + (position?.y ?? defaultY) * travelY, rows, position?.free)
     readonly property int frameWidth: position?.size?.width ?? naturalWidth
-    readonly property int frameHeight: position?.size?.height ?? naturalHeight
+    property bool followContentRatio: false
+    readonly property int frameHeight: followContentRatio && naturalWidth > 0
+        ? Math.round(frameWidth * naturalHeight / naturalWidth)
+        : position?.size?.height ?? naturalHeight
     readonly property real fit: Math.min(1, availableWidth / frameWidth, availableHeight / frameHeight)
     width: Math.round(frameWidth * fit)
     height: Math.round(frameHeight * fit)

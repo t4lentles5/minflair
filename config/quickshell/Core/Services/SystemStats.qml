@@ -7,6 +7,7 @@ pragma Singleton
 Item {
     id: root
 
+    property int desktopConsumers: 0
     property string osName: "Linux"
     property string hostModel: ""
     property string kernel: "Loading..."
@@ -40,7 +41,7 @@ Item {
     function updateDaemon() {
         statsProc.command = ["python3", Quickshell.shellDir + "/Scripts/system/get_processes.py", String(SystemInfoService.performanceInterval), "--daemon", "--dashboard"];
         statsProc.running = false;
-        statsProc.running = statsProc.dashboardOpen;
+        statsProc.running = statsProc.needed;
     }
 
     Component.onCompleted: updateDaemon()
@@ -92,9 +93,9 @@ Item {
     Process {
         id: statsProc
 
-        readonly property bool dashboardOpen: AppState.isWidgetOpen("dashboard")
+        readonly property bool needed: root.desktopConsumers > 0 || AppState.isWidgetOpen("dashboard")
 
-        onDashboardOpenChanged: running = dashboardOpen && command.length > 0
+        onNeededChanged: running = needed && command.length > 0
 
         stdout: SplitParser {
             onRead: (data) => {

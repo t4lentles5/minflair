@@ -10,6 +10,7 @@ PanelWindow {
 
     required property DesktopClock clockItem
     required property DesktopMusic musicItem
+    required property DesktopSystem systemItem
     property Region widgetBlur
     property bool blurEnabled: true
 
@@ -36,6 +37,12 @@ PanelWindow {
             surfaceItem: root.musicItem
             backgroundColor: root.musicItem.backgroundColor
             cornerRadius: root.musicItem.radius
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: root.systemItem
+            backgroundColor: root.systemItem.backgroundColor
+            cornerRadius: root.systemItem.radius
         }
 
     }

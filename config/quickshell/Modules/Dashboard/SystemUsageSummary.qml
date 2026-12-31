@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -7,6 +8,13 @@ import qs.Core.Services
 
 Card {
     id: root
+
+    property bool bars: false
+    property bool interactive: true
+    property bool showGpu: true
+    property bool showDisk: true
+    property bool showDetails: false
+    property bool showTicks: true
 
     readonly property var disk: SystemStats.disks.find(d => d.mount === SystemStats.selectedDiskMount)
         ?? SystemStats.disks.find(d => d.mount === "/") ?? SystemStats.disks[0]
@@ -18,32 +26,38 @@ Card {
         return Number.isFinite(value) ? Math.round(value * 10) / 10 + "°C" : "—";
     }
 
+    implicitWidth: meters.implicitWidth + contentPadding * 2
     implicitHeight: meters.implicitHeight + contentPadding * 2
     cardRadius: Constants.panelCardRadius
     contentPadding: Constants.panelCardPadding
 
-    RowLayout {
+    GridLayout {
         id: meters
 
         anchors.fill: parent
-        uniformCellSizes: true
-        spacing: Constants.sizeXs
+        columns: root.bars ? 1 : 4
+        uniformCellWidths: !root.showDetails
+        columnSpacing: root.showDetails ? Constants.sizeSm : Constants.sizeXs
+        rowSpacing: Constants.sizeSm
 
         Meter {
             label: "CPU"
+            summary: root.showDetails ? root.temperature(SystemStats.cpuTemp) : ""
             usage: Math.round(SystemStats.cpuUsage)
             details: !active ? "" : SystemStats.cpuModel + "\n" + root.temperature(SystemStats.cpuTemp) + " · " + SystemStats.cpuFreq + " · " + SystemStats.cpuCores
         }
 
         Meter {
             label: "RAM"
+            summary: root.showDetails ? usage >= 0 ? SystemStats.memUsed.toFixed(1) + " / " + SystemStats.memTotalGib.toFixed(1) + " GiB" : "—" : ""
             usage: SystemStats.memTotalGib > 0 ? Math.round(SystemStats.memUsage) : -1
             details: active && usage >= 0 ? SystemStats.memUsed.toFixed(1) + " / " + SystemStats.memTotalGib.toFixed(1) + " GiB" : "—"
         }
 
         Meter {
-            visible: SystemStats.hasGpu
+            visible: root.showGpu && SystemStats.hasGpu
             label: "GPU"
+            summary: root.showDetails ? root.temperature(root.gpu?.temp ?? SystemStats.gpuTemp) : ""
             usage: Math.round(root.gpu?.usage ?? SystemStats.gpuUsage)
             details: {
                 if (!active)
@@ -54,7 +68,7 @@ Card {
                 return (root.gpu?.name ?? SystemStats.gpuName) + "\n" + root.temperature(root.gpu?.temp ?? SystemStats.gpuTemp) + memory;
             }
             selectedKey: root.gpu?.pci ?? ""
-            selectable: SystemStats.gpus.length > 1
+            selectable: root.interactive && SystemStats.gpus.length > 1
             buildOptions: () => SystemStats.gpus.map(g => ({
                 key: g.pci,
                 title: g.name + (SystemStats.gpus.some(other => other.name === g.name && other.pci !== g.pci) ? " · " + g.pci : "")
@@ -63,11 +77,13 @@ Card {
         }
 
         Meter {
+            visible: root.showDisk
             label: "Disk"
+            summary: root.showDetails ? root.disk?.sizeText ?? "—" : ""
             usage: root.disk?.totalGib > 0 ? Math.round(root.disk.usage) : -1
             details: active && root.disk ? root.disk.name + " · " + root.disk.mount + "\n" + root.disk.sizeText : "—"
             selectedKey: root.disk?.mount ?? ""
-            selectable: SystemStats.disks.length > 1
+            selectable: root.interactive && SystemStats.disks.length > 1
             buildOptions: () => SystemStats.disks.map(d => ({key: d.mount, title: d.name + " · " + d.mount}))
             onChosen: key => SystemStats.selectedDiskMount = key
         }
@@ -80,6 +96,7 @@ Card {
         readonly property real inactiveOpacity: 0.14
 
         required property string label
+        required property string summary
         required property string details
         required property int usage
         property var buildOptions: null
@@ -105,11 +122,12 @@ Card {
         }
 
         Layout.fillWidth: true
-        implicitWidth: gauge.width + 2 * Constants.sizeXs
-        implicitHeight: caption.y + caption.implicitHeight
+        implicitWidth: root.bars ? 280 - 2 * root.contentPadding : Math.max(gauge.width + 2 * Constants.sizeXs, summaryText.implicitWidth)
+        implicitHeight: root.bars ? barRow.implicitHeight : caption.y + caption.implicitHeight + (root.showDetails ? Constants.size2Xs + summaryText.implicitHeight : 0)
 
         ProgressRing {
             id: gauge
+            visible: !root.bars
 
             // Only invalidate the tick colors when the arc crosses a tick.
             readonly property int lastLitTick: progress > 0 ? Math.floor(progress * meter.scaleSteps) : -1
@@ -133,7 +151,7 @@ Card {
             }
 
             Repeater {
-                model: meter.scaleSteps + 1
+                model: !root.bars && root.showTicks ? meter.scaleSteps + 1 : 0
 
                 Rectangle {
                     required property int index
@@ -176,6 +194,7 @@ Card {
 
         RowLayout {
             id: caption
+            visible: !root.bars
 
             anchors.top: gauge.bottom
             anchors.topMargin: -Constants.sizeXs
@@ -196,8 +215,68 @@ Card {
             }
         }
 
+        ThemedText {
+            id: summaryText
+
+            visible: !root.bars && root.showDetails
+            anchors.top: caption.bottom
+            anchors.topMargin: Constants.size2Xs
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: meter.summary
+            customSize: Constants.captionSize
+            color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
+        }
+
+        Column {
+            id: barRow
+
+            visible: root.bars
+            width: parent.width
+            spacing: Constants.sizeXs
+
+            RowLayout {
+                width: parent.width
+                spacing: Constants.sizeSm
+
+                ThemedText {
+                    text: meter.label
+                    customSize: Constants.sizeMd
+                    font.weight: Font.DemiBold
+                }
+
+                ThemedText {
+                    Layout.fillWidth: true
+                    text: meter.summary
+                    elide: Text.ElideRight
+                    customSize: Constants.captionSize
+                    color: Qt.alpha(Theme.fg, Constants.secondaryTextOpacity)
+                }
+
+                ThemedText {
+                    text: meter.usage < 0 ? "—" : meter.usage + "%"
+                    customSize: Constants.sizeMd
+                    font.weight: Font.DemiBold
+                }
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 5
+                radius: height / 2
+                color: Theme.bgSelected
+
+                Rectangle {
+                    width: parent.width * gauge.progress
+                    height: parent.height
+                    radius: parent.radius
+                    color: Theme.accent
+                }
+            }
+        }
+
         HoverHandler {
             id: hover
+            enabled: root.interactive
             cursorShape: Qt.PointingHandCursor
         }
 
