@@ -1,0 +1,140 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.Core
+import qs.Core.Components
+import qs.Modules.Settings.Components
+
+Rectangle {
+    id: root
+
+    required property string title
+    required property DesktopWidgetFrame targetWidget
+    required property Component controls
+    readonly property bool choosingOption: fields.item?.choosingOption ?? false
+
+    signal edited(string key, var value)
+    signal browseWidgets()
+    signal removeWidget()
+    signal resetRequested()
+    signal canceled()
+    signal accepted()
+
+    // TextInput commits on Enter before the event bubbles up to the editor.
+    Keys.onReturnPressed: (event) => {
+        return event.accepted = true;
+    }
+    Keys.onEnterPressed: (event) => {
+        return event.accepted = true;
+    }
+    width: 416
+    height: form.implicitHeight + 2 * Constants.sizeLg
+    radius: Constants.size2Xl
+    color: Theme.opaqueBg
+
+    // Keep clicks on labels and gaps from reaching the desktop underneath.
+    MouseArea {
+        anchors.fill: parent
+    }
+
+    ColumnLayout {
+        id: form
+
+        anchors.fill: parent
+        anchors.margins: Constants.sizeLg
+        spacing: Constants.sizeSm
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            ThemedButton {
+                icon: "chevron-left"
+                text: "Widgets"
+                onClicked: root.browseWidgets()
+            }
+
+            ThemedText {
+                Layout.fillWidth: true
+                text: root.title
+                horizontalAlignment: Text.AlignHCenter
+                font.weight: Font.DemiBold
+                customSize: Constants.sizeLg
+            }
+
+            ThemedButton {
+                text: "Remove"
+                onClicked: root.removeWidget()
+            }
+
+        }
+
+        Loader {
+            id: fields
+            Layout.fillWidth: true
+            sourceComponent: root.controls
+        }
+
+        SettingToggle {
+            id: backgroundToggle
+
+            label: "Background"
+            onToggled: (checked) => {
+                return root.edited("showBackground", checked);
+            }
+
+            Binding {
+                target: backgroundToggle
+                property: "checked"
+                value: root.targetWidget.showBackground
+            }
+
+        }
+
+        SettingSpinBox {
+            visible: root.targetWidget.showBackground
+            label: "Corner radius"
+            suffix: "px"
+            from: 0
+            to: 80
+            value: root.targetWidget.rounding
+            defaultValue: value
+            onMoved: (val) => {
+                return root.edited("radius", Math.round(val));
+            }
+        }
+
+        ThemedText {
+            Layout.fillWidth: true
+            text: "Drag the widget to move it or a corner to resize it. Hold Shift for free movement."
+            wrapMode: Text.WordWrap
+            opacity: Constants.secondaryTextOpacity
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Constants.sizeXs
+
+            ThemedButton {
+                text: "Reset"
+                onClicked: root.resetRequested()
+            }
+
+            Item {
+                Layout.fillWidth: true
+            }
+
+            ThemedButton {
+                text: "Cancel"
+                onClicked: root.canceled()
+            }
+
+            ThemedButton {
+                text: "Done"
+                primary: true
+                onClicked: root.accepted()
+            }
+
+        }
+
+    }
+
+}

@@ -14,11 +14,16 @@ DesktopWidgetWindow {
     WlrLayershell.keyboardFocus: AppState.editingDesktop ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     mask: Region { item: AppState.editingDesktop ? canvas : null }
     clockItem: clock
+    musicItem: music
 
     signal fullyClosed()
 
     property real progress: 0
     property bool initialized: false
+    // Crossfade the complete preview before exposing the separate blur surface.
+    readonly property real fadeEnd: useBlur ? 0.8 : 1
+    readonly property bool useBlur: CompositorService.isNiri || HyprlandService.shellBlurActive
+    blurEnabled: useBlur && progress > fadeEnd
     readonly property real panelProgress: Math.max(0, (progress - 0.08) / 0.92)
 
     // Give the asynchronous wallpaper a chance to load before fading in.
@@ -36,7 +41,10 @@ DesktopWidgetWindow {
             clockEnabled = SettingsService.desktopClockEnabled;
             draft = SettingsService.desktopClockPositions[screen?.name];
             appearance = SettingsService.desktopClockAppearance;
-            selected = clockEnabled;
+            musicEnabled = SettingsService.desktopMusicEnabled;
+            musicDraft = SettingsService.desktopMusicPositions[screen?.name];
+            musicAppearance = SettingsService.desktopMusicAppearance;
+            selected = null;
             canvas.forceActiveFocus();
         }
         const target = opening ? 1 : 0;
@@ -85,7 +93,20 @@ DesktopWidgetWindow {
 
     property bool clockEnabled: SettingsService.desktopClockEnabled
     property var draft: SettingsService.desktopClockPositions[screen?.name]
-    property bool selected: clockEnabled
+    property bool musicEnabled: SettingsService.desktopMusicEnabled
+    property var musicDraft: SettingsService.desktopMusicPositions[screen?.name]
+    property var musicAppearance: SettingsService.desktopMusicAppearance
+    property Item selected: null
+    readonly property bool dragging: clockDrag.pressed || musicDrag.pressed
+    readonly property Item current: selected ?? clock
+
+    function setPosition(value) {
+        if (selected === music)
+            musicDraft = value;
+        else
+            draft = value;
+    }
+
     property bool resizing: false
     property var appearance: SettingsService.desktopClockAppearance
 
@@ -96,9 +117,12 @@ DesktopWidgetWindow {
     }
 
     function updateAppearance(key, value) {
-        const next = Object.assign({}, appearance);
+        const next = Object.assign({}, current.appearance);
         next[key] = value;
-        appearance = next;
+        if (selected === music)
+            musicAppearance = next;
+        else
+            appearance = next;
     }
 
     function save() {
@@ -111,27 +135,37 @@ DesktopWidgetWindow {
         SettingsService.desktopClockPositions = positions;
         SettingsService.desktopClockAppearance = appearance;
         SettingsService.desktopClockEnabled = clockEnabled;
+
+        const musicPositions = Object.assign({}, SettingsService.desktopMusicPositions);
+        if (musicDraft)
+            musicPositions[music.output] = musicDraft;
+        else
+            delete musicPositions[music.output];
+        SettingsService.desktopMusicPositions = musicPositions;
+        SettingsService.desktopMusicAppearance = musicAppearance;
+        SettingsService.desktopMusicEnabled = musicEnabled;
         AppState.editingDesktop = false;
     }
 
-    function moveClock(x, y, free) {
-        const left = clock.coordinate(x, clock.columns, free);
-        const top = clock.coordinate(y, clock.rows, free);
-        draft = {
-            x: (left - clock.margin) / Math.max(1, clock.travelX),
-            y: (top - clock.topInset) / Math.max(1, clock.travelY),
-            size: draft?.size,
+    function moveWidget(x, y, free) {
+        const left = current.coordinate(x, current.columns, free);
+        const top = current.coordinate(y, current.rows, free);
+        setPosition({
+            x: (left - current.margin) / Math.max(1, current.travelX),
+            y: (top - current.topInset) / Math.max(1, current.travelY),
+            size: current.position?.size,
             free: free
-        };
+        });
     }
 
     function adjacent(value, stops, direction) {
-        const index = stops.indexOf(clock.coordinate(value, stops, false));
+        const index = stops.indexOf(current.coordinate(value, stops, false));
         return stops[Math.max(0, Math.min(stops.length - 1, index + direction))];
     }
 
     // Keep the preview below the overlay so the compositor can blur it during edits.
     PanelWindow {
+        visible: root.useBlur
         screen: root.screen
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "quickshell"
@@ -146,11 +180,55 @@ DesktopWidgetWindow {
             right: true
         }
 
-        // Fade the complete preview once, including the margins of fitted wallpapers.
+        Loader {
+            anchors.fill: parent
+            active: root.useBlur
+            visible: root.blurEnabled
+
+            sourceComponent: Rectangle {
+                color: Theme.opaqueBg
+
+                WallpaperStill {
+                    anchors.fill: parent
+                    resolution: wallpaper.resolution
+                }
+            }
+        }
+    }
+
+    Item {
+        id: canvas
+        anchors.fill: parent
+        opacity: Math.min(1, root.progress / root.fadeEnd)
+        layer.enabled: opacity > 0 && opacity < 1
+        focus: true
+        enabled: AppState.editingDesktop
+        Keys.onPressed: event => {
+            if (options.choosingOption)
+                return;
+            if (event.key === Qt.Key_Escape) {
+                AppState.editingDesktop = false;
+            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                if (!root.clockEnabled && !root.musicEnabled && !SettingsService.desktopClockEnabled && !SettingsService.desktopMusicEnabled)
+                    picker.picked("clock");
+                else
+                    root.save();
+            } else if (root.selected && !root.resizing) {
+                const free = !!(event.modifiers & Qt.ShiftModifier);
+                const dx = Number(event.key === Qt.Key_Right) - Number(event.key === Qt.Key_Left);
+                const dy = Number(event.key === Qt.Key_Down) - Number(event.key === Qt.Key_Up);
+                if (dx || dy)
+                    root.moveWidget(free ? root.current.x + dx : root.adjacent(root.current.x, root.current.columns, dx),
+                        free ? root.current.y + dy : root.adjacent(root.current.y, root.current.rows, dy), free);
+            }
+        }
+
+        // During the fade, each pixel blends directly into the desktop underneath.
+        // Once opaque, reveal the matching wallpaper behind the compositor blur.
         Rectangle {
             anchors.fill: parent
             color: Theme.opaqueBg
-            opacity: Math.min(1, root.progress * 1.35)
+            opacity: root.blurEnabled ? (1 - root.progress) / (1 - root.fadeEnd) : 1
             layer.enabled: opacity > 0 && opacity < 1
 
             WallpaperStill {
@@ -163,36 +241,10 @@ DesktopWidgetWindow {
                 }
             }
         }
-    }
-
-    Item {
-        id: canvas
-        anchors.fill: parent
-        focus: true
-        enabled: AppState.editingDesktop
-        Keys.onPressed: event => {
-            if (options.choosingOption)
-                return;
-            if (event.key === Qt.Key_Escape) {
-                AppState.editingDesktop = false;
-            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                if (!root.clockEnabled && !SettingsService.desktopClockEnabled)
-                    picker.picked("clock");
-                else
-                    root.save();
-            } else if (root.selected && root.clockEnabled && !root.resizing) {
-                const free = !!(event.modifiers & Qt.ShiftModifier);
-                const dx = Number(event.key === Qt.Key_Right) - Number(event.key === Qt.Key_Left);
-                const dy = Number(event.key === Qt.Key_Down) - Number(event.key === Qt.Key_Up);
-                if (dx || dy)
-                    root.moveClock(free ? clock.x + dx : root.adjacent(clock.x, clock.columns, dx),
-                        free ? clock.y + dy : root.adjacent(clock.y, clock.rows, dy), free);
-            }
-        }
 
         Canvas {
             anchors.fill: parent
-            opacity: root.panelProgress * (root.clockEnabled ? 1 : 0.35)
+            opacity: root.panelProgress * (root.clockEnabled || root.musicEnabled ? 1 : 0.35)
             // All selectable snap distances are multiples of the fixed dot spacing.
             readonly property int step: clock.margin
             readonly property int firstRow: clock.topInset % step || step
@@ -214,11 +266,11 @@ DesktopWidgetWindow {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: root.selected = false
+            onClicked: root.selected = null
         }
 
         Rectangle {
-            visible: dragArea.pressed
+            visible: root.dragging
             anchors.centerIn: parent
             width: 1
             height: parent.height
@@ -226,7 +278,7 @@ DesktopWidgetWindow {
         }
 
         Rectangle {
-            visible: dragArea.pressed
+            visible: root.dragging
             anchors.centerIn: parent
             width: parent.width
             height: 1
@@ -238,29 +290,25 @@ DesktopWidgetWindow {
 
             output: root.screen?.name ?? ""
             visible: root.clockEnabled
-            opacity: Math.max(0, (root.progress - 0.3) / 0.7)
             position: root.draft
             appearance: root.appearance
-            border.width: root.selected ? 2 : 0
+            border.width: root.selected === clock ? 2 : 0
             border.color: Theme.accent
 
-            MouseArea {
-                id: dragArea
-                anchors.fill: parent
-                preventStealing: true
-                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                property point grab
-                onPressed: mouse => {
-                    root.selected = true;
-                    grab = Qt.point(mouse.x, mouse.y);
-                }
-                onPositionChanged: mouse => {
-                    if (!pressed)
-                        return;
-                    const p = mapToItem(canvas, mouse.x, mouse.y);
-                    root.moveClock(p.x - grab.x, p.y - grab.y, mouse.modifiers & Qt.ShiftModifier);
-                }
-            }
+            WidgetDrag { id: clockDrag; editor: root }
+        }
+
+        DesktopMusic {
+            id: music
+
+            output: root.screen?.name ?? ""
+            visible: root.musicEnabled
+            position: root.musicDraft
+            appearance: root.musicAppearance
+            border.width: root.selected === music ? 2 : 0
+            border.color: Theme.accent
+
+            WidgetDrag { id: musicDrag; editor: root }
         }
 
         Repeater {
@@ -274,19 +322,18 @@ DesktopWidgetWindow {
                 readonly property bool topSide: index < 2
                 property point start
                 property rect frame
-                visible: root.clockEnabled && root.selected && !dragArea.pressed
-                opacity: clock.opacity
+                visible: root.selected !== null && !root.dragging
                 width: Constants.size2Xl
                 height: width
-                x: clock.x + (leftSide ? 0 : clock.width) - width / 2
-                y: clock.y + (topSide ? 0 : clock.height) - height / 2
+                x: root.current.x + (leftSide ? 0 : root.current.width) - width / 2
+                y: root.current.y + (topSide ? 0 : root.current.height) - height / 2
                 cursorShape: leftSide === topSide ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
                 hoverEnabled: true
                 preventStealing: true
 
                 onPressed: mouse => {
                     start = mapToItem(canvas, mouse.x, mouse.y);
-                    frame = Qt.rect(clock.x, clock.y, clock.width, clock.height);
+                    frame = Qt.rect(root.current.x, root.current.y, root.current.width, root.current.height);
                     root.resizing = true;
                 }
                 onReleased: root.resizing = false
@@ -301,20 +348,20 @@ DesktopWidgetWindow {
                     const h = frame.height;
                     // Project the pointer displacement onto the original diagonal.
                     const factor = 1 + (dx * w + dy * h) / (w * w + h * h);
-                    const maxWidth = leftSide ? frame.x + w - clock.margin : canvas.width - clock.margin - frame.x;
-                    const maxHeight = topSide ? frame.y + h - clock.topInset : canvas.height - clock.margin - frame.y;
+                    const maxWidth = leftSide ? frame.x + w - root.current.margin : canvas.width - root.current.margin - frame.x;
+                    const maxHeight = topSide ? frame.y + h - root.current.topInset : canvas.height - root.current.margin - frame.y;
                     const minFactor = Math.min(1, Math.max(Constants.size5Xl / w, Constants.size3Xl / h));
                     const ratio = Math.min(maxWidth / w, maxHeight / h, Math.max(minFactor, factor));
                     const size = { width: Math.round(w * ratio), height: Math.round(h * ratio) };
                     const left = frame.x + (leftSide ? w - size.width : 0);
                     const top = frame.y + (topSide ? h - size.height : 0);
-                    // Normalize against the new travel, before the clock bindings update.
-                    root.draft = {
-                        x: (left - clock.margin) / Math.max(1, clock.availableWidth - size.width),
-                        y: (top - clock.topInset) / Math.max(1, clock.availableHeight - size.height),
+                    // Normalize against the new travel, before the frame bindings update.
+                    root.setPosition({
+                        x: (left - root.current.margin) / Math.max(1, root.current.availableWidth - size.width),
+                        y: (top - root.current.topInset) / Math.max(1, root.current.availableHeight - size.height),
                         size: size,
                         free: true
-                    };
+                    });
                 }
 
                 Rectangle {
@@ -332,7 +379,10 @@ DesktopWidgetWindow {
         WidgetPicker {
             id: picker
 
-            entries: [{ key: "clock", label: "Clock", icon: "clock", active: root.clockEnabled }]
+            entries: [
+                { key: "clock", label: "Clock", icon: "clock", active: root.clockEnabled },
+                { key: "music", label: "Music", icon: "music", active: root.musicEnabled }
+            ]
             visible: !root.selected
             opacity: root.panelProgress
             anchors.horizontalCenter: parent.horizontalCenter
@@ -341,25 +391,61 @@ DesktopWidgetWindow {
             onPicked: key => {
                 if (key === "clock") {
                     root.clockEnabled = true;
-                    root.selected = true;
-                    canvas.forceActiveFocus();
+                    root.selected = clock;
+                } else if (key === "music") {
+                    root.musicEnabled = true;
+                    root.selected = music;
                 }
+                canvas.forceActiveFocus();
             }
             onRemoved: key => {
                 if (key === "clock")
                     root.clockEnabled = false;
+                else if (key === "music")
+                    root.musicEnabled = false;
             }
             onCanceled: AppState.editingDesktop = false
             onAccepted: root.save()
         }
 
-        ClockAppearancePanel {
+        Component {
+            id: clockControls
+
+            ClockAppearancePanel {
+                targetClock: clock
+                onEdited: (key, value) => root.updateAppearance(key, value)
+                onLayoutPicked: settings => {
+                    root.appearance = Object.assign({}, root.appearance, settings);
+                    canvas.forceActiveFocus();
+                }
+            }
+        }
+
+        Component {
+            id: musicControls
+
+            MusicAppearancePanel {
+                targetMusic: music
+                onEdited: (key, value) => root.updateAppearance(key, value)
+                onLayoutPicked: compact => {
+                    if (music.compact !== compact) {
+                        root.updateAppearance("compact", compact);
+                        root.musicDraft = Object.assign({}, root.musicDraft, { size: undefined });
+                    }
+                    canvas.forceActiveFocus();
+                }
+            }
+        }
+
+        WidgetAppearancePanel {
             id: options
 
-            targetClock: clock
-            visible: root.selected && !dragArea.pressed && !root.resizing
+            title: root.selected === music ? "Music" : "Clock"
+            targetWidget: root.current
+            controls: root.selected === music ? musicControls : clockControls
+            visible: root.selected !== null && !root.dragging && !root.resizing
             opacity: root.panelProgress
-            readonly property bool onRight: clock.x + clock.width / 2 < canvas.width / 2
+            readonly property bool onRight: root.current.x + root.current.width / 2 < canvas.width / 2
             readonly property real slide: (1 - root.panelProgress) * Constants.sizeLg
             scale: Math.min(1, (canvas.height - 2 * Constants.sizeLg) / height, (canvas.width - 2 * Constants.sizeLg) / width)
             transformOrigin: Item.Center
@@ -367,24 +453,22 @@ DesktopWidgetWindow {
             x: onRight ? canvas.width - width - inset + slide : inset - slide
             y: Math.round((canvas.height - height) / 2)
             onEdited: (key, value) => root.updateAppearance(key, value)
-            onLayoutPicked: settings => {
-                root.appearance = Object.assign({}, root.appearance, settings);
-                root.selected = true;
-                canvas.forceActiveFocus();
-            }
             onBrowseWidgets: {
                 canvas.forceActiveFocus();
-                root.selected = false;
+                root.selected = null;
             }
-            onRemoveClock: {
+            onRemoveWidget: {
+                picker.removed(root.selected === music ? "music" : "clock");
                 canvas.forceActiveFocus();
-                root.selected = false;
-                picker.removed("clock");
+                root.selected = null;
             }
             onResetRequested: {
                 canvas.forceActiveFocus();
-                root.draft = null;
-                root.appearance = {};
+                root.setPosition(null);
+                if (root.selected === music)
+                    root.musicAppearance = {};
+                else
+                    root.appearance = {};
             }
             onCanceled: AppState.editingDesktop = false
             onAccepted: root.save()

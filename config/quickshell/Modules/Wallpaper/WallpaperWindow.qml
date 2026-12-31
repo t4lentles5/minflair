@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import qs.Core
 import qs.Core.Services
 import qs.Core.Components
+import qs.Modules.Bar.Components
 
 PanelWindow {
     id: root
@@ -54,17 +55,37 @@ PanelWindow {
 
     // Compositor blur needs a separate surface above the wallpaper and below applications.
     LazyLoader {
-        active: SettingsService.desktopClockEnabled && !root.lockHost && !DisplayProfileService.gameModeActive
+        active: (SettingsService.desktopClockEnabled || SettingsService.desktopMusicEnabled)
+            && !root.lockHost && !DisplayProfileService.gameModeActive
 
         DesktopWidgetWindow {
+            id: desktopWindow
+
             screen: root.screen
             WlrLayershell.layer: WlrLayer.Bottom
-            focusable: false
-            mask: Region {}
+            focusable: music.pickerOpen
+            mask: Region {
+                item: music.pickerOpen ? desktopWindow.contentItem : music.visible ? music : null
+                radius: music.pickerOpen ? 0 : music.radius
+            }
             clockItem: clock
+            musicItem: music
+
+            PanelFocusGrab {
+                panel: desktopWindow
+                needsFocus: music.pickerOpen
+                onCleared: music.closePicker()
+            }
+
+            DesktopMusic {
+                id: music
+                visible: SettingsService.desktopMusicEnabled
+                output: root.screen?.name ?? ""
+            }
 
             DesktopClock {
                 id: clock
+                visible: SettingsService.desktopClockEnabled
                 output: root.screen?.name ?? ""
             }
         }

@@ -51,6 +51,10 @@ Item {
     property bool desktopClockEnabled: false
     property var desktopClockPositions: ({
     })
+    property var desktopMusicAppearance: ({})
+    property bool desktopMusicEnabled: false
+    property var desktopMusicPositions: ({
+    })
     property bool clockShowDate: true
     property string cursorTheme: "Bibata-Modern-Classic"
     property real niriShellAnimationSpeed: 1
@@ -295,6 +299,20 @@ Item {
             saveSettings();
 
     }
+    onDesktopMusicAppearanceChanged: {
+        if (settingsLoaded)
+            saveSettings();
+    }
+    onDesktopMusicEnabledChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onDesktopMusicPositionsChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
     onClockShowDateChanged: {
         if (settingsLoaded)
             saveSettings();
@@ -453,6 +471,9 @@ Item {
                 "desktopClockAppearance": settingsService.desktopClockAppearance,
                 "desktopClockEnabled": settingsService.desktopClockEnabled,
                 "desktopClockPositions": settingsService.desktopClockPositions,
+                "desktopMusicAppearance": settingsService.desktopMusicAppearance,
+                "desktopMusicEnabled": settingsService.desktopMusicEnabled,
+                "desktopMusicPositions": settingsService.desktopMusicPositions,
                 "clockShowDate": settingsService.clockShowDate,
                 "cursorTheme": settingsService.cursorTheme,
                 "cursorSize": settingsService.cursorSize,
@@ -656,6 +677,9 @@ fi"];
                             settingsService.clockSeconds = prefs.clockSeconds;
 
                         settingsService.loadDesktopClock(prefs);
+                        settingsService.desktopMusicEnabled = prefs.desktopMusicEnabled === true;
+                        settingsService.desktopMusicPositions = prefs.desktopMusicPositions ?? {};
+                        settingsService.desktopMusicAppearance = prefs.desktopMusicAppearance ?? {};
                         settingsService.desktopClockEnabled = prefs.desktopClockEnabled === true;
                         settingsService.desktopClockPositions = prefs.desktopClockPositions || {
                         };

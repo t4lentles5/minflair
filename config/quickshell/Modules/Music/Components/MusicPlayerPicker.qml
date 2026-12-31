@@ -8,8 +8,16 @@ import qs.Core.Services
 Item {
     id: root
 
+    property real rasterScale: 1
+
     required property bool configured
     required property bool onScreen
+    readonly property bool popupVisible: menu.visible
+
+    function close() {
+        menu.close();
+    }
+
     readonly property bool highlighted: hover.hovered || menu.visible
 
     implicitHeight: heading.implicitHeight
@@ -29,6 +37,7 @@ Item {
         SvgIcon {
             icon: "music"
             flat: true
+            rasterScale: root.rasterScale
             iconSize: Constants.sizeMd
             iconColor: Theme.accent
         }
@@ -44,6 +53,7 @@ Item {
 
         SvgIcon {
             flat: true
+            rasterScale: root.rasterScale
             iconSize: Constants.sizeSm
             icon: menu.visible ? "chevron-up" : "chevron-down"
             iconColor: root.highlighted ? Theme.accent : Theme.muted
@@ -56,12 +66,14 @@ Item {
     }
 
     TapHandler {
-        onTapped: menu.open()
+        onTapped: menu.visible ? menu.close() : menu.open()
     }
 
     Popup {
         id: menu
 
+        // The trigger handles its own click so release cannot reopen the popup.
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
         y: root.height + Constants.size2Xs
         width: root.width
         padding: Constants.size2Xs
@@ -115,6 +127,7 @@ Item {
                         visible: option.selected
                         icon: "check"
                         flat: true
+                        rasterScale: root.rasterScale
                         iconSize: Constants.sizeMd
                         iconColor: Theme.accent
                     }

@@ -19,6 +19,11 @@ Rectangle {
     radius: Constants.size2Xl
     color: Theme.opaqueBg
 
+    // Keep clicks on labels and gaps from reaching the desktop underneath.
+    MouseArea {
+        anchors.fill: parent
+    }
+
     ColumnLayout {
         id: form
 

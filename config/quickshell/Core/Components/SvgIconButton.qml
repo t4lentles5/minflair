@@ -9,6 +9,7 @@ Rectangle {
     id: root
 
     property string icon: ""
+    property real rasterScale: 1
     property int iconSize: Constants.sizeLg
     property bool flat: false
     property bool isActive: false
@@ -61,8 +62,8 @@ Rectangle {
 
                 anchors.fill: parent
                 source: root.icon ? `${Quickshell.shellDir}/assets/${root.icon}.svg` : ""
-                sourceSize.width: root.scaledIconSize
-                sourceSize.height: root.scaledIconSize
+                sourceSize.width: Math.ceil(root.scaledIconSize * root.rasterScale)
+                sourceSize.height: Math.ceil(root.scaledIconSize * root.rasterScale)
                 visible: root.useOriginalColors
             }
 

@@ -9,6 +9,7 @@ import qs.Core.Services
 RowLayout {
     id: playerControls
 
+    property real rasterScale: 1
     property int currentLoopState: 0
     property bool isShuffleActive: false
 
@@ -18,6 +19,7 @@ RowLayout {
 
     SvgIconButton {
         icon: "player-shuffle"
+        rasterScale: playerControls.rasterScale
         iconSize: Constants.sizeMd
         flat: true
         iconColor: playerControls.isShuffleActive ? Theme.accent : (MprisService.activePlayer !== null ? Theme.fg : Theme.muted)
@@ -33,6 +35,7 @@ RowLayout {
 
     SvgIconButton {
         icon: "player-previous"
+        rasterScale: playerControls.rasterScale
         iconSize: Constants.sizeLg
         flat: true
         iconColor: MprisService.activePlayer !== null ? Theme.fg : Theme.muted
@@ -80,6 +83,7 @@ RowLayout {
         SvgIcon {
             anchors.centerIn: parent
             icon: MprisService.isPlaying ? "player-pause" : "player-play"
+            rasterScale: playerControls.rasterScale
             iconSize: Constants.sizeXl
             iconColor: Theme.bg
             flat: true
@@ -118,6 +122,7 @@ RowLayout {
 
     SvgIconButton {
         icon: "player-next"
+        rasterScale: playerControls.rasterScale
         iconSize: Constants.sizeLg
         flat: true
         iconColor: MprisService.activePlayer !== null ? Theme.fg : Theme.muted
@@ -135,6 +140,7 @@ RowLayout {
 
     SvgIconButton {
         icon: playerControls.currentLoopState === 1 ? "player-loop-once" : "player-loop"
+        rasterScale: playerControls.rasterScale
         iconSize: Constants.sizeMd
         flat: true
         iconColor: (playerControls.currentLoopState !== 0) ? Theme.accent : (MprisService.activePlayer !== null ? Theme.fg : Theme.muted)

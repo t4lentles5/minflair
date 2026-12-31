@@ -9,12 +9,14 @@ PanelWindow {
     id: root
 
     required property DesktopClock clockItem
-    property Region clockBlur
+    required property DesktopMusic musicItem
+    property Region widgetBlur
+    property bool blurEnabled: true
 
     WlrLayershell.namespace: "quickshell"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     color: Qt.alpha(Theme.bg, 0)
-    BackgroundEffect.blurRegion: CompositorService.isNiri || HyprlandService.shellBlurActive ? root.clockBlur : null
+    BackgroundEffect.blurRegion: root.blurEnabled && (CompositorService.isNiri || HyprlandService.shellBlurActive) ? root.widgetBlur : null
 
     anchors {
         top: true
@@ -23,10 +25,19 @@ PanelWindow {
         right: true
     }
 
-    clockBlur: SurfaceBlurRegion {
-        surfaceItem: root.clockItem
-        backgroundColor: root.clockItem.backgroundColor
-        cornerRadius: root.clockItem.radius
+    widgetBlur: Region {
+        SurfaceBlurRegion {
+            surfaceItem: root.clockItem
+            backgroundColor: root.clockItem.backgroundColor
+            cornerRadius: root.clockItem.radius
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: root.musicItem
+            backgroundColor: root.musicItem.backgroundColor
+            cornerRadius: root.musicItem.radius
+        }
+
     }
 
 }
