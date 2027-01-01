@@ -4,7 +4,7 @@ pragma Singleton
 
 QtObject {
     // Keep in sync with the release changelog.
-    readonly property string appVersion: "2.6.0"
+    readonly property string appVersion: "2.6.1"
     property string fontFamily: SettingsService.fontFamily
     property int size3Xs: 2
     property int size2Xs: 4
