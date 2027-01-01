@@ -12,14 +12,14 @@ DesktopWidgetWindow {
     id: root
 
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: AppState.editingDesktop ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: AppState.editingDesktop && !optionsWindow.visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     mask: Region { item: AppState.editingDesktop ? canvas : null }
     clockItem: clock
     musicItem: music
     systemItem: systemMonitor
     githubItem: github
     tasksItem: tasks
-    editorPanel: root.selected ? options : picker
+    widgetPicker: picker
 
     signal fullyClosed()
 
@@ -276,7 +276,8 @@ DesktopWidgetWindow {
         layer.enabled: opacity > 0 && opacity < 1
         focus: true
         enabled: AppState.editingDesktop
-        Keys.onPressed: event => {
+        Keys.onPressed: event => canvas.handleKey(event)
+        function handleKey(event) {
             if (options.choosingOption)
                 return;
             if (event.key === Qt.Key_Escape) {
@@ -446,16 +447,16 @@ DesktopWidgetWindow {
                 id: handle
 
                 required property int index
-                readonly property bool leftSide: index % 2 === 0
-                readonly property bool topSide: index < 2
+                readonly property bool horizontal: index < 2
+                readonly property bool leading: index % 2 === 0
                 property point start
                 property rect frame
                 visible: root.selected !== null && !root.dragging
                 width: Constants.size2Xl
                 height: width
-                x: root.current.x + (leftSide ? 0 : root.current.width) - width / 2
-                y: root.current.y + (topSide ? 0 : root.current.height) - height / 2
-                cursorShape: leftSide === topSide ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
+                x: root.current.x + root.current.width * (horizontal ? (leading ? 0 : 1) : 0.5) - width / 2
+                y: root.current.y + root.current.height * (horizontal ? 0.5 : (leading ? 0 : 1)) - height / 2
+                cursorShape: horizontal ? Qt.SizeHorCursor : Qt.SizeVerCursor
                 hoverEnabled: true
                 preventStealing: true
 
@@ -470,19 +471,31 @@ DesktopWidgetWindow {
                     if (!pressed)
                         return;
                     const point = mapToItem(canvas, mouse.x, mouse.y);
-                    const dx = (point.x - start.x) * (leftSide ? -1 : 1);
-                    const dy = (point.y - start.y) * (topSide ? -1 : 1);
+                    const widget = root.current;
                     const w = frame.width;
                     const h = frame.height;
-                    // Project the pointer displacement onto the original diagonal.
-                    const factor = 1 + (dx * w + dy * h) / (w * w + h * h);
-                    const maxWidth = leftSide ? frame.x + w - root.current.margin : canvas.width - root.current.margin - frame.x;
-                    const maxHeight = topSide ? frame.y + h - root.current.topInset : canvas.height - root.current.margin - frame.y;
-                    const minFactor = root.current === tasks ? 180 / w : Math.min(1, Math.max(Constants.size5Xl / w, Constants.size3Xl / h));
-                    const ratio = Math.min(maxWidth / w, maxHeight / h, Math.max(minFactor, factor));
+                    const length = horizontal ? w : h;
+                    const origin = horizontal ? frame.x : frame.y;
+                    const delta = horizontal ? point.x - start.x : point.y - start.y;
+                    const inset = horizontal ? widget.margin : widget.topInset;
+                    const span = horizontal ? widget.availableWidth : widget.availableHeight;
+                    const anchor = leading ? origin + length : origin;
+                    let edge = (leading ? origin : origin + length) + delta;
+                    // Snap only the dragged edge to the same dots used for movement.
+                    if (!(mouse.modifiers & Qt.ShiftModifier))
+                        edge = widget.coordinate(edge, widget.gridStops(inset, span, widget.margin), false);
+
+                    const factor = (leading ? anchor - edge : edge - anchor) / length;
+                    const limit = (leading ? anchor - inset : inset + span - anchor) / length;
+                    const crossLimit = horizontal ? widget.availableHeight / h : widget.availableWidth / w;
+                    const minFactor = widget === tasks ? 180 / w : Math.min(1, Math.max(Constants.size5Xl / w, Constants.size3Xl / h));
+                    const ratio = Math.min(limit, crossLimit, Math.max(minFactor, factor));
                     const size = { width: Math.round(w * ratio), height: Math.round(h * ratio) };
-                    const left = frame.x + (leftSide ? w - size.width : 0);
-                    const top = frame.y + (topSide ? h - size.height : 0);
+                    // Keep the opposite edge fixed and center the other axis within the desktop.
+                    const left = horizontal ? (leading ? anchor - size.width : anchor)
+                        : Math.max(widget.margin, Math.min(widget.margin + widget.availableWidth - size.width, Math.round(frame.x + (w - size.width) / 2)));
+                    const top = !horizontal ? (leading ? anchor - size.height : anchor)
+                        : Math.max(widget.topInset, Math.min(widget.topInset + widget.availableHeight - size.height, Math.round(frame.y + (h - size.height) / 2)));
                     // Normalize against the new travel, before the frame bindings update.
                     root.setPosition({
                         x: (left - root.current.margin) / Math.max(1, root.current.availableWidth - size.width),
@@ -705,13 +718,55 @@ DesktopWidgetWindow {
             }
         }
 
+    }
+
+    // The grid and widgets must be behind this surface for the compositor to blur them.
+    PanelWindow {
+        id: optionsWindow
+
+        screen: root.screen
+        // Mapping a window with exclusive focus mid-press can cancel the canvas grab.
+        property bool panelOpen: false
+        function syncPanel() {
+            if (!root.dragging && !root.resizing)
+                panelOpen = root.selected !== null;
+        }
+        Connections {
+            target: root
+            function onSelectedChanged() { Qt.callLater(optionsWindow.syncPanel); }
+            function onDraggingChanged() { Qt.callLater(optionsWindow.syncPanel); }
+        }
+        visible: root.visible && panelOpen
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "quickshell"
+        WlrLayershell.exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.keyboardFocus: AppState.editingDesktop ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        color: Qt.alpha(Theme.bg, 0)
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+
+        mask: Region {
+            x: Math.round(options.x + (options.width - width) / 2)
+            y: Math.round(options.y + (options.height - height) / 2)
+            width: options.visible ? Math.round(options.width * options.scale) : 0
+            height: options.visible ? Math.round(options.height * options.scale) : 0
+            radius: Math.round(options.radius * options.scale)
+        }
+        BackgroundEffect.blurRegion: root.blurEnabled && options.color.a > 0 ? optionsWindow.mask : null
+
         WidgetAppearancePanel {
             id: options
 
             title: root.selected === cava ? "CAVA" : root.selected === tasks ? "Tasks" : root.selected === github ? "GitHub Contributions" : root.selected === systemMonitor ? "System Monitor" : root.selected === music ? "Music" : "Clock"
             targetWidget: root.selected === cava ? null : root.selected === tasks ? tasks : root.selected === github ? github : root.selected === systemMonitor ? systemMonitor : root.selected === music ? music : clock
             controls: root.selected === cava ? cavaControls : root.selected === tasks ? tasksControls : root.selected === github ? githubControls : root.selected === systemMonitor ? systemControls : root.selected === music ? musicControls : clockControls
-            visible: root.selected !== null && !root.dragging && !root.resizing
+            visible: !root.dragging && !root.resizing
+            focus: true
+            Keys.onPressed: event => canvas.handleKey(event)
             opacity: root.panelProgress
             readonly property bool onRight: root.current.x + root.current.width / 2 < canvas.width / 2
             readonly property real slide: (1 - root.panelProgress) * Constants.sizeLg

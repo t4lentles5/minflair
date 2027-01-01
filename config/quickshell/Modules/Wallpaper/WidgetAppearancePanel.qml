@@ -106,7 +106,7 @@ Rectangle {
         ThemedText {
             Layout.fillWidth: true
             visible: root.targetWidget !== null
-            text: "Drag the widget to move it or a corner to resize it. Hold Shift for free movement."
+            text: "Drag the widget to move it or an edge to resize it. Hold Shift to disable snapping."
             wrapMode: Text.WordWrap
             opacity: Constants.secondaryTextOpacity
         }
