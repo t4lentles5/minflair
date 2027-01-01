@@ -16,8 +16,8 @@ Rectangle {
     signal canceled()
     signal accepted()
 
-    width: 336
-    height: form.implicitHeight + 2 * Constants.sizeSm
+    width: Math.min(400, parent.width - 2 * Constants.size2Xl)
+    height: Math.min(form.implicitHeight + 2 * Constants.sizeSm, parent.height - 2 * Constants.size2Xl)
     radius: Constants.size2Xl
     color: Theme.bg
 
@@ -76,7 +76,9 @@ Rectangle {
             readonly property int rowHeight: Constants.size5Xl
 
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(count, 5) * rowHeight + Math.max(0, Math.min(count, 5) - 1) * spacing
+            Layout.fillHeight: true
+            Layout.minimumHeight: 0
+            Layout.preferredHeight: count * rowHeight + Math.max(0, count - 1) * spacing
             model: root.entries
             spacing: Constants.size2Xs
             clip: true
