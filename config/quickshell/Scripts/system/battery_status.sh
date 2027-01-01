@@ -5,6 +5,10 @@ status=Unknown
 ac=0
 for supply in /sys/class/power_supply/*; do
   [ -d "$supply" ] || continue
+  # Peripheral batteries report Device. Laptop batteries may omit scope.
+  if IFS= read -r scope 2>/dev/null <"$supply/scope" && [ "$scope" = Device ]; then
+    continue
+  fi
   IFS= read -r type 2>/dev/null <"$supply/type" || type=
   case "$type" in
   Mains | USB | AC)
