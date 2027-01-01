@@ -590,7 +590,7 @@ DesktopWidgetWindow {
                 { key: "music", label: "Music", icon: "music", active: root.musicEnabled },
                 { key: "systemMonitor", label: "System Monitor", icon: "cpu", active: root.systemMonitorEnabled },
                 { key: "github", label: "GitHub Contributions", icon: "github", active: root.githubEnabled },
-                { key: "fetch", label: "System Fetch", icon: "terminal-2", active: root.fetchEnabled },
+                { key: "fetch", label: "Profile", icon: "profile", active: root.fetchEnabled },
                 { key: "weather", label: "Weather", icon: "cloud", active: root.weatherEnabled },
                 { key: "tasks", label: "Tasks", icon: "clipboard", active: root.tasksEnabled },
                 { key: "cava", label: "CAVA", icon: "volume", active: root.cavaEnabled }
@@ -743,8 +743,8 @@ DesktopWidgetWindow {
                                 FetchContent {
                                     anchors.centerIn: parent
                                     style: preview.modelData
-                                    showPalette: fetch.showPalette
-                                    uptimeText: fetch.uptimeText
+                                    widget: fetch
+                                    preview: true
                                     scale: Math.min(parent.width / width, parent.height / height)
                                 }
                             }
@@ -752,16 +752,38 @@ DesktopWidgetWindow {
                     }
                 }
 
-                Settings.SettingToggle {
-                    id: paletteToggle
+                GridLayout {
+                    columns: 2
+                    uniformCellWidths: true
+                    columnSpacing: Constants.sizeLg
+                    rowSpacing: Constants.sizeXs
 
-                    label: "Color palette"
-                    onToggled: checked => root.updateAppearance("showPalette", checked)
+                    Repeater {
+                        model: [
+                            { label: "Avatar", key: "showAvatar" },
+                            { label: "Banner", key: "banner" },
+                            { label: "Username", key: "showName" },
+                            { label: "Color palette", key: "showPalette" }
+                        ]
 
-                    Binding {
-                        target: paletteToggle
-                        property: "checked"
-                        value: fetch.showPalette
+                        Settings.SettingToggle {
+                            id: option
+                            required property var modelData
+
+                            label: modelData.label
+                            onToggled: checked => {
+                                if (modelData.key === "banner")
+                                    root.updateAppearance(fetch.style, Object.assign({}, fetch.appearance[fetch.style], { banner: checked }));
+                                else
+                                    root.updateAppearance(modelData.key, checked);
+                            }
+
+                            Binding {
+                                target: option
+                                property: "checked"
+                                value: option.modelData.key === "banner" ? fetch.bannerFor(fetch.style) : fetch[option.modelData.key]
+                            }
+                        }
                     }
                 }
             }
@@ -902,7 +924,7 @@ DesktopWidgetWindow {
         WidgetAppearancePanel {
             id: options
 
-            title: root.selected === cava ? "CAVA" : root.selected === tasks ? "Tasks" : root.selected === weather ? "Weather" : root.selected === fetch ? "System Fetch" : root.selected === github ? "GitHub Contributions" : root.selected === systemMonitor ? "System Monitor" : root.selected === music ? "Music" : "Clock"
+            title: root.selected === cava ? "CAVA" : root.selected === tasks ? "Tasks" : root.selected === weather ? "Weather" : root.selected === fetch ? "Profile" : root.selected === github ? "GitHub Contributions" : root.selected === systemMonitor ? "System Monitor" : root.selected === music ? "Music" : "Clock"
             targetWidget: root.selected === cava ? null : root.selected === tasks ? tasks : root.selected === weather ? weather : root.selected === fetch ? fetch : root.selected === github ? github : root.selected === systemMonitor ? systemMonitor : root.selected === music ? music : clock
             controls: root.selected === cava ? cavaControls : root.selected === tasks ? tasksControls : root.selected === weather ? weatherControls : root.selected === fetch ? fetchControls : root.selected === github ? githubControls : root.selected === systemMonitor ? systemControls : root.selected === music ? musicControls : clockControls
             visible: !root.dragging && !root.resizing

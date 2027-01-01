@@ -236,8 +236,8 @@ AppContainer {
         }
 
         SettingToggle {
-            label: "System Fetch"
-            description: "Show the distribution, kernel, window manager, uptime and packages."
+            label: "Profile"
+            description: "Show your profile picture, banner, name and bio."
             enabled: SettingsService.desktopWidgetsEnabled
             bindTarget: SettingsService
             bindProperty: "desktopFetchEnabled"
