@@ -19,7 +19,7 @@ Rectangle {
     width: 336
     height: form.implicitHeight + 2 * Constants.sizeSm
     radius: Constants.size2Xl
-    color: Theme.opaqueBg
+    color: Theme.bg
 
     // Keep clicks on labels and gaps from reaching the desktop underneath.
     MouseArea {

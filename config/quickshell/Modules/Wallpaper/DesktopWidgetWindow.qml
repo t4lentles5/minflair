@@ -13,6 +13,7 @@ PanelWindow {
     required property DesktopSystem systemItem
     required property DesktopGithub githubItem
     required property DesktopTasks tasksItem
+    property Rectangle widgetPicker: null
     property Region widgetBlur
     property bool blurEnabled: true
 
@@ -31,34 +32,37 @@ PanelWindow {
     widgetBlur: Region {
         SurfaceBlurRegion {
             surfaceItem: root.clockItem
-            backgroundColor: root.clockItem.backgroundColor
-            cornerRadius: root.clockItem.radius
+            backgroundColor: root.clockItem?.backgroundColor ?? Theme.bg
+            cornerRadius: root.clockItem?.radius ?? 0
         }
 
         SurfaceBlurRegion {
             surfaceItem: root.musicItem
-            backgroundColor: root.musicItem.backgroundColor
-            cornerRadius: root.musicItem.radius
+            backgroundColor: root.musicItem?.backgroundColor ?? Theme.bg
+            cornerRadius: root.musicItem?.radius ?? 0
         }
 
         SurfaceBlurRegion {
             surfaceItem: root.systemItem
-            backgroundColor: root.systemItem.backgroundColor
-            cornerRadius: root.systemItem.radius
+            backgroundColor: root.systemItem?.backgroundColor ?? Theme.bg
+            cornerRadius: root.systemItem?.radius ?? 0
         }
 
         SurfaceBlurRegion {
             surfaceItem: root.githubItem
-            backgroundColor: root.githubItem.backgroundColor
-            cornerRadius: root.githubItem.radius
+            backgroundColor: root.githubItem?.backgroundColor ?? Theme.bg
+            cornerRadius: root.githubItem?.radius ?? 0
         }
 
         SurfaceBlurRegion {
             surfaceItem: root.tasksItem
-            backgroundColor: root.tasksItem.backgroundColor
-            cornerRadius: root.tasksItem.radius
+            backgroundColor: root.tasksItem?.backgroundColor ?? Theme.bg
+            cornerRadius: root.tasksItem?.radius ?? 0
         }
 
+        SurfaceBlurRegion {
+            surfaceItem: root.widgetPicker
+            cornerRadius: root.widgetPicker?.radius ?? 0
+        }
     }
-
 }

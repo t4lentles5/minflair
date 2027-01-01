@@ -19,6 +19,7 @@ DesktopWidgetWindow {
     systemItem: systemMonitor
     githubItem: github
     tasksItem: tasks
+    editorPanel: root.selected ? options : picker
 
     signal fullyClosed()
 

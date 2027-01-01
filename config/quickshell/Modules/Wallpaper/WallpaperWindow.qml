@@ -24,16 +24,8 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "minflair-wallpaper"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    focusable: !!musicWidget?.pickerOpen || !!tasksWidget?.editing
     color: Qt.alpha(Theme.bg, 0)
-    mask: Region {
-        Region {
-            item: root.tasksWidget
-            radius: root.tasksWidget?.radius ?? 0
-        }
-        item: root.musicWidget?.pickerOpen ? root.contentItem : root.musicWidget?.visible ? root.musicWidget : null
-        radius: root.musicWidget?.pickerOpen ? 0 : (root.musicWidget?.radius ?? 0)
-    }
+    mask: Region {}
     anchors {
         top: true
         bottom: true
@@ -64,81 +56,113 @@ PanelWindow {
         }
     }
 
-    // Composite widgets with the wallpaper so both share the same workspace effects.
-    // A full-size host lets each widget calculate its own size and position.
-    Loader {
-        anchors.fill: parent
-        active: root.widgetsEnabled && SettingsService.desktopCavaEnabled
-        sourceComponent: Item {
-            DesktopCava {
-                output: root.outputName
+    // The compositor needs the wallpaper on a separate surface behind the widgets.
+    DesktopWidgetWindow {
+        id: widgets
+        screen: root.screen
+        visible: root.visible && root.widgetsEnabled
+        WlrLayershell.layer: WlrLayer.Bottom
+        clockItem: clockLoader.item?.widget ?? null
+        systemItem: systemLoader.item?.widget ?? null
+        githubItem: githubLoader.item?.widget ?? null
+        musicItem: root.musicWidget
+        tasksItem: root.tasksWidget
+        focusable: !!root.musicWidget?.pickerOpen || !!root.tasksWidget?.editing
+        mask: Region {
+            Region {
+                item: root.tasksWidget
+                radius: root.tasksWidget?.radius ?? 0
+            }
+            item: root.musicWidget?.pickerOpen ? widgets.contentItem : root.musicWidget?.visible ? root.musicWidget : null
+            radius: root.musicWidget?.pickerOpen ? 0 : (root.musicWidget?.radius ?? 0)
+        }
+
+        Loader {
+            anchors.fill: parent
+            active: root.widgetsEnabled && SettingsService.desktopCavaEnabled
+            sourceComponent: Item {
+                DesktopCava {
+                    output: root.outputName
+                }
             }
         }
-    }
 
-    PanelFocusGrab {
-        panel: root
-        needsFocus: root.focusable
-        onCleared: {
-            root.tasksWidget?.finish();
-            root.musicWidget?.closePicker();
-        }
-    }
-
-    Loader {
-        id: tasksLoader
-        anchors.fill: parent
-        active: root.widgetsEnabled && SettingsService.desktopTasksEnabled
-        sourceComponent: Item {
-            readonly property alias widget: tasks
-
-            DesktopTasks {
-                id: tasks
-                output: root.outputName
+        PanelFocusGrab {
+            panel: widgets
+            needsFocus: widgets.focusable
+            onCleared: {
+                root.tasksWidget?.finish();
+                root.musicWidget?.closePicker();
             }
         }
-    }
 
-    Loader {
-        id: musicLoader
-        anchors.fill: parent
-        active: root.widgetsEnabled && SettingsService.desktopMusicEnabled
-        sourceComponent: Item {
-            readonly property alias widget: music
+        Loader {
+            id: tasksLoader
+            anchors.fill: parent
+            active: root.widgetsEnabled && SettingsService.desktopTasksEnabled
+            sourceComponent: Item {
+                readonly property alias widget: tasks
 
-            DesktopMusic {
-                id: music
-                output: root.outputName
+                DesktopTasks {
+                    id: tasks
+                    output: root.outputName
+                }
             }
         }
-    }
 
-    Loader {
-        anchors.fill: parent
-        active: root.widgetsEnabled && SettingsService.desktopSystemEnabled
-        sourceComponent: Item {
-            DesktopSystem {
-                output: root.outputName
+        Loader {
+            id: musicLoader
+            anchors.fill: parent
+            active: root.widgetsEnabled && SettingsService.desktopMusicEnabled
+            sourceComponent: Item {
+                readonly property alias widget: music
+
+                DesktopMusic {
+                    id: music
+                    output: root.outputName
+                }
             }
         }
-    }
 
-    Loader {
-        anchors.fill: parent
-        active: root.widgetsEnabled && SettingsService.desktopGithubEnabled
-        sourceComponent: Item {
-            DesktopGithub {
-                output: root.outputName
+        Loader {
+            id: systemLoader
+            anchors.fill: parent
+            active: root.widgetsEnabled && SettingsService.desktopSystemEnabled
+            sourceComponent: Item {
+                readonly property alias widget: system
+
+                DesktopSystem {
+                    id: system
+                    output: root.outputName
+                }
             }
         }
-    }
 
-    Loader {
-        anchors.fill: parent
-        active: root.widgetsEnabled && SettingsService.desktopClockEnabled
-        sourceComponent: Item {
-            DesktopClock {
-                output: root.outputName
+        Loader {
+            id: githubLoader
+            anchors.fill: parent
+            active: root.widgetsEnabled && SettingsService.desktopGithubEnabled
+            sourceComponent: Item {
+                readonly property alias widget: github
+
+                DesktopGithub {
+                    id: github
+                    output: root.outputName
+                }
+            }
+        }
+
+        Loader {
+            id: clockLoader
+            anchors.fill: parent
+            active: root.widgetsEnabled && SettingsService.desktopClockEnabled
+            sourceComponent: Item {
+                readonly property alias widget: clock
+
+                DesktopClock {
+                    id: clock
+                    output: root.outputName
+                }
             }
         }
     }
