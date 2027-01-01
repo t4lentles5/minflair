@@ -265,7 +265,7 @@ DesktopWidgetWindow {
         setPosition({
             x: (left - current.margin) / Math.max(1, current.travelX),
             y: (top - current.topInset) / Math.max(1, current.travelY),
-            size: current.position?.size,
+            size: current.placement.size,
             free: free
         });
     }
@@ -958,15 +958,15 @@ DesktopWidgetWindow {
                 else if (root.selected === github)
                     root.githubAppearance = {};
                 else if (root.selected === fetch)
-                    root.fetchAppearance = {};
+                    root.fetchAppearance = { style: "Detailed" };
                 else if (root.selected === weather)
-                    root.weatherAppearance = {};
+                    root.weatherAppearance = { style: "Detailed" };
                 else if (root.selected === tasks)
                     root.tasksAppearance = {};
                 else if (root.selected === cava)
                     root.cavaAppearance = {};
                 else
-                    root.appearance = {};
+                    root.appearance = { radius: 32 };
             }
             onCanceled: AppState.editingDesktop = false
             onAccepted: root.save()

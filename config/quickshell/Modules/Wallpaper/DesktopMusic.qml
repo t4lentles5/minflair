@@ -18,8 +18,8 @@ DesktopWidgetFrame {
         player.item?.closePicker();
     }
 
+    defaultPosition: preset(0.985195, 0.812352, 418, 182, true)
     position: SettingsService.desktopMusicPositions[output]
-    defaultY: 0.55
     naturalWidth: player.implicitWidth + 2 * Constants.panelCardPadding
     naturalHeight: player.implicitHeight + 2 * Constants.panelCardPadding
 

@@ -6,6 +6,7 @@ import qs.Core.Services
 DesktopWidgetFrame {
     id: root
 
+    defaultPosition: preset(0.98255, 0.078721, 414, 211)
     position: SettingsService.desktopClockPositions[output]
     appearance: SettingsService.desktopClockAppearance
     readonly property bool showSeconds: appearance.showSeconds ?? false

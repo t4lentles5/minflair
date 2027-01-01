@@ -24,8 +24,8 @@ DesktopWidgetFrame {
     onVisibleChanged: setActive(visible)
     Component.onDestruction: setActive(false)
     appearance: SettingsService.desktopWeatherAppearance
+    defaultPosition: preset(0.02139, 0.482599, 408, 163)
     position: SettingsService.desktopWeatherPositions[output]
-    defaultY: 0.1
     followContentRatio: true
     naturalWidth: content.width + 2 * Constants.panelCardPadding
     naturalHeight: content.implicitHeight + 2 * Constants.panelCardPadding

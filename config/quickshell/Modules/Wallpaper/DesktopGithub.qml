@@ -57,8 +57,8 @@ DesktopWidgetFrame {
     }
 
     appearance: SettingsService.desktopGithubAppearance
+    defaultPosition: preset(0.021448, 0.752224, 412, 236)
     position: SettingsService.desktopGithubPositions[output]
-    defaultY: 0.6
     followContentRatio: true
     naturalWidth: calendar.gridContentWidth + gutter + 2 * Constants.panelCardPadding
     naturalHeight: content.implicitHeight + 2 * Constants.panelCardPadding

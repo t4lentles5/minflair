@@ -16,8 +16,8 @@ DesktopWidgetFrame {
     }
 
     appearance: SettingsService.desktopFetchAppearance
+    defaultPosition: preset(0.02139, 0.077419, 408, 193)
     position: SettingsService.desktopFetchPositions[output]
-    defaultY: 0.35
     followContentRatio: true
     naturalWidth: content.width + 2 * Constants.panelCardPadding
     naturalHeight: content.implicitHeight + 2 * Constants.panelCardPadding

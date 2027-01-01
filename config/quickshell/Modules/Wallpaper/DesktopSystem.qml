@@ -13,9 +13,9 @@ DesktopWidgetFrame {
     readonly property bool showTicks: appearance.showTicks ?? true
 
     appearance: SettingsService.desktopSystemAppearance
+    defaultPosition: preset(0.02139, 0.31753, 408, 116)
     position: SettingsService.desktopSystemPositions[output]
     followContentRatio: true
-    defaultY: 0.82
     naturalWidth: Math.max(1, content.implicitWidth)
     naturalHeight: Math.max(1, content.implicitHeight)
 

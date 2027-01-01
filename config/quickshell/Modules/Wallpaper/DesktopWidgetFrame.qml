@@ -9,7 +9,8 @@ Rectangle {
 
     required property string output
     property var position
-    property real defaultY: 0.1
+    required property var defaultPosition
+    readonly property var placement: position ?? defaultPosition
     property int naturalWidth
     property int naturalHeight
     property var appearance: ({})
@@ -23,6 +24,13 @@ Rectangle {
     readonly property int availableHeight: Math.max(1, parent.height - topInset - margin)
     readonly property int travelX: Math.max(0, parent.width - width - 2 * margin)
     readonly property int travelY: Math.max(0, parent.height - height - topInset - margin)
+
+    // Preserve the two columns on smaller displays without scaling saved sizes.
+    function preset(x, y, width, height, free = false) {
+        const scale = Math.min(1, availableWidth / 1904, availableHeight / 1024);
+        return { x, y, free, size: { width: Math.max(1, Math.round(width * scale)),
+                                    height: Math.max(1, Math.round(height * scale)) } };
+    }
 
     // Keep the exact far margin as a final stop even for a partial grid cell.
     function gridStops(start, travel, step) {
@@ -46,13 +54,13 @@ Rectangle {
 
     readonly property var columns: gridStops(margin, travelX, margin)
     readonly property var rows: gridStops(topInset, travelY, margin)
-    x: coordinate(margin + (position?.x ?? 0.05) * travelX, columns, position?.free)
-    y: coordinate(topInset + (position?.y ?? defaultY) * travelY, rows, position?.free)
-    readonly property int frameWidth: position?.size?.width ?? naturalWidth
+    x: coordinate(margin + (placement.x ?? defaultPosition.x) * travelX, columns, placement.free)
+    y: coordinate(topInset + (placement.y ?? defaultPosition.y) * travelY, rows, placement.free)
+    readonly property int frameWidth: placement.size?.width ?? naturalWidth
     property bool followContentRatio: false
     readonly property int frameHeight: followContentRatio && naturalWidth > 0
         ? Math.round(frameWidth * naturalHeight / naturalWidth)
-        : position?.size?.height ?? naturalHeight
+        : placement.size?.height ?? naturalHeight
     readonly property real fit: Math.min(1, availableWidth / frameWidth, availableHeight / frameHeight)
     width: Math.round(frameWidth * fit)
     height: Math.round(frameHeight * fit)

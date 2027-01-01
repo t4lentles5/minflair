@@ -27,10 +27,10 @@ DesktopWidgetFrame {
     }
 
     appearance: SettingsService.desktopTasksAppearance
+    defaultPosition: preset(0.983871, 0.4479, 416, 381)
     position: SettingsService.desktopTasksPositions[output]
     naturalWidth: 288
     naturalHeight: 264
-    defaultY: 0.72
 
     ColumnLayout {
         anchors.fill: parent

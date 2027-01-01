@@ -45,7 +45,7 @@ Item {
     // monospace font while the system font does not have to be one.
     property string kittyFontFamily: "JetbrainsMono NF"
     property real hyprScale: 1
-    property bool clock24h: true
+    property bool clock24h: false
     property bool clockSeconds: false
     property bool desktopWidgetsEnabled: false
     property var desktopClockAppearance: ({})
@@ -102,6 +102,22 @@ Item {
     property string workspaceKanjiFont: ""
     property int numberOfWorkspaces: 10
     property string lastLoginAvatar: ""
+
+    // Only seed a new desktop. An existing layout may intentionally omit widgets.
+    function useDefaultDesktop() {
+        desktopClockAppearance = { radius: 32 };
+        desktopFetchAppearance = { style: "Detailed" };
+        desktopWeatherAppearance = { style: "Detailed" };
+        desktopClockEnabled = true;
+        desktopMusicEnabled = true;
+        desktopSystemEnabled = true;
+        desktopGithubEnabled = true;
+        desktopFetchEnabled = true;
+        desktopWeatherEnabled = true;
+        desktopTasksEnabled = true;
+        desktopCavaEnabled = true;
+        desktopWidgetsEnabled = true;
+    }
 
     function loadDesktopClock(prefs) {
         const saved = prefs.desktopClockAppearance ?? {};
@@ -800,31 +816,34 @@ fi"];
                         if (prefs.clockSeconds !== undefined)
                             settingsService.clockSeconds = prefs.clockSeconds;
 
-                        settingsService.desktopWidgetsEnabled = prefs.desktopWidgetsEnabled === true;
-                        settingsService.loadDesktopClock(prefs);
-                        settingsService.desktopMusicEnabled = prefs.desktopMusicEnabled === true;
-                        settingsService.desktopMusicPositions = prefs.desktopMusicPositions ?? {};
-                        settingsService.desktopMusicAppearance = prefs.desktopMusicAppearance ?? {};
-                        settingsService.desktopSystemEnabled = prefs.desktopSystemEnabled === true;
-                        settingsService.desktopSystemPositions = prefs.desktopSystemPositions ?? {};
-                        settingsService.desktopSystemAppearance = prefs.desktopSystemAppearance ?? {};
-                        settingsService.desktopGithubEnabled = prefs.desktopGithubEnabled === true;
-                        settingsService.desktopGithubPositions = prefs.desktopGithubPositions ?? {};
-                        settingsService.desktopGithubAppearance = prefs.desktopGithubAppearance ?? {};
-                        settingsService.desktopFetchEnabled = prefs.desktopFetchEnabled === true;
-                        settingsService.desktopFetchPositions = prefs.desktopFetchPositions ?? {};
-                        settingsService.desktopFetchAppearance = prefs.desktopFetchAppearance ?? {};
-                        settingsService.desktopWeatherEnabled = prefs.desktopWeatherEnabled === true;
-                        settingsService.desktopWeatherPositions = prefs.desktopWeatherPositions ?? {};
-                        settingsService.desktopWeatherAppearance = prefs.desktopWeatherAppearance ?? {};
-                        settingsService.desktopTasksEnabled = (prefs.desktopTasksEnabled ?? prefs.desktopNotesEnabled) === true;
-                        settingsService.desktopTasksPositions = prefs.desktopTasksPositions ?? prefs.desktopNotesPositions ?? {};
-                        settingsService.desktopTasksAppearance = prefs.desktopTasksAppearance ?? prefs.desktopNotesAppearance ?? {};
-                        settingsService.desktopCavaEnabled = prefs.desktopCavaEnabled === true;
-                        settingsService.desktopCavaAppearance = prefs.desktopCavaAppearance ?? {};
-                        settingsService.desktopClockEnabled = prefs.desktopClockEnabled === true;
-                        settingsService.desktopClockPositions = prefs.desktopClockPositions || {
-                        };
+                        if (Object.keys(prefs).some(key => key.startsWith("desktop"))) {
+                            settingsService.desktopWidgetsEnabled = prefs.desktopWidgetsEnabled === true;
+                            settingsService.loadDesktopClock(prefs);
+                            settingsService.desktopMusicEnabled = prefs.desktopMusicEnabled === true;
+                            settingsService.desktopMusicPositions = prefs.desktopMusicPositions ?? {};
+                            settingsService.desktopMusicAppearance = prefs.desktopMusicAppearance ?? {};
+                            settingsService.desktopSystemEnabled = prefs.desktopSystemEnabled === true;
+                            settingsService.desktopSystemPositions = prefs.desktopSystemPositions ?? {};
+                            settingsService.desktopSystemAppearance = prefs.desktopSystemAppearance ?? {};
+                            settingsService.desktopGithubEnabled = prefs.desktopGithubEnabled === true;
+                            settingsService.desktopGithubPositions = prefs.desktopGithubPositions ?? {};
+                            settingsService.desktopGithubAppearance = prefs.desktopGithubAppearance ?? {};
+                            settingsService.desktopFetchEnabled = prefs.desktopFetchEnabled === true;
+                            settingsService.desktopFetchPositions = prefs.desktopFetchPositions ?? {};
+                            settingsService.desktopFetchAppearance = prefs.desktopFetchAppearance ?? {};
+                            settingsService.desktopWeatherEnabled = prefs.desktopWeatherEnabled === true;
+                            settingsService.desktopWeatherPositions = prefs.desktopWeatherPositions ?? {};
+                            settingsService.desktopWeatherAppearance = prefs.desktopWeatherAppearance ?? {};
+                            settingsService.desktopTasksEnabled = (prefs.desktopTasksEnabled ?? prefs.desktopNotesEnabled) === true;
+                            settingsService.desktopTasksPositions = prefs.desktopTasksPositions ?? prefs.desktopNotesPositions ?? {};
+                            settingsService.desktopTasksAppearance = prefs.desktopTasksAppearance ?? prefs.desktopNotesAppearance ?? {};
+                            settingsService.desktopCavaEnabled = prefs.desktopCavaEnabled === true;
+                            settingsService.desktopCavaAppearance = prefs.desktopCavaAppearance ?? {};
+                            settingsService.desktopClockEnabled = prefs.desktopClockEnabled === true;
+                            settingsService.desktopClockPositions = prefs.desktopClockPositions ?? {};
+                        } else {
+                            settingsService.useDefaultDesktop();
+                        }
                         if (prefs.clockShowDate !== undefined)
                             settingsService.clockShowDate = prefs.clockShowDate;
 
@@ -875,6 +894,7 @@ fi"];
                         SystemInfoService.applyProfile("balanced");
                     }
                 } else {
+                    settingsService.useDefaultDesktop();
                     SystemInfoService.applyProfile("balanced");
                     settingsService.saveSettings();
                     // An empty file is handled like a missing one, so the
@@ -884,6 +904,7 @@ fi"];
                     settingsService.applyKittyFont(settingsService.kittyFontFamily);
                 }
             } else {
+                settingsService.useDefaultDesktop();
                 SystemInfoService.applyProfile("balanced");
                 settingsService.saveSettings();
                 settingsService.applyCursor(settingsService.cursorTheme, settingsService.cursorSize);
