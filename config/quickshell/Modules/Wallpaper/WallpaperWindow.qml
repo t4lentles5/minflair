@@ -65,6 +65,7 @@ PanelWindow {
         clockItem: clockLoader.item?.widget ?? null
         systemItem: systemLoader.item?.widget ?? null
         githubItem: githubLoader.item?.widget ?? null
+        fetchItem: fetchLoader.item?.widget ?? null
         musicItem: root.musicWidget
         tasksItem: root.tasksWidget
         focusable: !!root.musicWidget?.pickerOpen || !!root.tasksWidget?.editing
@@ -147,6 +148,20 @@ PanelWindow {
 
                 DesktopGithub {
                     id: github
+                    output: root.outputName
+                }
+            }
+        }
+
+        Loader {
+            id: fetchLoader
+            anchors.fill: parent
+            active: root.widgetsEnabled && SettingsService.desktopFetchEnabled
+            sourceComponent: Item {
+                readonly property alias widget: fetch
+
+                DesktopFetch {
+                    id: fetch
                     output: root.outputName
                 }
             }

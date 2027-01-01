@@ -69,6 +69,7 @@ Rectangle {
 
         Loader {
             id: fields
+            visible: item !== null
             Layout.fillWidth: true
             sourceComponent: root.controls
         }

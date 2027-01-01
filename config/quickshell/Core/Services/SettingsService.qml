@@ -64,6 +64,10 @@ Item {
     property bool desktopGithubEnabled: false
     property var desktopGithubPositions: ({
     })
+    property var desktopFetchAppearance: ({})
+    property bool desktopFetchEnabled: false
+    property var desktopFetchPositions: ({
+    })
     property var desktopTasksAppearance: ({})
     property bool desktopTasksEnabled: false
     property var desktopTasksPositions: ({
@@ -360,6 +364,20 @@ Item {
             saveSettings();
 
     }
+    onDesktopFetchAppearanceChanged: {
+        if (settingsLoaded)
+            saveSettings();
+    }
+    onDesktopFetchEnabledChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onDesktopFetchPositionsChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
     onDesktopTasksAppearanceChanged: {
         if (settingsLoaded)
             saveSettings();
@@ -551,6 +569,9 @@ Item {
                 "desktopGithubAppearance": settingsService.desktopGithubAppearance,
                 "desktopGithubEnabled": settingsService.desktopGithubEnabled,
                 "desktopGithubPositions": settingsService.desktopGithubPositions,
+                "desktopFetchAppearance": settingsService.desktopFetchAppearance,
+                "desktopFetchEnabled": settingsService.desktopFetchEnabled,
+                "desktopFetchPositions": settingsService.desktopFetchPositions,
                 "desktopTasksAppearance": settingsService.desktopTasksAppearance,
                 "desktopTasksEnabled": settingsService.desktopTasksEnabled,
                 "desktopTasksPositions": settingsService.desktopTasksPositions,
@@ -769,6 +790,9 @@ fi"];
                         settingsService.desktopGithubEnabled = prefs.desktopGithubEnabled === true;
                         settingsService.desktopGithubPositions = prefs.desktopGithubPositions ?? {};
                         settingsService.desktopGithubAppearance = prefs.desktopGithubAppearance ?? {};
+                        settingsService.desktopFetchEnabled = prefs.desktopFetchEnabled === true;
+                        settingsService.desktopFetchPositions = prefs.desktopFetchPositions ?? {};
+                        settingsService.desktopFetchAppearance = prefs.desktopFetchAppearance ?? {};
                         settingsService.desktopTasksEnabled = (prefs.desktopTasksEnabled ?? prefs.desktopNotesEnabled) === true;
                         settingsService.desktopTasksPositions = prefs.desktopTasksPositions ?? prefs.desktopNotesPositions ?? {};
                         settingsService.desktopTasksAppearance = prefs.desktopTasksAppearance ?? prefs.desktopNotesAppearance ?? {};

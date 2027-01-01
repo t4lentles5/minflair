@@ -236,6 +236,14 @@ AppContainer {
         }
 
         SettingToggle {
+            label: "System Fetch"
+            description: "Show the distribution, kernel, window manager, uptime and packages."
+            enabled: SettingsService.desktopWidgetsEnabled
+            bindTarget: SettingsService
+            bindProperty: "desktopFetchEnabled"
+        }
+
+        SettingToggle {
             label: "Tasks"
             description: "Add tasks and check them off on the desktop."
             enabled: SettingsService.desktopWidgetsEnabled
