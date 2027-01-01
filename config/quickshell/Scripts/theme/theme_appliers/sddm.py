@@ -91,37 +91,35 @@ def apply(home, colors):
         except OSError:
             pass
 
-        # Sync wallpaper
-        qs_wall_file = os.path.join(home, ".cache", "quickshell", "current_wallpaper")
-        if os.path.exists(qs_wall_file):
-            with open(qs_wall_file, "r") as f:
-                wall_name = f.read().strip()
-
-            if wall_name:
-                if wall_name.startswith("/"):
-                    src_wall = wall_name
-                else:
-                    src_wall = os.path.join(home, "Pictures", "Wallpapers", wall_name)
-
-                if os.path.exists(src_wall):
-                    dest_wall_png = os.path.join(sddm_dir, "wallpaper.png")
-                    # Safely obtain static image via prepare_image (cached single-frame extraction, no memory spikes)
-                    static_wall, _ = prepare_image(src_wall)
-                    if os.path.exists(static_wall):
-                        shutil.copyfile(static_wall, dest_wall_png)
-
-                    if os.path.exists(dest_wall_png):
-                        try:
-                            os.chmod(dest_wall_png, 0o666)
-                        except OSError:
-                            pass
-
-                    name_file = os.path.join(sddm_dir, "current_wallpaper")
-                    with open(name_file, "w") as f:
-                        f.write(wall_name)
-                    try:
-                        os.chmod(name_file, 0o666)
-                    except OSError:
-                        pass
+        sync_wallpaper(home)
     except Exception as e:
         print(f"Error applying SDDM theme colors: {e}")
+
+
+def sync_wallpaper(home, sddm_dir="/var/tmp/sddm-theme"):
+    qs_wall_file = os.path.join(home, ".cache", "quickshell", "current_wallpaper")
+    if not os.path.isfile(qs_wall_file):
+        return
+    with open(qs_wall_file, "r") as f:
+        wall_name = f.read().strip()
+
+    # An absolute selection overrides the wallpaper directory in os.path.join.
+    src_wall = os.path.join(home, "Pictures", "Wallpapers", wall_name)
+    if not wall_name or not os.path.isfile(src_wall):
+        return
+
+    static_wall, _ = prepare_image(src_wall)
+    if not os.path.isfile(static_wall):
+        return
+
+    os.makedirs(sddm_dir, exist_ok=True)
+    dest_wall = os.path.join(sddm_dir, "wallpaper.png")
+    name_file = os.path.join(sddm_dir, "current_wallpaper")
+    shutil.copyfile(static_wall, dest_wall)
+    with open(name_file, "w") as f:
+        f.write(wall_name)
+    for path in (dest_wall, name_file):
+        try:
+            os.chmod(path, 0o666)
+        except OSError:
+            pass

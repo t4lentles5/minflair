@@ -133,7 +133,9 @@ def main():
     cache_file = os.path.join(cache_dir, "colorscheme.json")
 
     if not os.path.exists(cache_file):
-        print("Colorscheme cache not found.")
+        # The first wallpaper can be ready before a palette has been saved.
+        if components.enabled("sddm"):
+            sddm.sync_wallpaper(home)
         return
 
     with open(cache_file, "r") as f:

@@ -138,14 +138,32 @@ QtObject {
     }
 
     wallpaperLoader: Process {
-        command: ["cat", Quickshell.env("HOME") + "/.cache/quickshell/current_wallpaper"]
-        onExited: function(exitCode) {
-            if (exitCode === 0) {
-                let name = wallpaperLoaderOutput.text.trim();
-                if (name && !root.currentWallpaperPath && !root.pendingPath)
-                    root.currentWallpaperPath = name.startsWith("/") ? name : root.directory + name;
+        command: ["sh", "-c", `
+            saved=$(cat "$HOME/.cache/quickshell/current_wallpaper" 2>/dev/null)
+            if [ -n "$saved" ]; then
+                printf '%s' "$saved"
+                exit 0
+            fi
 
-            }
+            # Seed the selector without replacing a user's existing image.
+            mkdir -p "$1" && cp -n "$2" "$1/minflair.png"
+            if [ -f "$1/minflair.png" ] && [ -r "$1/minflair.png" ]; then
+                printf '%s' "minflair.png"
+            else
+                printf '%s' "$2"
+            fi
+            exit 2
+        `, "minflair-load", root.directory, Quickshell.shellDir + "/assets/minflair.png"]
+        onExited: function(exitCode) {
+            const name = wallpaperLoaderOutput.text.trim();
+            if (!name || root.currentWallpaperPath || root.pendingPath)
+                return ;
+
+            const path = name.startsWith("/") ? name : root.directory + name;
+            if (exitCode === 0)
+                root.currentWallpaperPath = path;
+            else if (exitCode === 2)
+                root.requestWallpaper(path);
         }
 
         stdout: StdioCollector {
