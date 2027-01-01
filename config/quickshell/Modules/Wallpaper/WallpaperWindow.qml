@@ -13,6 +13,7 @@ PanelWindow {
     required property Item lockHost
     readonly property string outputName: screen?.name ?? ""
     readonly property bool widgetsEnabled: SettingsService.desktopWidgetsEnabled && !lockHost && !DisplayProfileService.gameModeActive
+    readonly property DesktopTasks tasksWidget: tasksLoader.item?.widget ?? null
     readonly property DesktopMusic musicWidget: musicLoader.item?.widget ?? null
     readonly property var monitor: CompositorService.isHyprland ? Hyprland.monitorFor(screen) : null
     readonly property bool poweredOff: monitor?.lastIpcObject?.dpmsStatus === false
@@ -23,9 +24,13 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.namespace: "minflair-wallpaper"
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    focusable: musicWidget?.pickerOpen ?? false
+    focusable: !!musicWidget?.pickerOpen || !!tasksWidget?.editing
     color: Qt.alpha(Theme.bg, 0)
     mask: Region {
+        Region {
+            item: root.tasksWidget
+            radius: root.tasksWidget?.radius ?? 0
+        }
         item: root.musicWidget?.pickerOpen ? root.contentItem : root.musicWidget?.visible ? root.musicWidget : null
         radius: root.musicWidget?.pickerOpen ? 0 : (root.musicWidget?.radius ?? 0)
     }
@@ -71,18 +76,35 @@ PanelWindow {
         }
     }
 
+    PanelFocusGrab {
+        panel: root
+        needsFocus: root.focusable
+        onCleared: {
+            root.tasksWidget?.finish();
+            root.musicWidget?.closePicker();
+        }
+    }
+
+    Loader {
+        id: tasksLoader
+        anchors.fill: parent
+        active: root.widgetsEnabled && SettingsService.desktopTasksEnabled
+        sourceComponent: Item {
+            readonly property alias widget: tasks
+
+            DesktopTasks {
+                id: tasks
+                output: root.outputName
+            }
+        }
+    }
+
     Loader {
         id: musicLoader
         anchors.fill: parent
         active: root.widgetsEnabled && SettingsService.desktopMusicEnabled
         sourceComponent: Item {
             readonly property alias widget: music
-
-            PanelFocusGrab {
-                panel: root
-                needsFocus: music.pickerOpen
-                onCleared: music.closePicker()
-            }
 
             DesktopMusic {
                 id: music

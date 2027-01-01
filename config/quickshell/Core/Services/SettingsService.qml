@@ -64,6 +64,10 @@ Item {
     property bool desktopGithubEnabled: false
     property var desktopGithubPositions: ({
     })
+    property var desktopTasksAppearance: ({})
+    property bool desktopTasksEnabled: false
+    property var desktopTasksPositions: ({
+    })
     property var desktopCavaAppearance: ({})
     property bool desktopCavaEnabled: false
     property bool clockShowDate: true
@@ -356,6 +360,20 @@ Item {
             saveSettings();
 
     }
+    onDesktopTasksAppearanceChanged: {
+        if (settingsLoaded)
+            saveSettings();
+    }
+    onDesktopTasksEnabledChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onDesktopTasksPositionsChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
     onDesktopCavaAppearanceChanged: {
         if (settingsLoaded)
             saveSettings();
@@ -533,6 +551,9 @@ Item {
                 "desktopGithubAppearance": settingsService.desktopGithubAppearance,
                 "desktopGithubEnabled": settingsService.desktopGithubEnabled,
                 "desktopGithubPositions": settingsService.desktopGithubPositions,
+                "desktopTasksAppearance": settingsService.desktopTasksAppearance,
+                "desktopTasksEnabled": settingsService.desktopTasksEnabled,
+                "desktopTasksPositions": settingsService.desktopTasksPositions,
                 "desktopCavaAppearance": settingsService.desktopCavaAppearance,
                 "desktopCavaEnabled": settingsService.desktopCavaEnabled,
                 "clockShowDate": settingsService.clockShowDate,
@@ -748,6 +769,9 @@ fi"];
                         settingsService.desktopGithubEnabled = prefs.desktopGithubEnabled === true;
                         settingsService.desktopGithubPositions = prefs.desktopGithubPositions ?? {};
                         settingsService.desktopGithubAppearance = prefs.desktopGithubAppearance ?? {};
+                        settingsService.desktopTasksEnabled = (prefs.desktopTasksEnabled ?? prefs.desktopNotesEnabled) === true;
+                        settingsService.desktopTasksPositions = prefs.desktopTasksPositions ?? prefs.desktopNotesPositions ?? {};
+                        settingsService.desktopTasksAppearance = prefs.desktopTasksAppearance ?? prefs.desktopNotesAppearance ?? {};
                         settingsService.desktopCavaEnabled = prefs.desktopCavaEnabled === true;
                         settingsService.desktopCavaAppearance = prefs.desktopCavaAppearance ?? {};
                         settingsService.desktopClockEnabled = prefs.desktopClockEnabled === true;

@@ -236,6 +236,14 @@ AppContainer {
         }
 
         SettingToggle {
+            label: "Tasks"
+            description: "Add tasks and check them off on the desktop."
+            enabled: SettingsService.desktopWidgetsEnabled
+            bindTarget: SettingsService
+            bindProperty: "desktopTasksEnabled"
+        }
+
+        SettingToggle {
             label: "CAVA"
             description: "Visualize audio playback."
             enabled: SettingsService.desktopWidgetsEnabled

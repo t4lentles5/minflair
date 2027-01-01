@@ -18,6 +18,7 @@ DesktopWidgetWindow {
     musicItem: music
     systemItem: systemMonitor
     githubItem: github
+    tasksItem: tasks
 
     signal fullyClosed()
 
@@ -54,6 +55,9 @@ DesktopWidgetWindow {
             githubEnabled = SettingsService.desktopGithubEnabled;
             githubDraft = SettingsService.desktopGithubPositions[screen?.name];
             githubAppearance = SettingsService.desktopGithubAppearance;
+            tasksEnabled = SettingsService.desktopTasksEnabled;
+            tasksDraft = SettingsService.desktopTasksPositions[screen?.name];
+            tasksAppearance = SettingsService.desktopTasksAppearance;
             cavaEnabled = SettingsService.desktopCavaEnabled;
             cavaAppearance = SettingsService.desktopCavaAppearance;
             selected = null;
@@ -114,10 +118,13 @@ DesktopWidgetWindow {
     property bool githubEnabled: SettingsService.desktopGithubEnabled
     property var githubDraft: SettingsService.desktopGithubPositions[screen?.name]
     property var githubAppearance: SettingsService.desktopGithubAppearance
+    property bool tasksEnabled: SettingsService.desktopTasksEnabled
+    property var tasksDraft: SettingsService.desktopTasksPositions[screen?.name]
+    property var tasksAppearance: SettingsService.desktopTasksAppearance
     property bool cavaEnabled: SettingsService.desktopCavaEnabled
     property var cavaAppearance: SettingsService.desktopCavaAppearance
     property Item selected: null
-    readonly property bool dragging: clockDrag.pressed || musicDrag.pressed || systemMonitorDrag.pressed || githubDrag.pressed
+    readonly property bool dragging: clockDrag.pressed || musicDrag.pressed || systemMonitorDrag.pressed || githubDrag.pressed || tasksDrag.pressed
     readonly property Item current: selected ?? clock
 
     function setPosition(value) {
@@ -127,6 +134,8 @@ DesktopWidgetWindow {
             systemMonitorDraft = value;
         else if (selected === github)
             githubDraft = value;
+        else if (selected === tasks)
+            tasksDraft = value;
         else if (selected === clock)
             draft = value;
     }
@@ -149,6 +158,8 @@ DesktopWidgetWindow {
             systemMonitorAppearance = next;
         else if (selected === github)
             githubAppearance = next;
+        else if (selected === tasks)
+            tasksAppearance = next;
         else if (selected === cava)
             cavaAppearance = next;
         else
@@ -192,6 +203,15 @@ DesktopWidgetWindow {
         SettingsService.desktopGithubPositions = githubPositions;
         SettingsService.desktopGithubAppearance = githubAppearance;
         SettingsService.desktopGithubEnabled = githubEnabled;
+
+        const tasksPositions = Object.assign({}, SettingsService.desktopTasksPositions);
+        if (tasksDraft)
+            tasksPositions[tasks.output] = tasksDraft;
+        else
+            delete tasksPositions[tasks.output];
+        SettingsService.desktopTasksPositions = tasksPositions;
+        SettingsService.desktopTasksAppearance = tasksAppearance;
+        SettingsService.desktopTasksEnabled = tasksEnabled;
 
         SettingsService.desktopCavaAppearance = cavaAppearance;
         SettingsService.desktopCavaEnabled = cavaEnabled;
@@ -261,7 +281,7 @@ DesktopWidgetWindow {
             if (event.key === Qt.Key_Escape) {
                 AppState.editingDesktop = false;
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                if (!root.clockEnabled && !root.musicEnabled && !root.githubEnabled && !SettingsService.desktopGithubEnabled && !root.systemMonitorEnabled && !SettingsService.desktopSystemEnabled && !root.cavaEnabled && !SettingsService.desktopClockEnabled && !SettingsService.desktopMusicEnabled && !SettingsService.desktopCavaEnabled)
+                if (!root.clockEnabled && !root.musicEnabled && !root.tasksEnabled && !SettingsService.desktopTasksEnabled && !root.githubEnabled && !SettingsService.desktopGithubEnabled && !root.systemMonitorEnabled && !SettingsService.desktopSystemEnabled && !root.cavaEnabled && !SettingsService.desktopClockEnabled && !SettingsService.desktopMusicEnabled && !SettingsService.desktopCavaEnabled)
                     picker.picked("clock");
                 else
                     root.save();
@@ -296,7 +316,7 @@ DesktopWidgetWindow {
 
         Canvas {
             anchors.fill: parent
-            opacity: root.panelProgress * (root.clockEnabled || root.musicEnabled || root.githubEnabled || root.systemMonitorEnabled || root.cavaEnabled ? 1 : 0.35)
+            opacity: root.panelProgress * (root.clockEnabled || root.musicEnabled || root.tasksEnabled || root.githubEnabled || root.systemMonitorEnabled || root.cavaEnabled ? 1 : 0.35)
             // All selectable snap distances are multiples of the fixed dot spacing.
             readonly property int step: clock.margin
             readonly property int firstRow: clock.topInset % step || step
@@ -404,6 +424,20 @@ DesktopWidgetWindow {
             WidgetDrag { id: githubDrag; editor: root }
         }
 
+        DesktopTasks {
+            id: tasks
+            preview: true
+
+            output: root.screen?.name ?? ""
+            visible: root.tasksEnabled
+            position: root.tasksDraft
+            appearance: root.tasksAppearance
+            border.width: root.selected === tasks ? 2 : 0
+            border.color: Theme.accent
+
+            WidgetDrag { id: tasksDrag; editor: root }
+        }
+
         Repeater {
             model: root.selected === cava ? 0 : 4
 
@@ -443,7 +477,7 @@ DesktopWidgetWindow {
                     const factor = 1 + (dx * w + dy * h) / (w * w + h * h);
                     const maxWidth = leftSide ? frame.x + w - root.current.margin : canvas.width - root.current.margin - frame.x;
                     const maxHeight = topSide ? frame.y + h - root.current.topInset : canvas.height - root.current.margin - frame.y;
-                    const minFactor = Math.min(1, Math.max(Constants.size5Xl / w, Constants.size3Xl / h));
+                    const minFactor = root.current === tasks ? 180 / w : Math.min(1, Math.max(Constants.size5Xl / w, Constants.size3Xl / h));
                     const ratio = Math.min(maxWidth / w, maxHeight / h, Math.max(minFactor, factor));
                     const size = { width: Math.round(w * ratio), height: Math.round(h * ratio) };
                     const left = frame.x + (leftSide ? w - size.width : 0);
@@ -477,6 +511,7 @@ DesktopWidgetWindow {
                 { key: "music", label: "Music", icon: "music", active: root.musicEnabled },
                 { key: "systemMonitor", label: "System Monitor", icon: "cpu", active: root.systemMonitorEnabled },
                 { key: "github", label: "GitHub Contributions", icon: "github", active: root.githubEnabled },
+                { key: "tasks", label: "Tasks", icon: "clipboard", active: root.tasksEnabled },
                 { key: "cava", label: "CAVA", icon: "volume", active: root.cavaEnabled }
             ]
             visible: !root.selected
@@ -497,6 +532,9 @@ DesktopWidgetWindow {
                 } else if (key === "github") {
                     root.githubEnabled = true;
                     root.selected = github;
+                } else if (key === "tasks") {
+                    root.tasksEnabled = true;
+                    root.selected = tasks;
                 } else if (key === "cava") {
                     root.cavaEnabled = true;
                     root.selected = cava;
@@ -512,6 +550,8 @@ DesktopWidgetWindow {
                     root.systemMonitorEnabled = false;
                 else if (key === "github")
                     root.githubEnabled = false;
+                else if (key === "tasks")
+                    root.tasksEnabled = false;
                 else if (key === "cava")
                     root.cavaEnabled = false;
             }
@@ -554,6 +594,21 @@ DesktopWidgetWindow {
             SystemAppearancePanel {
                 targetSystem: systemMonitor
                 onEdited: (key, value) => root.updateAppearance(key, value)
+            }
+        }
+
+        Component {
+            id: tasksControls
+
+            ThemedSegmented {
+                Layout.alignment: Qt.AlignHCenter
+                model: [
+                    { label: "Small", value: Constants.sizeSm },
+                    { label: "Medium", value: Constants.sizeMd },
+                    { label: "Large", value: Constants.sizeLg }
+                ]
+                currentValue: tasks.textSize
+                onActivated: value => root.updateAppearance("textSize", value)
             }
         }
 
@@ -652,9 +707,9 @@ DesktopWidgetWindow {
         WidgetAppearancePanel {
             id: options
 
-            title: root.selected === cava ? "CAVA" : root.selected === github ? "GitHub Contributions" : root.selected === systemMonitor ? "System Monitor" : root.selected === music ? "Music" : "Clock"
-            targetWidget: root.selected === cava ? null : root.selected === github ? github : root.selected === systemMonitor ? systemMonitor : root.selected === music ? music : clock
-            controls: root.selected === cava ? cavaControls : root.selected === github ? githubControls : root.selected === systemMonitor ? systemControls : root.selected === music ? musicControls : clockControls
+            title: root.selected === cava ? "CAVA" : root.selected === tasks ? "Tasks" : root.selected === github ? "GitHub Contributions" : root.selected === systemMonitor ? "System Monitor" : root.selected === music ? "Music" : "Clock"
+            targetWidget: root.selected === cava ? null : root.selected === tasks ? tasks : root.selected === github ? github : root.selected === systemMonitor ? systemMonitor : root.selected === music ? music : clock
+            controls: root.selected === cava ? cavaControls : root.selected === tasks ? tasksControls : root.selected === github ? githubControls : root.selected === systemMonitor ? systemControls : root.selected === music ? musicControls : clockControls
             visible: root.selected !== null && !root.dragging && !root.resizing
             opacity: root.panelProgress
             readonly property bool onRight: root.current.x + root.current.width / 2 < canvas.width / 2
@@ -670,7 +725,7 @@ DesktopWidgetWindow {
                 root.selected = null;
             }
             onRemoveWidget: {
-                picker.removed(root.selected === cava ? "cava" : root.selected === github ? "github" : root.selected === systemMonitor ? "systemMonitor" : root.selected === music ? "music" : "clock");
+                picker.removed(root.selected === cava ? "cava" : root.selected === tasks ? "tasks" : root.selected === github ? "github" : root.selected === systemMonitor ? "systemMonitor" : root.selected === music ? "music" : "clock");
                 canvas.forceActiveFocus();
                 root.selected = null;
             }
@@ -683,6 +738,8 @@ DesktopWidgetWindow {
                     root.systemMonitorAppearance = {};
                 else if (root.selected === github)
                     root.githubAppearance = {};
+                else if (root.selected === tasks)
+                    root.tasksAppearance = {};
                 else if (root.selected === cava)
                     root.cavaAppearance = {};
                 else

@@ -12,6 +12,7 @@ PanelWindow {
     required property DesktopMusic musicItem
     required property DesktopSystem systemItem
     required property DesktopGithub githubItem
+    required property DesktopTasks tasksItem
     property Region widgetBlur
     property bool blurEnabled: true
 
@@ -50,6 +51,12 @@ PanelWindow {
             surfaceItem: root.githubItem
             backgroundColor: root.githubItem.backgroundColor
             cornerRadius: root.githubItem.radius
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: root.tasksItem
+            backgroundColor: root.tasksItem.backgroundColor
+            cornerRadius: root.tasksItem.radius
         }
 
     }
