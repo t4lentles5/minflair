@@ -13,6 +13,7 @@ PanelWindow {
     required property DesktopSystem systemItem
     required property DesktopGithub githubItem
     required property DesktopFetch fetchItem
+    required property DesktopWeather weatherItem
     required property DesktopTasks tasksItem
     property Rectangle widgetPicker: null
     property Region widgetBlur
@@ -59,6 +60,12 @@ PanelWindow {
             surfaceItem: root.fetchItem
             backgroundColor: root.fetchItem?.backgroundColor ?? Theme.bg
             cornerRadius: root.fetchItem?.radius ?? 0
+        }
+
+        SurfaceBlurRegion {
+            surfaceItem: root.weatherItem
+            backgroundColor: root.weatherItem?.backgroundColor ?? Theme.bg
+            cornerRadius: root.weatherItem?.radius ?? 0
         }
 
         SurfaceBlurRegion {

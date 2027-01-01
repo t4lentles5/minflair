@@ -68,6 +68,10 @@ Item {
     property bool desktopFetchEnabled: false
     property var desktopFetchPositions: ({
     })
+    property var desktopWeatherAppearance: ({})
+    property bool desktopWeatherEnabled: false
+    property var desktopWeatherPositions: ({
+    })
     property var desktopTasksAppearance: ({})
     property bool desktopTasksEnabled: false
     property var desktopTasksPositions: ({
@@ -378,6 +382,20 @@ Item {
             saveSettings();
 
     }
+    onDesktopWeatherAppearanceChanged: {
+        if (settingsLoaded)
+            saveSettings();
+    }
+    onDesktopWeatherEnabledChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
+    onDesktopWeatherPositionsChanged: {
+        if (settingsLoaded)
+            saveSettings();
+
+    }
     onDesktopTasksAppearanceChanged: {
         if (settingsLoaded)
             saveSettings();
@@ -572,6 +590,9 @@ Item {
                 "desktopFetchAppearance": settingsService.desktopFetchAppearance,
                 "desktopFetchEnabled": settingsService.desktopFetchEnabled,
                 "desktopFetchPositions": settingsService.desktopFetchPositions,
+                "desktopWeatherAppearance": settingsService.desktopWeatherAppearance,
+                "desktopWeatherEnabled": settingsService.desktopWeatherEnabled,
+                "desktopWeatherPositions": settingsService.desktopWeatherPositions,
                 "desktopTasksAppearance": settingsService.desktopTasksAppearance,
                 "desktopTasksEnabled": settingsService.desktopTasksEnabled,
                 "desktopTasksPositions": settingsService.desktopTasksPositions,
@@ -793,6 +814,9 @@ fi"];
                         settingsService.desktopFetchEnabled = prefs.desktopFetchEnabled === true;
                         settingsService.desktopFetchPositions = prefs.desktopFetchPositions ?? {};
                         settingsService.desktopFetchAppearance = prefs.desktopFetchAppearance ?? {};
+                        settingsService.desktopWeatherEnabled = prefs.desktopWeatherEnabled === true;
+                        settingsService.desktopWeatherPositions = prefs.desktopWeatherPositions ?? {};
+                        settingsService.desktopWeatherAppearance = prefs.desktopWeatherAppearance ?? {};
                         settingsService.desktopTasksEnabled = (prefs.desktopTasksEnabled ?? prefs.desktopNotesEnabled) === true;
                         settingsService.desktopTasksPositions = prefs.desktopTasksPositions ?? prefs.desktopNotesPositions ?? {};
                         settingsService.desktopTasksAppearance = prefs.desktopTasksAppearance ?? prefs.desktopNotesAppearance ?? {};

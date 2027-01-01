@@ -244,6 +244,14 @@ AppContainer {
         }
 
         SettingToggle {
+            label: "Weather"
+            description: "Show current conditions and the forecast for your configured city."
+            enabled: SettingsService.desktopWidgetsEnabled
+            bindTarget: SettingsService
+            bindProperty: "desktopWeatherEnabled"
+        }
+
+        SettingToggle {
             label: "Tasks"
             description: "Add tasks and check them off on the desktop."
             enabled: SettingsService.desktopWidgetsEnabled

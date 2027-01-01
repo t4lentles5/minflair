@@ -12,17 +12,23 @@ Item {
     readonly property bool fahrenheit: SettingsService.temperatureUnit === "fahrenheit"
         || (SettingsService.temperatureUnit === "system" && Qt.locale().measurementSystem === Locale.ImperialUSSystem)
     property real celsius: NaN
-    readonly property string temperature: {
-        if (!Number.isFinite(celsius))
-            return "";
+    property real apparent: NaN
+    property real humidity: NaN
+    property var forecast: []
+    readonly property string temperature: formatTemperature(celsius)
 
-        return fahrenheit ? Math.round(celsius * 1.8 + 32) + "°F" : Math.round(celsius) + "°C";
+    function formatTemperature(value, unit = true) {
+        if (!Number.isFinite(value))
+            return "";
+        return Math.round(fahrenheit ? value * 1.8 + 32 : value) + "°" + (unit ? (fahrenheit ? "F" : "C") : "");
     }
+
     property string icon: ""
     property double nextRefresh: 0
     property var request: null
 
-    readonly property bool active: configured && AppState.isWidgetOpen("dashboard")
+    property int desktopConsumers: 0
+    readonly property bool active: configured && (desktopConsumers > 0 || AppState.isWidgetOpen("dashboard"))
 
     onActiveChanged: Qt.callLater(refresh)
     Component.onCompleted: Qt.callLater(refresh)
@@ -35,6 +41,9 @@ Item {
             pending.abort();
         }
         celsius = NaN;
+        apparent = NaN;
+        humidity = NaN;
+        forecast = [];
         icon = "";
         nextRefresh = 0;
         Qt.callLater(refresh);
@@ -54,7 +63,8 @@ Item {
 
         const xhr = new XMLHttpRequest();
         request = xhr;
-        xhr.open("GET", "https://api.open-meteo.com/v1/forecast?latitude=" + location.latitude + "&longitude=" + location.longitude + "&current=temperature_2m,weather_code,is_day&temperature_unit=celsius");
+        xhr.open("GET", "https://api.open-meteo.com/v1/forecast?latitude=" + location.latitude + "&longitude=" + location.longitude + "&current=temperature_2m,weather_code,is_day,apparent_temperature,relative_humidity_2m"
+            + "&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=3&timezone=auto&temperature_unit=celsius");
         xhr.onreadystatechange = function() {
             if (xhr.readyState !== XMLHttpRequest.DONE || root.request !== xhr)
                 return;
@@ -62,7 +72,7 @@ Item {
             let value = null;
             if (xhr.status === 200) {
                 try {
-                    value = JSON.parse(xhr.responseText).current;
+                    value = JSON.parse(xhr.responseText);
                 } catch (error) {
                     console.warn("Dashboard weather: invalid response");
                 }
@@ -87,10 +97,24 @@ Item {
         return "cloud-rain";
     }
 
-    function finish(current) {
+    function finish(response) {
         timeout.stop();
         request = null;
+        const current = response?.current;
         const value = current?.temperature_2m;
+        apparent = Number.isFinite(current?.apparent_temperature) ? current.apparent_temperature : NaN;
+        humidity = Number.isFinite(current?.relative_humidity_2m) ? current.relative_humidity_2m : NaN;
+        const daily = response?.daily;
+        const days = [];
+        for (let i = 0; i < 3; i++) {
+            const high = daily?.temperature_2m_max?.[i];
+            const low = daily?.temperature_2m_min?.[i];
+            const code = daily?.weather_code?.[i];
+            const date = new Date(daily?.time?.[i] + "T12:00:00");
+            if (Number.isFinite(high) && Number.isFinite(low) && Number.isFinite(code) && Number.isFinite(date.getTime()))
+                days.push({ day: Qt.formatDate(date, "ddd"), icon: weatherIcon(code, true), high, low });
+        }
+        forecast = days;
         icon = Number.isFinite(current?.weather_code) ? weatherIcon(current.weather_code, current.is_day) : "";
         celsius = Number.isFinite(value) ? value : NaN;
         nextRefresh = Date.now() + (temperature ? 30 : 5) * 60000;

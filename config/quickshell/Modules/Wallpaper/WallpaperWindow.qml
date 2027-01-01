@@ -66,6 +66,7 @@ PanelWindow {
         systemItem: systemLoader.item?.widget ?? null
         githubItem: githubLoader.item?.widget ?? null
         fetchItem: fetchLoader.item?.widget ?? null
+        weatherItem: weatherLoader.item?.widget ?? null
         musicItem: root.musicWidget
         tasksItem: root.tasksWidget
         focusable: !!root.musicWidget?.pickerOpen || !!root.tasksWidget?.editing
@@ -162,6 +163,20 @@ PanelWindow {
 
                 DesktopFetch {
                     id: fetch
+                    output: root.outputName
+                }
+            }
+        }
+
+        Loader {
+            id: weatherLoader
+            anchors.fill: parent
+            active: root.widgetsEnabled && SettingsService.desktopWeatherEnabled
+            sourceComponent: Item {
+                readonly property alias widget: weather
+
+                DesktopWeather {
+                    id: weather
                     output: root.outputName
                 }
             }

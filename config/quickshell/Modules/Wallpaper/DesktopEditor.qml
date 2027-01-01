@@ -20,6 +20,7 @@ DesktopWidgetWindow {
     systemItem: systemMonitor
     githubItem: github
     fetchItem: fetch
+    weatherItem: weather
     tasksItem: tasks
     widgetPicker: picker
 
@@ -61,6 +62,9 @@ DesktopWidgetWindow {
             fetchEnabled = SettingsService.desktopFetchEnabled;
             fetchDraft = SettingsService.desktopFetchPositions[screen?.name];
             fetchAppearance = SettingsService.desktopFetchAppearance;
+            weatherEnabled = SettingsService.desktopWeatherEnabled;
+            weatherDraft = SettingsService.desktopWeatherPositions[screen?.name];
+            weatherAppearance = SettingsService.desktopWeatherAppearance;
             tasksEnabled = SettingsService.desktopTasksEnabled;
             tasksDraft = SettingsService.desktopTasksPositions[screen?.name];
             tasksAppearance = SettingsService.desktopTasksAppearance;
@@ -127,13 +131,16 @@ DesktopWidgetWindow {
     property bool fetchEnabled: SettingsService.desktopFetchEnabled
     property var fetchDraft: SettingsService.desktopFetchPositions[screen?.name]
     property var fetchAppearance: SettingsService.desktopFetchAppearance
+    property bool weatherEnabled: SettingsService.desktopWeatherEnabled
+    property var weatherDraft: SettingsService.desktopWeatherPositions[screen?.name]
+    property var weatherAppearance: SettingsService.desktopWeatherAppearance
     property bool tasksEnabled: SettingsService.desktopTasksEnabled
     property var tasksDraft: SettingsService.desktopTasksPositions[screen?.name]
     property var tasksAppearance: SettingsService.desktopTasksAppearance
     property bool cavaEnabled: SettingsService.desktopCavaEnabled
     property var cavaAppearance: SettingsService.desktopCavaAppearance
     property Item selected: null
-    readonly property bool dragging: clockDrag.pressed || musicDrag.pressed || systemMonitorDrag.pressed || githubDrag.pressed || fetchDrag.pressed || tasksDrag.pressed
+    readonly property bool dragging: clockDrag.pressed || musicDrag.pressed || systemMonitorDrag.pressed || githubDrag.pressed || weatherDrag.pressed || fetchDrag.pressed || tasksDrag.pressed
     readonly property Item current: selected ?? clock
 
     function setPosition(value) {
@@ -145,6 +152,8 @@ DesktopWidgetWindow {
             githubDraft = value;
         else if (selected === fetch)
             fetchDraft = value;
+        else if (selected === weather)
+            weatherDraft = value;
         else if (selected === tasks)
             tasksDraft = value;
         else if (selected === clock)
@@ -171,6 +180,8 @@ DesktopWidgetWindow {
             githubAppearance = next;
         else if (selected === fetch)
             fetchAppearance = next;
+        else if (selected === weather)
+            weatherAppearance = next;
         else if (selected === tasks)
             tasksAppearance = next;
         else if (selected === cava)
@@ -224,6 +235,14 @@ DesktopWidgetWindow {
         SettingsService.desktopFetchPositions = fetchPositions;
         SettingsService.desktopFetchAppearance = fetchAppearance;
         SettingsService.desktopFetchEnabled = fetchEnabled;
+        const weatherPositions = Object.assign({}, SettingsService.desktopWeatherPositions);
+        if (weatherDraft)
+            weatherPositions[weather.output] = weatherDraft;
+        else
+            delete weatherPositions[weather.output];
+        SettingsService.desktopWeatherPositions = weatherPositions;
+        SettingsService.desktopWeatherAppearance = weatherAppearance;
+        SettingsService.desktopWeatherEnabled = weatherEnabled;
 
         const tasksPositions = Object.assign({}, SettingsService.desktopTasksPositions);
         if (tasksDraft)
@@ -303,7 +322,7 @@ DesktopWidgetWindow {
             if (event.key === Qt.Key_Escape) {
                 AppState.editingDesktop = false;
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                if (!root.clockEnabled && !root.musicEnabled && !root.tasksEnabled && !SettingsService.desktopTasksEnabled && !root.fetchEnabled && !SettingsService.desktopFetchEnabled && !root.githubEnabled && !SettingsService.desktopGithubEnabled && !root.systemMonitorEnabled && !SettingsService.desktopSystemEnabled && !root.cavaEnabled && !SettingsService.desktopClockEnabled && !SettingsService.desktopMusicEnabled && !SettingsService.desktopCavaEnabled)
+                if (!root.clockEnabled && !root.musicEnabled && !root.tasksEnabled && !SettingsService.desktopTasksEnabled && !root.weatherEnabled && !SettingsService.desktopWeatherEnabled && !root.fetchEnabled && !SettingsService.desktopFetchEnabled && !root.githubEnabled && !SettingsService.desktopGithubEnabled && !root.systemMonitorEnabled && !SettingsService.desktopSystemEnabled && !root.cavaEnabled && !SettingsService.desktopClockEnabled && !SettingsService.desktopMusicEnabled && !SettingsService.desktopCavaEnabled)
                     picker.picked("clock");
                 else
                     root.save();
@@ -338,7 +357,7 @@ DesktopWidgetWindow {
 
         Canvas {
             anchors.fill: parent
-            opacity: root.panelProgress * (root.clockEnabled || root.musicEnabled || root.tasksEnabled || root.fetchEnabled || root.githubEnabled || root.systemMonitorEnabled || root.cavaEnabled ? 1 : 0.35)
+            opacity: root.panelProgress * (root.clockEnabled || root.musicEnabled || root.tasksEnabled || root.weatherEnabled || root.fetchEnabled || root.githubEnabled || root.systemMonitorEnabled || root.cavaEnabled ? 1 : 0.35)
             // All selectable snap distances are multiples of the fixed dot spacing.
             readonly property int step: clock.margin
             readonly property int firstRow: clock.topInset % step || step
@@ -459,6 +478,19 @@ DesktopWidgetWindow {
             WidgetDrag { id: fetchDrag; editor: root }
         }
 
+        DesktopWeather {
+            id: weather
+
+            output: root.screen?.name ?? ""
+            visible: root.weatherEnabled
+            position: root.weatherDraft
+            appearance: root.weatherAppearance
+            border.width: root.selected === weather ? 2 : 0
+            border.color: Theme.accent
+
+            WidgetDrag { id: weatherDrag; editor: root }
+        }
+
         DesktopTasks {
             id: tasks
             preview: true
@@ -559,6 +591,7 @@ DesktopWidgetWindow {
                 { key: "systemMonitor", label: "System Monitor", icon: "cpu", active: root.systemMonitorEnabled },
                 { key: "github", label: "GitHub Contributions", icon: "github", active: root.githubEnabled },
                 { key: "fetch", label: "System Fetch", icon: "terminal-2", active: root.fetchEnabled },
+                { key: "weather", label: "Weather", icon: "cloud", active: root.weatherEnabled },
                 { key: "tasks", label: "Tasks", icon: "clipboard", active: root.tasksEnabled },
                 { key: "cava", label: "CAVA", icon: "volume", active: root.cavaEnabled }
             ]
@@ -583,6 +616,9 @@ DesktopWidgetWindow {
                 } else if (key === "fetch") {
                     root.fetchEnabled = true;
                     root.selected = fetch;
+                } else if (key === "weather") {
+                    root.weatherEnabled = true;
+                    root.selected = weather;
                 } else if (key === "tasks") {
                     root.tasksEnabled = true;
                     root.selected = tasks;
@@ -603,6 +639,8 @@ DesktopWidgetWindow {
                     root.githubEnabled = false;
                 else if (key === "fetch")
                     root.fetchEnabled = false;
+                else if (key === "weather")
+                    root.weatherEnabled = false;
                 else if (key === "tasks")
                     root.tasksEnabled = false;
                 else if (key === "cava")
@@ -662,6 +700,21 @@ DesktopWidgetWindow {
                 ]
                 currentValue: tasks.textSize
                 onActivated: value => root.updateAppearance("textSize", value)
+            }
+        }
+
+        Component {
+            id: weatherControls
+
+            ThemedSegmented {
+                Layout.alignment: Qt.AlignHCenter
+                model: [
+                    { label: "Minimal", value: "Minimal" },
+                    { label: "Classic", value: "Classic" },
+                    { label: "Detailed", value: "Detailed" }
+                ]
+                currentValue: weather.style
+                onActivated: value => root.updateAppearance("style", value)
             }
         }
 
@@ -849,9 +902,9 @@ DesktopWidgetWindow {
         WidgetAppearancePanel {
             id: options
 
-            title: root.selected === cava ? "CAVA" : root.selected === tasks ? "Tasks" : root.selected === fetch ? "System Fetch" : root.selected === github ? "GitHub Contributions" : root.selected === systemMonitor ? "System Monitor" : root.selected === music ? "Music" : "Clock"
-            targetWidget: root.selected === cava ? null : root.selected === tasks ? tasks : root.selected === fetch ? fetch : root.selected === github ? github : root.selected === systemMonitor ? systemMonitor : root.selected === music ? music : clock
-            controls: root.selected === cava ? cavaControls : root.selected === tasks ? tasksControls : root.selected === fetch ? fetchControls : root.selected === github ? githubControls : root.selected === systemMonitor ? systemControls : root.selected === music ? musicControls : clockControls
+            title: root.selected === cava ? "CAVA" : root.selected === tasks ? "Tasks" : root.selected === weather ? "Weather" : root.selected === fetch ? "System Fetch" : root.selected === github ? "GitHub Contributions" : root.selected === systemMonitor ? "System Monitor" : root.selected === music ? "Music" : "Clock"
+            targetWidget: root.selected === cava ? null : root.selected === tasks ? tasks : root.selected === weather ? weather : root.selected === fetch ? fetch : root.selected === github ? github : root.selected === systemMonitor ? systemMonitor : root.selected === music ? music : clock
+            controls: root.selected === cava ? cavaControls : root.selected === tasks ? tasksControls : root.selected === weather ? weatherControls : root.selected === fetch ? fetchControls : root.selected === github ? githubControls : root.selected === systemMonitor ? systemControls : root.selected === music ? musicControls : clockControls
             visible: !root.dragging && !root.resizing
             focus: true
             Keys.onPressed: event => canvas.handleKey(event)
@@ -869,7 +922,7 @@ DesktopWidgetWindow {
                 root.selected = null;
             }
             onRemoveWidget: {
-                picker.removed(root.selected === cava ? "cava" : root.selected === tasks ? "tasks" : root.selected === fetch ? "fetch" : root.selected === github ? "github" : root.selected === systemMonitor ? "systemMonitor" : root.selected === music ? "music" : "clock");
+                picker.removed(root.selected === cava ? "cava" : root.selected === tasks ? "tasks" : root.selected === weather ? "weather" : root.selected === fetch ? "fetch" : root.selected === github ? "github" : root.selected === systemMonitor ? "systemMonitor" : root.selected === music ? "music" : "clock");
                 canvas.forceActiveFocus();
                 root.selected = null;
             }
@@ -884,6 +937,8 @@ DesktopWidgetWindow {
                     root.githubAppearance = {};
                 else if (root.selected === fetch)
                     root.fetchAppearance = {};
+                else if (root.selected === weather)
+                    root.weatherAppearance = {};
                 else if (root.selected === tasks)
                     root.tasksAppearance = {};
                 else if (root.selected === cava)

@@ -7,7 +7,7 @@ import qs.Core.Services
 AppGroup {
     id: root
 
-    title: "Dashboard Weather"
+    title: "Weather"
     showDividers: false
     contentSpacing: Constants.sizeSm
 
